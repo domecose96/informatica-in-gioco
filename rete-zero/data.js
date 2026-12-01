@@ -40,7 +40,7 @@ const lessons = [
    ['Entra ed esci dalle modalità',[
     ['enable','Passa da Router> a Router#, la modalità privilegiata.'],
     ['configure terminal','Da Router# entra nella configurazione globale (Router(config)#). Puoi abbreviare il comando in conf t.'],
-    ['interface fa0/0','Seleziona FastEthernet0/0 e passa a Router(config-if)#.'],
+    ['interface fa0/0','Seleziona FastEthernet0/0 e passa a Router(config-if)#. Puoi abbreviare il comando in int fa0/0.'],
     ['exit','Risali di un livello. Dall’interfaccia torni a Router(config)#, da lì a Router#.'],
     ['end','Torna direttamente a Router# da qualsiasi modalità di configurazione.']
    ]],
@@ -57,7 +57,7 @@ const lessons = [
   terminal:{steps:[
    {prompt:'Router>',command:'enable',goal:'Entra in modalità privilegiata.'},
    {prompt:'Router#',command:'configure terminal',goal:'Apri la configurazione globale.',aliases:['conf t'],response:'Enter configuration commands, one per line. End with CNTL/Z.'},
-   {prompt:'Router(config)#',command:'interface fa0/0',goal:'Seleziona la porta FastEthernet0/0.',aliases:['interface fastethernet0/0']},
+   {prompt:'Router(config)#',command:'interface fa0/0',goal:'Seleziona la porta FastEthernet0/0.',aliases:['interface fastethernet0/0','int fa0/0','int fastethernet0/0']},
    {prompt:'Router(config-if)#',command:'ip address 192.168.10.254 255.255.255.0',goal:'Configura la porta LAN come gateway della rete 192.168.10.0/24, seguendo la convenzione del laboratorio.'},
    {prompt:'Router(config-if)#',command:'no shutdown',goal:'Abilita la porta LAN.',response:'%LINK-5-CHANGED: Interface FastEthernet0/0, changed state to up\n%LINEPROTO-5-UPDOWN: Line protocol on Interface FastEthernet0/0, changed state to up'},
    {prompt:'Router(config-if)#',command:'end',goal:'Esci direttamente dalla configurazione e torna alla modalità privilegiata.'},
