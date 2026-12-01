@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c22">
 <meta name="description" content="Una città 3D da riconnettere. Studia reti e subnetting alla scuola Galilei e diventa tecnico sul campo.">
 <title>Rete Zero · La città isolata</title>
-<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=94"><link rel="stylesheet" href="school-v2.css?v=148">
-<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="data.js?v=64" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=47" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=56" defer></script><script src="stp.js?v=11" defer></script><script src="game.js?v=340" defer></script><script src="ui.js?v=13" defer></script>
+<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=119"><link rel="stylesheet" href="school-v2.css?v=236">
+<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="data.js?v=68" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=58" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=58" defer></script><script src="stp.js?v=12" defer></script><script src="dhcp.js?v=35" defer></script><script src="app-services.js?v=35" defer></script><script src="game.js?v=465" defer></script><script src="ui.js?v=13" defer></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -49,7 +49,7 @@
     <section class="help-route" aria-labelledby="help-route-title">
       <h3 id="help-route-title" class="eyebrow">Il tuo percorso</h3>
       <ol>
-        <li><strong>Formati al Galilei</strong><p>Completa gli otto moduli su IPv4, sottoreti e configurazione di host e router. Poi configura il tuo tesserino.</p></li>
+        <li><strong>Formati al Galilei</strong><p>Completa i otto moduli su IPv4, sottoreti e configurazione di host e router. Poi configura il tuo tesserino.</p></li>
         <li><strong>Segui gli incarichi di Elena</strong><p>Leggi i messaggi sul telefono. Dopo il blackout, ripristina ospedale, Protezione civile e Municipio.</p></li>
         <li><strong>Configura e verifica</strong><p>Usa il terminale e segui la lista dei passaggi. I progressi si salvano nel browser e puoi riprovare senza perdere punti.</p></li>
       </ol>
@@ -138,14 +138,17 @@
                       Esempio <code>ipconfig 192.168.1.20 255.255.255.0 192.168.1.1</code>.
                     </dd>
                   </div>
+                  <div data-dhcp-command hidden><dt><code>ipconfig dhcp</code></dt><dd>Richiede una configurazione IPv4 al server DHCP.</dd></div>
+                  <div data-dhcp-command hidden><dt><code>ipconfig /renew</code></dt><dd>Rinnova la configurazione DHCP e mostra i parametri ricevuti.</dd></div>
                 </dl>
               </section>
               <section id="cli-pc-verify" class="cli-mode">
                 <h3><span>Verifica</span><code>C:\&gt;</code></h3>
                 <dl>
                   <div><dt><code>ipconfig</code></dt><dd>Mostra IP, maschera e gateway.</dd></div>
-                  <div><dt><code>ipconfig /all</code></dt><dd>Mostra la configurazione IP completa, incluso il server DNS.</dd></div>
-                  <div data-routing-command hidden><dt><code>ping &lt;IP&gt;</code></dt><dd>Verifica se l’host risponde. Disponibile nel laboratorio del Galilei e nell’intervento al Municipio.</dd></div>
+                  <div><dt><code>ipconfig /all</code></dt><dd>Mostra la configurazione IP completa, incluso il server DNS<span data-dhcp-command hidden> e il server che ha assegnato l’indirizzo via DHCP</span>.</dd></div>
+                  <div data-routing-command hidden><dt><code>ping &lt;IP&gt;</code></dt><dd>Verifica se l’host indicato è raggiungibile.</dd></div>
+                  <div data-app-command hidden><dt><code>nslookup &lt;nome&gt;</code></dt><dd>Chiede al server DNS l’indirizzo associato al nome.</dd></div>
                   <div data-routing-command hidden><dt><code>tracert &lt;IP&gt;</code></dt><dd>Mostra i salti fino all’host di destinazione.</dd></div>
                 </dl>
               </section>
@@ -160,6 +163,7 @@
             <button type="button" aria-controls="cli-router-global cli-router-exit" aria-pressed="false">Globale</button>
             <button type="button" aria-controls="cli-router-interface cli-router-exit" aria-pressed="false">Interfaccia</button>
             <button type="button" data-routing-command hidden aria-controls="cli-router-rip cli-router-exit" aria-pressed="false">RIP</button>
+            <button type="button" data-dhcp-command hidden aria-controls="cli-router-dhcp-pool cli-router-exit" aria-pressed="false">Pool DHCP</button>
           </div>
           <div id="cli-router-modes" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi Router">
             <section id="cli-router-user" class="cli-mode">
@@ -175,6 +179,8 @@
                 <div><dt><code>show ip interface brief</code></dt><dd>Mostra un riepilogo delle interfacce con indirizzo IP, stato e protocollo.</dd></div>
                 <div data-routing-command hidden><dt><code>traceroute &lt;IP&gt;</code></dt><dd>Mostra i salti dal router all’host di destinazione.</dd></div>
                 <div data-routing-command hidden><dt><code>show ip route</code></dt><dd>Mostra le reti connesse (<code>C</code>), le rotte statiche (<code>S</code>) e quelle apprese via RIP (<code>R</code>).</dd></div>
+                <div data-dhcp-command hidden><dt><code>show ip dhcp pool</code></dt><dd>Mostra i pool, gli intervalli e il numero di indirizzi assegnati, esclusi e totali.</dd></div>
+                <div data-dhcp-command hidden><dt><code>show ip dhcp binding</code></dt><dd>Mostra gli indirizzi assegnati ai client e la scadenza dei lease. In configurazione globale o del pool, anteponi <code>do</code> a entrambi i comandi di verifica.</dd></div>
                 <div><dt><code>disable</code></dt><dd>Torna alla modalità utente.</dd></div>
               </dl>
             </section>
@@ -183,6 +189,8 @@
               <dl>
                 <div data-routing-command hidden><dt><code>ip route &lt;rete&gt; &lt;maschera&gt; &lt;prossimo-hop&gt;</code></dt><dd>Aggiunge una rotta statica. Usa <code>no ip route</code> con gli stessi argomenti per rimuoverla.</dd></div>
                 <div data-routing-command hidden><dt><code>router rip</code></dt><dd>Entra nella configurazione del protocollo RIP.</dd></div>
+                <div data-dhcp-command hidden><dt><code>ip dhcp pool &lt;nome&gt;</code></dt><dd>Crea o seleziona un pool e passa a <code>Router(dhcp-config)#</code>. Usa <code>no ip dhcp pool &lt;nome&gt;</code> per rimuoverlo.</dd></div>
+                <div data-dhcp-command hidden><dt><code>ip dhcp excluded-address &lt;IP-iniziale&gt; [&lt;IP-finale&gt;]</code></dt><dd>Riserva un solo indirizzo o un intervallo. Usa <code>no ip dhcp excluded-address</code> con gli stessi indirizzi per annullare l’esclusione.</dd></div>
                 <div><dt><code>hostname &lt;nome&gt;</code></dt><dd>Cambia il nome del router nel prompt.</dd></div>
                 <div>
                   <dt><code>interface &lt;porta&gt;</code></dt>
@@ -198,6 +206,7 @@
               <dl>
                 <div><dt><code>encapsulation dot1Q &lt;ID&gt;</code></dt><dd>Associa la sottointerfaccia a una VLAN. Esempio <code>encapsulation dot1Q 10</code> su <code>Gi0/0.10</code>. Imposta l’incapsulamento prima dell’indirizzo IP.</dd></div>
                 <div><dt><code>ip address &lt;IP&gt; &lt;maschera&gt;</code></dt><dd>Assegna un indirizzo IPv4 e una maschera all’interfaccia selezionata.</dd></div>
+                <div data-dhcp-command hidden><dt><code>ip helper-address &lt;IP-del-server&gt;</code></dt><dd>Sull’interfaccia rivolta ai client, inoltra le richieste DHCP al server remoto. Usa <code>no ip helper-address &lt;IP-del-server&gt;</code> per rimuovere il relay.</dd></div>
                 <div><dt><code>no shutdown</code> / <code>shutdown</code></dt><dd><code>no shutdown</code> abilita l’interfaccia. <code>shutdown</code> la disabilita.</dd></div>
               </dl>
             </section>
@@ -209,11 +218,19 @@
                 <div><dt><code>network &lt;rete&gt;</code></dt><dd>Attiva RIP sulle interfacce appartenenti alla rete principale indicata. Esempio <code>network 10.0.0.0</code> per un’interfaccia <code>10.30.1.10/30</code>.</dd></div>
               </dl>
             </section>
+            <section id="cli-router-dhcp-pool" class="cli-mode" data-dhcp-command hidden>
+              <h3><span>Configurazione del pool DHCP</span><code>Router(dhcp-config)#</code></h3>
+              <dl>
+                <div><dt><code>network &lt;rete&gt; &lt;maschera&gt;</code></dt><dd>Definisce la sottorete da cui il router assegna gli indirizzi.</dd></div>
+                <div><dt><code>default-router &lt;IP&gt;</code></dt><dd>Indica il gateway da assegnare ai client.</dd></div>
+                <div><dt><code>dns-server &lt;IP&gt;</code></dt><dd>Indica il server DNS da assegnare ai client.</dd></div>
+              </dl>
+            </section>
             <section id="cli-router-exit" class="cli-mode">
               <h3>Uscita dalla configurazione</h3>
               <dl>
-                <div><dt><code>exit</code></dt><dd>Risale di un livello. Dall’interfaccia<span data-routing-command hidden> o da RIP</span> torna a <code>Router(config)#</code>. Dalla configurazione globale torna a <code>Router#</code>.</dd></div>
-                <div><dt><code>end</code></dt><dd>Torna direttamente a <code>Router#</code> dalla configurazione globale, da quella dell’interfaccia<span data-routing-command hidden> o da RIP</span>.</dd></div>
+                <div><dt><code>exit</code></dt><dd>Risale di un livello. Dall’interfaccia<span data-routing-command hidden> o da RIP</span><span data-dhcp-command hidden> o dal pool DHCP</span> torna a <code>Router(config)#</code>. Dalla configurazione globale torna a <code>Router#</code>.</dd></div>
+                <div><dt><code>end</code></dt><dd>Torna direttamente a <code>Router#</code> dalla configurazione globale, da quella dell’interfaccia<span data-routing-command hidden> o da RIP</span><span data-dhcp-command hidden> o dal pool DHCP</span>.</dd></div>
               </dl>
             </section>
           </div>
@@ -303,8 +320,14 @@
       <label hidden><input type="radio" name="chapter" value="3" disabled>
         <span class="restart-chapter">Cap. 03</span><span><strong>Un palazzo, quattro VLAN</strong><small>Azzera le prove VLAN e l’intervento al Palazzo dei servizi.</small></span>
       </label>
+      <label hidden><input type="radio" name="chapter" value="4" disabled>
+        <span class="restart-chapter">Cap. 04</span><span><strong>Un indirizzo per tutti</strong><small>Azzera i progressi del capitolo DHCP.</small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="5" disabled>
+        <span class="restart-chapter">Cap. 05</span><span><strong>Dal nome alla pagina</strong><small>Azzera i progressi della formazione DNS e HTTP.</small></span>
+      </label>
     </fieldset>
-    <p>Nome, età e avatar del tesserino restano salvati.</p>
+    <p>Il tesserino e l’accesso ai capitoli già raggiunti restano salvati.</p>
     <div class="practice-actions">
       <button type="button" class="secondary" id="cancel-restart" autofocus>Annulla</button>
       <button type="submit" class="primary" id="confirm-restart" disabled>Ricomincia</button>

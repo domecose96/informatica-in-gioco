@@ -130,8 +130,12 @@
     return result.ok ? (V.hosts[from].vlan === V.hosts[to].vlan ? 128 : 127) : null;
   }
   function fieldReference(net){
-    const rows=V.hosts.map(({floor,port,vlan,ip},i)=>
-      `<tr><th scope="row">${fieldHostNames[i]}</th><td>${floorSwitchName(floor,true)} Fa0/${port}</td><td>${vlan}</td><td><code>${ip}</code></td></tr>`
+    const postazioni=V.hosts.map(({floor,port,vlan,ip},i)=>
+      `<section class="technical-sheet-section"><strong>${fieldHostNames[i]}</strong><dl>
+        <dt>Porta access</dt><dd>${floorSwitchName(floor,true)} <code>Fa0/${port}</code></dd>
+        <dt>VLAN</dt><dd>${vlan}</dd>
+        <dt>Indirizzo IP</dt><dd><code>${ip}</code></dd>
+      </dl></section>`
     ).join('');
     const links=V.floors.map((_,i)=>
       `<dt>${floorSwitchName(i+1,true)} Gi0/1 ↔ ${fieldCoreName} Gi0/${i+1}</dt><dd>VLAN ${V.trunkVlans(i+1).join(', ')}${net.palaceScenario?' · VLAN nativa 1 su entrambi i lati':''}</dd>`
@@ -139,11 +143,11 @@
     const gateways=V.vlans.map(vlan=>
       `<dt>${routerUplink}.${vlan}</dt><dd><code>192.168.${vlan}.1/24</code></dd>`
     ).join('');
-    return `<strong>Postazioni</strong><table class="vlan-access-reference">
-      <thead><tr><th scope="col">Postazione</th><th scope="col">Porta access</th><th scope="col">VLAN</th><th scope="col">Indirizzo IP</th></tr></thead>
-      <tbody>${rows}</tbody></table>
-      <p><strong>Trunk tra i piani</strong></p><dl class="evidence">${links}</dl>
-      <p><strong>Gateway sul router</strong></p><dl class="evidence"><dt>Collegamento</dt><dd>${fieldCoreName} ${coreRouterPort} ↔ ${fieldRouterName} ${routerUplink}</dd>${gateways}</dl>`;
+    return `${postazioni}
+      <section class="technical-sheet-section"><strong>Trunk tra i piani</strong><dl>${links}</dl></section>
+      <section class="technical-sheet-section"><strong>Gateway sul router</strong><dl>
+        <dt>Collegamento</dt><dd>${fieldCoreName} ${coreRouterPort} ↔ ${fieldRouterName} ${routerUplink}</dd>${gateways}
+      </dl></section>`;
   }
   function labTopology(field=false) {
     const device = (id, name, icon, switchPorts = '', number = 0) => `<li data-vlan-node="${id}"><button type="button" class="routing-device-node" data-vlan-device="${id}" data-vlan-number="${number}" aria-pressed="false"><img src="assets/icons/${icon}.png" alt=""><span>${name}</span>${switchPorts}</button></li>`;
@@ -197,7 +201,7 @@
   function labPanel(){
     return `<div class="routing-school-practice">${labTopology()}${labConsole()}</div>`;
   }
-  function bindLab(net, changed, index, rememberCommand, locked, runPcPing) {
+  function bindLab(net, changed, index, rememberCommand, locked, runPcPing, portStatusLabel) {
     const field=index===null;
     const find = id => document.getElementById(id);
     const input = find('vlan-command');
@@ -239,35 +243,31 @@
     function reference(inAtrium) {
       const sheet=find('routing-sheet');
       if(!inAtrium){
-        const rows=V.hosts.map((host,i)=>{
+        const postazioni=V.hosts.map((host,i)=>{
           if(host.floor!==floor+1)return '';
-          return `<tr><th scope="row">PC ${i+1} · ${host.name}</th>
-            <td><code>Fa0/${host.port}</code></td><td>${host.vlan}</td><td><code>${host.ip}</code></td></tr>`;
+          return `<section class="technical-sheet-section"><strong>PC ${i+1} · ${host.name}</strong><dl>
+            <dt>Porta access</dt><dd><code>Fa0/${host.port}</code></dd>
+            <dt>VLAN</dt><dd>${host.vlan}</dd>
+            <dt>Indirizzo IP</dt><dd><code>${host.ip}</code></dd>
+          </dl></section>`;
         }).join('');
-        sheet.innerHTML=`<strong>Piano ${floor+1} · SW-${floor+1}</strong>
-          <table class="vlan-access-reference">
-            <thead><tr><th scope="col">Postazione</th><th scope="col">Porta access</th><th scope="col">VLAN</th><th scope="col">Indirizzo IP</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
+        sheet.innerHTML=`<section class="technical-sheet-section"><strong>Piano ${floor+1} · SW-${floor+1}</strong>
           <dl>${trunkReference(floor+1)}</dl>
-          ${index===0&&floor===0?'<p>La porta del PC 5 è già configurata.</p>':''}`;
+          ${index===0&&floor===0?'<p>La porta del PC 5 è già configurata.</p>':''}
+        </section>${postazioni}`;
         return;
       }
       if(index===2){
-        sheet.innerHTML = `<strong>Atrio · Switch centrale</strong>
-          <table class="vlan-access-reference">
-            <thead><tr><th scope="col">Porta trunk</th><th scope="col">Configurazione attesa</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><code>Gi0/1</code> · SW-1</th><td>VLAN ammesse <code>${V.trunkVlans(1).join(',')}</code></td></tr>
-              <tr><th scope="row"><code>Gi0/3</code> · SW-3</th><td>VLAN ammesse <code>${V.trunkVlans(3).join(',')}</code></td></tr>
-            </tbody>
-          </table>`;
+        sheet.innerHTML=`<section class="technical-sheet-section"><strong>Atrio · Switch centrale</strong>
+          <dl>${trunkReference(1)}${trunkReference(3)}</dl>
+        </section>`;
         return;
       }
-      const trunks = V.floors.map((_, i) => trunkReference(i+1)).join('');
-      const routerLink = `<dt>${coreName} ${coreRouterPort} ↔ Router ${routerUplink}</dt><dd>Trunk preconfigurato</dd>`;
-      const gateways = V.vlans.map(vlan => `<dt>Gi0/0.${vlan}</dt><dd>192.168.${vlan}.1 / 255.255.255.0</dd>`).join('');
-      sheet.innerHTML = `<strong>Atrio · Switch centrale e router</strong><dl>${trunks}${routerLink}${index>=3?gateways:''}</dl>`;
+      const trunks=V.floors.map((_,i)=>trunkReference(i+1)).join('');
+      const routerLink=`<dt>${coreName} ${coreRouterPort} ↔ Router ${routerUplink}</dt><dd>Trunk preconfigurato</dd>`;
+      const gateways=V.vlans.map(vlan=>`<dt>${routerUplink}.${vlan}</dt><dd><code>192.168.${vlan}.1/24</code></dd>`).join('');
+      sheet.innerHTML=`<section class="technical-sheet-section"><strong>Atrio · Switch centrale</strong><dl>${trunks}${routerLink}</dl></section>
+        ${index>=3?`<section class="technical-sheet-section"><strong>Gateway sul router</strong><dl>${gateways}</dl></section>`:''}`;
     }
 
     function prompt() {
@@ -337,7 +337,9 @@
         return [['Indirizzo IP',host.ip],['Subnet mask','255.255.255.0'],['Gateway predefinito',`192.168.${host.vlan}.1`],['Porta access',`${floorSwitchName(host.floor,true)} Fa0/${host.port}`]];
       }
       if(kind==='router'){
-        return V.vlans.map(vlan=>[`${routerUplink}.${vlan}`,net.gateways.includes(vlan)?`192.168.${vlan}.1/24`:'Senza indirizzo']);
+        return [[routerUplink,'Senza indirizzo',true],...V.vlans.map(vlan=>
+          [`${routerUplink}.${vlan}`,net.gateways.includes(vlan)?`192.168.${vlan}.1/24`:'Senza indirizzo']
+        )];
       }
       const trunkDetails=(allowed,native)=>`${allowed.join(', ')||'Nessuna'}${native==null?'':` · Nativa ${native}`}`;
       if(kind==='core'){
@@ -350,10 +352,10 @@
 
     function updateFieldDevice(){
       find('mission-terminal-title').textContent=`Terminale / ${session.name}`;
-      find('vlan-device-details').replaceChildren(...fieldDeviceDetails().map(([label,value])=>{
+      find('vlan-device-details').replaceChildren(...fieldDeviceDetails().map(([label,value,showPortStatus])=>{
         const row=document.createElement('label');
         const detail=Object.assign(document.createElement('input'),{value,readOnly:true,tabIndex:-1});
-        row.append(label,detail);
+        row.append(showPortStatus?portStatusLabel(label):label,detail);
         return row;
       }));
     }

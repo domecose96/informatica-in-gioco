@@ -437,9 +437,6 @@ html,body{height:100%;min-height:0;overflow:hidden}.icon-definitions{position:ab
   grid-template-columns: minmax(200px, .8fr) minmax(0, 2fr);
 }
 .mission-evidence-note { margin: 6px 0 0; color: #adc2b6; font-size: 11px; }
-.routing-intervention #routing-addresses { margin: 12px 0; }
-.routing-intervention :is(#routing-addresses, #mission-evidence) dt { margin-top: 7px; color: #adc2b6; font-size: 12px; }
-.routing-intervention :is(#routing-addresses, #mission-evidence) dd { margin: 2px 0 0; padding-bottom: 7px; border-bottom: 1px solid var(--line); color: var(--mint); font: 12px ui-monospace, monospace; }
 .routing-intervention .routing-path { margin: 12px 0; padding: 0; border: 0; background: transparent; }
 .routing-intervention .routing-path h3 { margin: 0 0 8px; font-size: 14px; }
 .routing-intervention .routing-path .routing-node {
@@ -462,7 +459,7 @@ html,body{height:100%;min-height:0;overflow:hidden}.icon-definitions{position:ab
   inset: 0;
   pointer-events: none;
 }
-button[aria-pressed="true"] .routing-router-ports { display: block; }
+button:is([aria-pressed="true"], [aria-expanded="true"]) .routing-router-ports:not([hidden]) { display: block; }
 .routing-router-ports > span {
   position: absolute;
   top: var(--routing-link-y);
@@ -476,7 +473,7 @@ button[aria-pressed="true"] .routing-router-ports { display: block; }
 }
 .routing-router-ports > :first-child { left: 4px; }
 .routing-router-ports > :last-child { right: 4px; }
-.routing-path li:has(button[aria-pressed="true"] .routing-router-ports) img {
+.routing-path li:has(button:is([aria-pressed="true"], [aria-expanded="true"]) .routing-router-ports:not([hidden])) img {
   max-width: max(24px, calc(100% - 76px));
 }
 .routing-intervention .routing-node[aria-pressed="true"] { border-color: var(--mint); }
@@ -508,51 +505,35 @@ button[aria-pressed="true"] .routing-router-ports { display: block; }
 .routing-path li.visited > * { color: var(--mint); }
 .routing-path li.interrupted > * { color: var(--amber); }
 .municipal-lan-path ol {
+  --lan-endpoint-height: 100px;
+  --lan-column-gap: 18px;
+  --lan-row-gap: 8px;
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, 1fr);
-  gap: 8px 18px;
+  grid-template-rows: repeat(2, var(--lan-endpoint-height));
+  gap: var(--lan-row-gap) var(--lan-column-gap);
 }
 .municipal-lan-path li:nth-child(2) { grid-area: 2 / 1; }
 .municipal-lan-path li:nth-child(3) { grid-area: 1 / 2 / span 2; }
-.municipal-lan-path li:nth-child(4) { grid-area: 1 / 3 / span 2; }
-.municipal-lan-path li:nth-child(n+3) { align-self: center; }
-.municipal-lan-path li:nth-child(2)::before { content: none; }
-.municipal-lan-path li:nth-child(-n+2)::after {
+.municipal-lan-path li:nth-child(4) { grid-area: 1 / 3 / span 2; align-self: center; }
+.municipal-lan-path li:nth-child(2)::before,
+.municipal-lan-path li:nth-child(3)::before { content: none; }
+.municipal-lan-path li:nth-child(-n+2)::after,
+.app-field-topology li:nth-child(5)::after {
   content: '';
   position: absolute;
   inset: 50% auto auto 100%;
-  width: 9px;
+  width: var(--lan-column-gap);
   border-top: 1px dashed #7c978f;
-}
-.municipal-lan-path li:nth-child(-n+2).visited::after { border-top: 2px solid var(--mint); }
-.municipal-lan-path li:nth-child(3)::before { content: none; }
-.municipal-lan-path ol::before,
-.municipal-lan-path ol::after {
-  content: '';
-  position: absolute;
-  left: calc(100% / 3 + 3px);
-  width: 9px;
-  border-left: 1px dashed #7c978f;
   pointer-events: none;
 }
-.municipal-lan-path ol::before {
-  top: calc(25% - 2px);
-  bottom: calc(50% + 30px);
-  border-bottom: 1px dashed #7c978f;
-}
-.municipal-lan-path ol::after {
-  top: calc(50% + 30px);
-  bottom: calc(25% - 2px);
-  border-top: 1px dashed #7c978f;
-}
-.municipal-lan-path li:nth-child(-n+2) { min-height: 100px; }
-.municipal-lan-path li:nth-child(3) > button { min-height: 116px; padding-inline: 4px; }
-.municipal-lan-path .routing-router-ports > :nth-child(1) { top: calc(50% - 30px); left: 4px; }
-.municipal-lan-path .routing-router-ports > :nth-child(2) { top: calc(50% + 30px); left: 4px; }
-.municipal-lan-path .routing-router-ports > :nth-child(3) { top: 50%; right: 4px; }
-.routing-intervention .municipal-lan-path .routing-router-diagram img { max-width: max(24px, calc(100% - 64px)); }
+.municipal-lan-path li:nth-child(-n+2).visited::after { border-top: 2px solid var(--mint); }
+.municipal-lan-path li:nth-child(3) > button { padding-inline: 4px; }
+.municipal-lan-path li:nth-child(3) .routing-router-ports > :nth-child(1) { top: calc(25% - var(--lan-row-gap) / 4); left: 4px; }
+.municipal-lan-path li:nth-child(3) .routing-router-ports > :nth-child(2) { top: calc(75% + var(--lan-row-gap) / 4); left: 4px; }
+.municipal-lan-path li:nth-child(3) .routing-router-ports > :nth-child(3) { top: 50%; right: 4px; }
+.routing-intervention .municipal-lan-path li:is(:nth-child(3), :nth-child(4)) > .routing-node .routing-router-diagram img { max-width: max(24px, calc(100% - 64px)); }
 .municipal-lan-path .routing-node small { color: var(--mint); font-size: .9em; }
 /* The Municipio branch connects to Centrale. */
 .municipal-routing-path ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; }
@@ -606,13 +587,6 @@ button[aria-pressed="true"] .routing-router-ports { display: block; }
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#routing-sheet dl { margin: 8px 0 0; }
-#routing-sheet dt { color: #adc2b6; }
-#routing-sheet dd {
-  margin: 2px 0 7px;
-  color: var(--mint);
-  font: 12px/1.4 ui-monospace, monospace;
-}
 .routing-school-network > .routing-path {
   display: grid;
   align-content: safe center;
@@ -643,14 +617,14 @@ button[aria-pressed="true"] .routing-router-ports { display: block; }
   margin: 0;
   overflow-wrap: anywhere;
 }
-.school-workspace:is([data-school-chapter="2"], [data-school-chapter="3"]) .theory-card > #concept-text {
+.school-workspace:is([data-school-chapter="2"], [data-school-chapter="3"], [data-school-chapter="4"], [data-school-chapter="5"]) .theory-card > #concept-text {
   min-height: 0;
 }
-.school-workspace:is([data-school-chapter="2"], [data-school-chapter="3"]) #concept-text:not([hidden]) + #concept-commands:not([hidden]) {
+.school-workspace:is([data-school-chapter="2"], [data-school-chapter="3"], [data-school-chapter="4"], [data-school-chapter="5"]) #concept-text:not([hidden]) + #concept-commands:not([hidden]) {
   margin-top: 10px;
 }
-.school-workspace[data-school-chapter="2"] .worked-example strong { overflow-wrap: anywhere; }
-.school-workspace[data-school-chapter="2"] .worked-example[hidden] + .elena-tip {
+.school-workspace:is([data-school-chapter="2"], [data-school-chapter="4"]) .worked-example strong { overflow-wrap: anywhere; }
+.school-workspace:is([data-school-chapter="2"], [data-school-chapter="4"], [data-school-chapter="5"]) .worked-example[hidden] + .elena-tip {
   margin-top: auto;
   padding-top: 12px;
 }
@@ -701,15 +675,15 @@ button[aria-pressed="true"] .routing-router-ports { display: block; }
   color: var(--ink);
 }
 
-.school-chapter-button[data-chapter="2"] {
+.school-chapter-button:is([data-chapter="2"], [data-chapter="4"], [data-chapter="5"]) {
   --chapter-accent: #b1d1e3;
 }
 
-.school-workspace[data-school-chapter="2"] .school-heading {
+.school-workspace:is([data-school-chapter="2"], [data-school-chapter="4"], [data-school-chapter="5"]) .school-heading {
   background: linear-gradient(110deg, #1a343c, #152831);
 }
 
-.school-workspace[data-school-chapter="2"] .school-chapter-label {
+.school-workspace:is([data-school-chapter="2"], [data-school-chapter="4"], [data-school-chapter="5"]) .school-chapter-label {
   color: #b1d1e3;
 }
 
@@ -856,8 +830,52 @@ button[aria-pressed="true"] .routing-router-ports { display: block; }
   border-color: var(--mint);
 }
 
-.routing-school-practice .routing-path li > .routing-device-node:is([aria-pressed="true"], [aria-current="true"]) {
+.routing-school-practice .routing-path li > .routing-device-node:is([aria-pressed="true"], [aria-current="true"], [aria-expanded="true"]) {
   border-color: var(--mint);
   background: #203d3a;
   box-shadow: 0 0 9px #a5d8c04d;
 }
+
+
+.school-screen .routing-school-practice .school-lab-cli-form { flex: none; }
+
+.routing-school-network .routing-path:is(:has([data-dhcp-device]), .app-school-topology) {
+  block-size: auto;
+  min-block-size: 104px;
+}
+
+.mission-screen .routing-local-node:is([data-dhcp-device][aria-pressed="true"], [data-dhcp-switch][aria-expanded="true"], [data-app-device]:is([aria-pressed="true"], [aria-expanded="true"])) {
+  border-color: var(--mint);
+  background: #203d3a;
+  box-shadow: 0 0 9px #a5d8c04d;
+}
+
+/* Keep the arrows the same width when there are more concept indicators. */
+.theory-card .concept-navigation {
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr) 27px;
+  gap: 3px;
+}
+.theory-card #concept-dots { text-align: center; white-space: nowrap; }
+
+.dhcp-terminal-table { white-space: pre; }
+
+.dhcp-topology :is(.routing-router-ports) { display: none; }
+.dhcp-topology button[aria-pressed="true"] .routing-router-ports { display: block; }
+.dhcp-topology .routing-router-ports > :only-child { right: auto; }
+.dhcp-topology li:last-child:not(:first-child) .routing-router-ports > :only-child { left: 4px; }
+.dhcp-topology li:first-child .routing-router-ports > :only-child { left: auto; right: 4px; }
+
+@media (max-width: 1150px) {
+  .dhcp-topology button[aria-pressed="true"] .routing-router-ports {
+    display: flex;
+    position: static;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .dhcp-topology button[aria-pressed="true"] .routing-router-ports > span { position: static; transform: none; }
+}
+
+.city-markers:not(.flat) .roof-marker.offscreen { visibility: hidden; }
+#phone-messages .phone-message-new p { box-shadow: inset 2px 0 #83c7a4; }

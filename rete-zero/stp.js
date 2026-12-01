@@ -71,12 +71,14 @@
       <div class="routing-sheet-anchor">
         <button type="button" id="open-routing-sheet" class="text-button" aria-expanded="false" aria-controls="routing-sheet">Scheda tecnica</button>
         <div id="routing-sheet" role="region" aria-labelledby="open-routing-sheet" hidden>
-          <strong>Banco di prova · VLAN 30</strong>
-          <dl>
-            <dt>PC 1 → SW-1 Fa0/1</dt><dd>${addresses[0]}/24</dd>
-            <dt>PC 2 → SW-2 Fa0/1</dt><dd>${addresses[1]}/24</dd>
-            <dt>Trunk tra gli switch</dt><dd>Gi0/1 ↔ Gi0/1 · Gi0/2 ↔ Gi0/2</dd>
-          </dl>
+          <section class="technical-sheet-section"><strong>Banco di prova · VLAN 30</strong><dl>
+            <dt>PC 1 · SW-1 Fa0/1</dt><dd><code>${addresses[0]}/24</code></dd>
+            <dt>PC 2 · SW-2 Fa0/1</dt><dd><code>${addresses[1]}/24</code></dd>
+          </dl></section>
+          <section class="technical-sheet-section"><strong>Trunk tra gli switch</strong><dl>
+            <dt>SW-1 Gi0/1</dt><dd><code>SW-2 Gi0/1</code></dd>
+            <dt>SW-1 Gi0/2</dt><dd><code>SW-2 Gi0/2</code></dd>
+          </dl></section>
         </div>
       </div>
       <div class="routing-school-network">
