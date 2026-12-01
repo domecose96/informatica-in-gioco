@@ -1140,10 +1140,10 @@
       ${devices.map(([icon,label])=>{
         const isRouter=icon==='router';
         const tag=isRouter?'button':'div';
-        const state=isRouter?' type="button" aria-pressed="true"':routerLesson?'':' aria-current="true"';
+        const state=isRouter?' type="button" aria-pressed="true" aria-expanded="false" aria-controls="training-router-ports"':routerLesson?'':' aria-current="true"';
         return `<li><${tag} class="routing-device-node"${state}>
           <img src="assets/icons/${icon}.png" alt=""><span>${label}</span>
-          ${isRouter?'<span class="routing-router-ports"><span>Fa0/0</span></span>':''}
+          ${isRouter?'<span id="training-router-ports" class="routing-router-ports" hidden><span>Fa0/0</span></span>':''}
         </${tag}></li>`;
       }).join('')}
     </ol></div>`;
@@ -1154,7 +1154,10 @@
     const saved=state.lessonDrafts[lesson.id]&&typeof state.lessonDrafts[lesson.id]==='object'?state.lessonDrafts[lesson.id]:{};let step=saved.terminalRevision===terminalRevision?Math.min(Number(saved.terminalStep)||0,lesson.terminal.steps.length):0;
     for(let i=0;i<step;i++){const command=document.createElement('p');command.className='terminal-command';command.textContent=lesson.terminal.steps[i].prompt+lesson.terminal.steps[i].command;screen.append(command);if(lesson.terminal.steps[i].response){const response=document.createElement('p');response.textContent=lesson.terminal.steps[i].response;screen.append(response);}}
     const prompt=document.createElement('label');prompt.className='terminal-prompt';const promptText=document.createElement('span');promptText.setAttribute('aria-hidden','true');promptText.textContent=lesson.terminal.steps[step]?.prompt||lesson.terminal.steps.at(-1).prompt;prompt.append(promptText);const input=document.createElement('input');input.name='command';input.autocomplete='off';input.spellcheck=false;input.placeholder=step<lesson.terminal.steps.length?'Digita un comando':'';input.disabled=step>=lesson.terminal.steps.length;prompt.append(input);fields.append(screen,prompt);
-    topology.querySelector('button')?.addEventListener('click',()=>input.focus({preventScroll:true}));
+    topology.querySelector('button')?.addEventListener('click',event=>{
+      setDevicePortsOpen(event.currentTarget,true);
+      input.focus({preventScroll:true});
+    });
     const question=$('practice-question');
     question.setAttribute('aria-live','polite');
     function updateInstruction(){
@@ -1498,7 +1501,7 @@
       item.classList.toggle('is-complete',done);
     });
   }
-  function setupMissionTerminal(index,allowed,router){
+  function setupMissionTerminal(index,allowed,router,inspections,consoleDevices){
     const terminalForm=document.querySelector('.mission-terminal-form'),output=document.querySelector('.mission-terminal-output'),configForm=$('mission-form'),input=terminalForm.elements.command;
     const logs=state.missionLogs??=[];
     const savedLog=logs[index];
@@ -1540,15 +1543,38 @@
     }
     renderLog();
     const devices=document.querySelectorAll('[data-field-device]');
+    const inspection=$('mission-device-inspection');
+    const terminal=terminalForm.closest('.mission-cli');
+    const title=$('mission-terminal-title');
+    const terminalTitle=title.textContent;
     devices.forEach(button=>button.addEventListener('click',()=>{
       const device=button.dataset.fieldDevice;
+      const rows=inspections.get(device);
+      for(const item of devices){
+        const selected=item.dataset.fieldDevice===device;
+        item.setAttribute('aria-pressed',String(selected));
+        const ports=item.querySelector('.routing-router-ports');
+        if(ports)ports.hidden=!selected;
+      }
+      inspection.hidden=!rows;
+      configForm.hidden=terminal.hidden=Boolean(rows);
+      if(rows){
+        const name=consoleDevices.find(([id])=>id===device)[1];
+        title.textContent=name;
+        inspection.replaceChildren(...rows.map(([label,value])=>{
+          const row=document.createElement('label');
+          row.append(label,Object.assign(document.createElement('input'),{value,readOnly:true,tabIndex:-1}));
+          return row;
+        }));
+        return;
+      }
       if(device!==activeDevice){
         activeDevice=device;
-        router.selectDevice(device);
-        devices.forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.fieldDevice===device)));
         input.value='';
         renderLog();
       }
+      if(router)router.selectDevice(device);
+      else title.textContent=terminalTitle;
       input.focus({preventScroll:true});
     }));
     if(!output.childElementCount&&index<2&&index<state.completed){
@@ -1750,19 +1776,23 @@
     const lanLabels=index===2?['PC Sindaco','PC Vicesindaco']:['Sala operativa','Squadra mobile'];
     const lanPorts=index===2?ReteZero.municipalPorts:ReteZero.rescuePorts;
     const terminalLabel=isRadio?'Radio Squadra Nord':'PC Pronto soccorso';
-    const consoleDevices=index===3
-      ? [['0',lanLabels[0]],['router','Router'],['1',lanLabels[1]]]
-      : [['router',usesRouter?'Router':terminalLabel]];
-    const nodeTag=index===3?'button':'span';
+    const switchLinks=isRadio?[['Gi0/1','Router']]:[['Fa0/1',terminalLabel],['Gi0/1','Router']];
+    const inspections=new Map(usesRouter
+      ? index===2?lanLabels.map((_,port)=>[String(port),[['Collegamento','Router · Gi0/'+port]]]):[]
+      : [['switch',switchLinks],['gateway',[['Gi0/0','Switch'],['Indirizzo IPv4',mission.evidence.find(([key])=>key==='Gateway')[1]]]]]);
+    const peers=usesRouter?lanLabels:['Switch','Router '+site.name];
+    const consoleDevices=usesRouter
+      ? [['0',peers[0]],['router','Router'],['1',peers[1]]]
+      : [['router',terminalLabel],['switch',peers[0]],['gateway',peers[1]]];
     const localTopology=usesRouter?`<div class="routing-path field-local-path">
       <h3>Architettura di rete</h3>
       <ol>
-        <li><${nodeTag} class="routing-node routing-local-node"${index===3?' type="button" data-field-device="0" aria-pressed="false"':''}><img src="assets/icons/pc.png" alt="" width="56" height="56">${lanLabels[0]}</${nodeTag}></li>
+        <li><button type="button" class="routing-node routing-local-node" data-field-device="0" aria-pressed="false"><img src="assets/icons/pc.png" alt="" width="56" height="56">${lanLabels[0]}</button></li>
         <li><button class="routing-node routing-local-node field-local-router" type="button" data-field-device="router" aria-pressed="true">
           <img src="assets/icons/router.png" alt="" width="56" height="56">Router
-          <span class="routing-router-ports">${lanPorts.map(({name})=>`<span>${name.replace("GigabitEthernet","Gi")}</span>`).join("")}</span>
+          <span class="routing-router-ports" hidden>${lanPorts.map(({name})=>`<span>${name.replace("GigabitEthernet","Gi")}</span>`).join("")}</span>
         </button></li>
-        <li><${nodeTag} class="routing-node routing-local-node"${index===3?' type="button" data-field-device="1" aria-pressed="false"':''}><img src="assets/icons/pc.png" alt="" width="56" height="56">${lanLabels[1]}</${nodeTag}></li>
+        <li><button type="button" class="routing-node routing-local-node" data-field-device="1" aria-pressed="false"><img src="assets/icons/pc.png" alt="" width="56" height="56">${lanLabels[1]}</button></li>
       </ol>
     </div>`:`<div class="routing-path field-local-path">
       <h3>Architettura di rete</h3>
@@ -1770,14 +1800,14 @@
         <li><button type="button" class="routing-node routing-local-node" data-field-device="router" aria-pressed="true"><img src="assets/icons/${isRadio?'radio':'pc'}.png" alt="" width="56" height="56">${terminalLabel}</button></li>
         <li${isRadio?' class="field-radio-link"':''}>
           ${isRadio?'<span class="field-radio-symbol" role="img" aria-label="Collegamento radio">)))</span>':''}
-          <span class="routing-node routing-local-node">
+          <button type="button" class="routing-node routing-local-node" data-field-device="switch" aria-pressed="false">
           <img src="assets/icons/switch.png" alt="" width="56" height="56">Switch
-          <span class="routing-router-ports">${isRadio?'':'<span>Fa0/1</span>'}<span class="field-uplink">Gi0/1</span></span>
-        </span></li>
-        <li><span class="routing-node routing-local-node field-local-router">
+          <span class="routing-router-ports" hidden>${isRadio?'':'<span>Fa0/1</span>'}<span class="field-uplink">Gi0/1</span></span>
+        </button></li>
+        <li><button type="button" class="routing-node routing-local-node field-local-router" data-field-device="gateway" aria-pressed="false">
           <img src="assets/icons/router.png" alt="" width="56" height="56">Router ${site.name}
-          <span class="routing-router-ports"><span>Gi0/0</span></span>
-        </span></li>
+          <span class="routing-router-ports" hidden><span>Gi0/0</span></span>
+        </button></li>
       </ol>
     </div>`;
     $('building-content').innerHTML=missionLayout({
@@ -1793,7 +1823,7 @@
       ticket:`${localTopology}${mission.steps ? `<ul class="mission-steps" id="mission-steps" role="list" aria-label="Passaggi dell’intervento">${mission.steps.map(step => `<li><span class="mission-step-status" role="img"></span><span>${step}</span></li>`).join('')}</ul>` : `<div class="ticket-note">${index===2?'Progetta prima le sottoreti, poi verifica gli intervalli.':'Controlla gli indirizzi prima di sostituire apparati funzionanti.'}</div>`}`,
       terminalTitle:index===1?'Radio mobile / Squadra Nord':index===2?'Router / Municipio':index===3?'Router / Protezione civile':'Terminale / Pronto soccorso',
       notice:'<div id="mission-lock"></div>',
-      fields:'<form id="mission-form"><div id="mission-fields" class="fields"></div></form>',
+      fields:'<form id="mission-form"><div id="mission-fields" class="fields"></div></form><div id="mission-device-inspection" class="fields" hidden></div>',
       terminal:`<div class="field-console"><div class="field-console-devices" role="group" aria-label="Dispositivi della sede">${consoleDevices.map(([device,label])=>`<button type="button" class="routing-device-link" data-field-device="${device}" aria-pressed="${device==='router'}">${label}</button>`).join('')}</div><div class="mission-cli"><div class="mission-terminal-output" aria-live="polite"></div><form class="mission-terminal-form"><label><span>C:\\&gt;</span><input name="command" autocomplete="off" spellcheck="false" placeholder="Digita un comando"></label><button type="submit">Esegui</button></form></div></div>`,
       footer:`<div id="mission-feedback" role="status" class="feedback">${done?'Intervento già completato. Puoi rivedere e provare una configurazione.':'Le modifiche riguardano soltanto la simulazione.'}</div>`,
       afterFeedback:'<div id="mission-next"></div>',
@@ -1825,11 +1855,11 @@
       const renderMask=()=>{mask.value=ReteZero.calculate('0.0.0.0',Number(storedPrefix.value))?.mask||'';};
       storedPrefix.addEventListener('change',renderMask);
       renderMask();
-      setupMissionTerminal(index,allowed);
+      setupMissionTerminal(index,allowed,null,inspections,consoleDevices);
     }else{
       const config=state.drafts[index]??={};
       config.ports??={};
-      setupMissionTerminal(index,allowed,setupFieldRouter(index,config,allowed));
+      setupMissionTerminal(index,allowed,setupFieldRouter(index,config,allowed),inspections,consoleDevices);
       updateMissionChecklist(index);
     }
     $('mission-fields').querySelectorAll('input:not([type="hidden"])').forEach(field=>{
