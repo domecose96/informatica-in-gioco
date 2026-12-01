@@ -1137,9 +1137,15 @@
     topology.className='routing-school-network';
     const devices=routerLesson?[['pc','PC della LAN'],['router','Router']]:[['pc','PC della LAN']];
     topology.innerHTML=`<div class="routing-path training-device-view"><ol aria-label="${routerLesson?'PC collegato alla porta Fa0/0 del router':'Dispositivo della prova'}">
-      ${devices.map(([icon,label],index)=>`<li><div class="routing-device-node"${index===devices.length-1?' aria-current="true"':''}>
-        <img src="assets/icons/${icon}.png" alt=""><span>${label}</span>
-      </div></li>`).join('')}
+      ${devices.map(([icon,label])=>{
+        const isRouter=icon==='router';
+        const tag=isRouter?'button':'div';
+        const state=isRouter?' type="button" aria-pressed="true"':routerLesson?'':' aria-current="true"';
+        return `<li><${tag} class="routing-device-node"${state}>
+          <img src="assets/icons/${icon}.png" alt=""><span>${label}</span>
+          ${isRouter?'<span class="routing-router-ports"><span>Fa0/0</span></span>':''}
+        </${tag}></li>`;
+      }).join('')}
     </ol></div>`;
     form.classList.add('routing-school-practice');
     fields.before(topology);
@@ -1148,6 +1154,7 @@
     const saved=state.lessonDrafts[lesson.id]&&typeof state.lessonDrafts[lesson.id]==='object'?state.lessonDrafts[lesson.id]:{};let step=saved.terminalRevision===terminalRevision?Math.min(Number(saved.terminalStep)||0,lesson.terminal.steps.length):0;
     for(let i=0;i<step;i++){const command=document.createElement('p');command.className='terminal-command';command.textContent=lesson.terminal.steps[i].prompt+lesson.terminal.steps[i].command;screen.append(command);if(lesson.terminal.steps[i].response){const response=document.createElement('p');response.textContent=lesson.terminal.steps[i].response;screen.append(response);}}
     const prompt=document.createElement('label');prompt.className='terminal-prompt';const promptText=document.createElement('span');promptText.setAttribute('aria-hidden','true');promptText.textContent=lesson.terminal.steps[step]?.prompt||lesson.terminal.steps.at(-1).prompt;prompt.append(promptText);const input=document.createElement('input');input.name='command';input.autocomplete='off';input.spellcheck=false;input.placeholder=step<lesson.terminal.steps.length?'Digita un comando':'';input.disabled=step>=lesson.terminal.steps.length;prompt.append(input);fields.append(screen,prompt);
+    topology.querySelector('button')?.addEventListener('click',()=>input.focus({preventScroll:true}));
     const question=$('practice-question');
     question.setAttribute('aria-live','polite');
     function updateInstruction(){

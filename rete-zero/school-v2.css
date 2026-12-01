@@ -1869,6 +1869,7 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 
 .training-device-view ol { justify-content: center; }
 .training-device-view li { flex: 0 1 170px; }
+.routing-school-practice .training-device-view .routing-router-ports > :only-child { right: auto; }
 
 .stp-topology .stp-devices {
   --stp-link-offset: 7px;
