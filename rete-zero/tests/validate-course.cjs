@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict');
 const {lessons,buildings,practice,isLessonUnlocked,canEnterMission}=require('../data.js');
-assert.equal(new Set(buildings.map(b=>b.id)).size,6);
+assert.equal(buildings.length,10);
+for(const id of ['market','sports-centre'])assert.ok(buildings.some(site=>site.id===id));
+assert.equal(new Set(buildings.map(b=>b.id)).size,buildings.length);
 assert.equal(lessons.length,8);
 assert.equal(lessons[0].binaryExample,'192.168.0.0');
 const terminalSteps={cli:2,'cli-router':7};

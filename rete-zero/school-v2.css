@@ -78,7 +78,7 @@
   filter: grayscale(.65);
 }
 
-.school-screen .course-button.locked::after {
+.school-screen .school-workspace:not([data-school-chapter="4"], [data-school-chapter="5"]) .course-button.locked::after {
   content: "◇";
   margin-left: auto;
   color: #789487;
@@ -410,7 +410,8 @@
   color: #effaf2;
 }
 
-.worked-example[hidden] {
+.worked-example[hidden],
+.worked-example:empty {
   display: none !important;
 }
 
@@ -986,10 +987,13 @@
   caret-color: var(--mint);
 }
 
-.mission-terminal-form button {
+.mission-terminal-form button,
+.lab-action-button {
   border: 1px solid #7eaa92;
   background: #a5d8c0;
   color: #15392c;
+}
+.mission-terminal-form button {
   padding: 7px 11px;
   font-size: 10px;
   font-weight: 700;
@@ -1466,18 +1470,20 @@
 }
 .mission-screen #mission-lock:empty,
 .mission-screen #mission-next:empty { display: none; }
-.mission-screen .fields { gap: 14px; }
+.mission-screen .fields { --field-input-min-height: 42px; gap: 14px; }
 .mission-screen .fields:has(input[name='dns']),
 .mission-screen .mission-field-column > .fields:has(> label:nth-child(4) > input[readonly]) {
   gap: 9px;
 }
-.mission-screen .fields input { min-height: 42px; }
+.mission-screen .fields input { min-height: var(--field-input-min-height); }
 .mission-screen #mission-fields > label:has(> input[readonly]),
 .mission-screen .routing-readonly-field {
   pointer-events: none;
   user-select: none;
 }
 .mission-screen .mission-workspace.with-prompt {
+  --label-line-height: 1rem;
+  --label-gap: 0.375rem;
   display: grid;
   gap: 14px;
   align-items: start;
@@ -1486,6 +1492,17 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .mission-field-column { min-width: 0; }
+.mission-screen .mission-device-fields {
+  grid-template-rows: repeat(4, minmax(calc(var(--label-line-height) + var(--label-gap) + var(--field-input-min-height)), auto));
+  align-content: start;
+}
+.mission-screen .mission-device-fields > label {
+  line-height: var(--label-line-height);
+  gap: var(--label-gap);
+}
+@media (max-width: 600px) {
+  .configuration:has(.mission-device-fields) #mission-terminal-title { min-block-size: 2lh; }
+}
 .municipal-port-heading {
   display: flex;
   align-items: center;
@@ -1505,11 +1522,11 @@
   font: 700 10px/14px ui-monospace, monospace;
   white-space: nowrap;
 }
-#municipal-port-state {
+.mission-port-state {
   min-inline-size: calc(3ch + 12px);
   text-align: center;
 }
-#municipal-port-state.is-on {
+.municipal-port-badges .mission-port-state.is-on {
   border-color: #9dcdb4;
   background: #244a41;
   color: #c9eed8;
@@ -1522,8 +1539,6 @@
 }
 @media (min-width: 1000px) {
   .mission-screen .mission-workspace.with-prompt {
-    --label-line-height: 1rem;
-    --label-gap: 0.375rem;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     flex-grow: 1;
   }
@@ -1660,29 +1675,47 @@
   font-size: 12px;
   line-height: 1.5;
 }
-#mission-sheet-content {
+:is(#routing-sheet, #mission-sheet-content) {
   right: auto;
   left: 0;
-  max-height: min(260px, 36dvh);
+  max-height: var(--technical-sheet-space, 100dvh);
   overflow: auto;
+  overscroll-behavior: contain;
+}
+#mission-sheet-content {
   border-left-color: var(--mint);
 }
-#mission-sheet-content:has(.mission-evidence-note) {
-  max-height: none;
-  overflow: visible;
+.technical-sheet-section + .technical-sheet-section {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
 }
-#mission-sheet-content .evidence { margin: 0; }
-#routing-sheet {
-  right: auto;
-  left: 0;
-  max-height: min(260px, 36dvh);
-  overflow: auto;
+.technical-sheet-section > strong {
+  color: var(--ink);
 }
-.vlan-access-reference { width: 100%; margin-top: 6px; border-collapse: collapse; text-align: left; }
-.vlan-access-reference th,
-.vlan-access-reference td { padding: 4px; border-bottom: 1px solid var(--line); }
-.vlan-access-reference th[scope="row"] { font-weight: normal; }
-#routing-sheet:has(.vlan-access-reference) p { margin: 8px 0 0; }
+:is(#routing-sheet, #mission-sheet-content) .technical-sheet-section dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(56%);
+  gap: 2px 8px;
+  align-items: baseline;
+  margin: 4px 0 0;
+}
+.technical-sheet-section dt {
+  color: #adc2b6;
+}
+:is(#routing-sheet, #mission-sheet-content) .technical-sheet-section dd {
+  margin: 0;
+  color: var(--mint);
+  line-height: 1.45;
+}
+.technical-sheet-section code {
+  font: 11px/1.45 ui-monospace, monospace;
+  white-space: nowrap;
+}
+.technical-sheet-section p {
+  margin: 8px 0 0;
+}
+
 .mission-screen .mission-terminal-output {
   height: clamp(60px, calc(100dvh - 650px), 160px);
   min-height: 0;
@@ -1867,4 +1900,824 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
     font-size: 7px;
   }
   .stp-topology .routing-device-node > .stp-port + .stp-port { inset: auto auto 3px 50%; }
+}
+
+.school-chapter-picker,
+.school-current-chapter {
+  grid-column: 1 / -1;
+}
+.school-chapter-picker > summary {
+  padding: 7px 8px;
+  color: #abc4bc;
+  cursor: pointer;
+  font-size: 11px;
+}
+.school-chapter-picker > .school-chapters {
+  grid-template-columns: 1fr;
+  max-height: 38dvh;
+  overflow-y: auto;
+  border: 0;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.course-nav:has(> .school-chapter-picker[open]) > :not(.school-chapter-picker) {
+  display: none;
+}
+.school-current-chapter {
+  position: relative;
+  margin-bottom: 10px;
+}
+.school-current-chapter::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -6px;
+  border-bottom: 1px solid var(--line);
+}
+.dhcp-practice-tools {
+  min-block-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dhcp-centre-config {
+  position: relative;
+}
+.dhcp-centre-tools {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.dhcp-centre-tools #open-server-services,
+.dhcp-centre-tools #server-services {
+  pointer-events: auto;
+}
+.lab-action-button {
+  padding: 0 7px;
+  border-radius: 2px;
+  font: 600 11px/16px system-ui, sans-serif;
+  text-decoration: none;
+}
+.lab-action-button:hover,
+.lab-action-button[aria-expanded="true"] {
+  background: #b9e4cf;
+}
+.school-workspace[data-school-chapter="5"] .lab-action-button {
+  inline-size: 6em;
+  text-align: center;
+}
+#app-cli-output {
+  scrollbar-gutter: stable;
+}
+#server-services {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(100%, 275px);
+  padding: 12px;
+  border: 1px solid #5e7e6e;
+  border-radius: 5px;
+  background: #14282e;
+  box-shadow: 0 8px 22px #0006;
+}
+#server-services h4 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+#server-services > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+#server-services > button + button {
+  margin-top: 4px;
+}
+#server-services .mission-port-state {
+  color: #aac1b7;
+  font: 700 10px/14px ui-monospace, monospace;
+}
+@media (max-width: 900px), (max-height: 590px) {
+  .school-screen .course-nav:has(> .school-chapter-picker) {
+    max-height: 30dvh;
+  }
+  .school-workspace:is([data-school-chapter="4"], [data-school-chapter="5"]) .course-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#server-dhcp-dialog,
+.server-service-dialog {
+  --server-service-height: 445px;
+  height: var(--server-service-height);
+  width: min(640px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  border-color: #496e60;
+  background: #0f242a;
+}
+.server-dhcp-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #173339;
+}
+.server-dhcp-heading h3 {
+  margin: 0;
+  font-size: clamp(14px, 3vw, 18px);
+  font-weight: 600;
+}
+.server-dhcp-body {
+  position: relative;
+}
+#server-dhcp-editor {
+  padding: 6px 20px 12px;
+}
+#server-dhcp-editor[inert] {
+  visibility: hidden;
+}
+#server-dhcp-editor .server-dhcp-fields {
+  display: grid;
+  gap: 9px;
+  border: 0;
+  padding: 0;
+  margin: 12px 0 0;
+  min-width: 0;
+  color: #c0d1c7;
+  font-size: 12px;
+}
+.server-dhcp-settings,
+.server-dhcp-toggle,
+.server-dhcp-toggle label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.server-dhcp-settings {
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.server-dhcp-section-title {
+  margin: 0;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 600;
+}
+.server-dhcp-toggle label {
+  gap: 4px;
+}
+.server-dhcp-toggle input {
+  accent-color: var(--mint);
+  margin: 0;
+}
+.server-dhcp-row {
+  display: grid;
+  grid-template-columns: clamp(130px, 36%, 225px) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+}
+.server-dhcp-row input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #466055;
+  border-radius: 3px;
+  background: #0c2026;
+  color: var(--ink);
+  font: 12px ui-monospace, monospace;
+}
+.server-dhcp-octets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.server-dhcp-octets input {
+  padding-inline: 2px;
+  text-align: center;
+}
+@media (max-width: 420px) {
+  .server-dhcp-row {
+    grid-template-columns: minmax(92px, 1fr) minmax(0, 1.45fr);
+    gap: 6px 8px;
+  }
+}
+.server-dhcp-pool-view[hidden] {
+  display: none;
+}
+.server-dhcp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.server-dhcp-actions .primary {
+  margin-inline-start: auto;
+}
+#server-dhcp-result {
+  block-size: 1lh;
+  margin: 10px 0 0;
+  overflow: auto;
+  color: #c0d1c7;
+  font-size: 12px;
+  line-height: 1.4;
+}
+@media (max-width: 560px) {
+  #server-dhcp-dialog,
+  .server-service-dialog {
+    --server-service-height: 462px;
+  }
+  #server-dhcp-result {
+    block-size: 2lh;
+  }
+}
+#server-dhcp-result + .server-dhcp-actions {
+  margin-top: 6px;
+}
+#server-dhcp-result.error {
+  color: #f2be9f;
+}
+.server-dhcp-pool-view {
+  position: absolute;
+  inset: 16px 20px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.server-dhcp-pools {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid #496e60;
+  border-radius: 5px;
+  background: #142a30;
+}
+.server-dhcp-pools h4 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+#server-dhcp-pool-summary {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #aac1b7;
+  font-size: 12px;
+}
+.server-dhcp-pool-option {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) 101px 95px 130px 89px 32px;
+  gap: 4px;
+  width: 100%;
+  min-width: 559px;
+  padding: 7px 8px;
+  border: 1px solid #496e60;
+  border-radius: 4px;
+  background: #10262c;
+  text-align: left;
+}
+.server-dhcp-pool-option + .server-dhcp-pool-option {
+  margin-top: 5px;
+}
+.server-dhcp-pool-option[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: #244a41;
+}
+.server-dhcp-pool-option > span {
+  min-width: 0;
+  color: #aac1b7;
+  font-size: 10px;
+}
+.server-dhcp-pool-option strong {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--ink);
+  font: 11px/1.4 ui-monospace, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.server-dhcp-pool-option > span:first-child strong {
+  color: var(--mint);
+}
+
+.dhcp-switch-topology ol {
+  --lan-device-gap: 18px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--lan-device-gap);
+  padding-top: 18px;
+}
+.dhcp-switch-topology ol::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: calc((100% - 3 * var(--lan-device-gap)) / 8);
+  right: calc((100% - 3 * var(--lan-device-gap)) * 3 / 8 + var(--lan-device-gap));
+  border-top: 1px dashed #7c978f;
+}
+.dhcp-switch-topology li:nth-child(2)::before {
+  content: none;
+}
+.dhcp-switch-topology li:first-child::after,
+.dhcp-switch-topology li:has([data-dhcp-switch])::after {
+  content: "";
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  height: 15px;
+  border-left: 1px dashed #7c978f;
+}
+
+.dhcp-switch-topology #dhcp-switch-ports > .dhcp-switch-port-pc {
+  z-index: 1;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dhcp-switch-topology #dhcp-switch-ports > .dhcp-switch-port-peer {
+  left: 2px;
+}
+@media (max-width: 1150px) {
+  .dhcp-switch-topology #dhcp-switch-ports > .dhcp-switch-port-peer { left: -5px; }
+  .dhcp-switch-topology #dhcp-switch-ports > :last-child { right: -5px; }
+}
+
+#app-dns-world {
+  width: min(960px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  border-color: #496e60;
+  background: #0f242a;
+}
+.app-world-content {
+  padding: 12px clamp(10px, 3vw, 22px) 18px;
+}
+.app-world-content > p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.app-world-map {
+  position: relative;
+  border: 1px solid var(--line);
+  background: #0e2128;
+}
+.app-world-land {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.app-world-routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.app-world-routes path {
+  fill: none;
+  stroke: #78948e;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  vector-effect: non-scaling-stroke;
+}
+.app-world-routes path[data-ready="true"] {
+  stroke: var(--mint);
+  stroke-dasharray: none;
+}
+.app-world-pin {
+  --pin-width: min(116px, 27%);
+  --pin-half: calc(var(--pin-width) / 2);
+  --pin-icon-size: 44px;
+  position: absolute;
+  top: var(--pin-top);
+  left: clamp(var(--pin-half), var(--pin-left), calc(100% - var(--pin-half)));
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: var(--pin-width);
+  padding: 0;
+  transform: translate(-50%, calc(var(--pin-icon-size) / -2));
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  background: transparent;
+  text-align: center;
+  text-shadow: 0 1px 3px #07191f, 0 1px 6px #07191f;
+  font-size: 12px;
+  font-weight: 600;
+}
+.app-world-pin-icon {
+  display: grid;
+  place-items: center;
+  width: var(--pin-icon-size);
+  height: var(--pin-icon-size);
+  border: 1px solid #60877a;
+  border-radius: 50%;
+  background: #10262b;
+  box-shadow: 0 0 0 4px #10262b55;
+}
+.app-world-pin img {
+  width: 86%;
+  height: auto;
+}
+.app-world-pin:is(:hover, :focus-visible) .app-world-pin-icon {
+  border-color: var(--mint);
+  background: #234744;
+  box-shadow: 0 0 12px #a5d8c050;
+}
+.app-world-pin:focus-visible {
+  outline-offset: 1px;
+}
+.app-world-pin[data-app-dns-zone="school"] { --pin-left: 53%; --pin-top: 26.8%; }
+.app-world-pin[data-app-dns-zone="root"] { --pin-left: 22.8%; --pin-top: 29.4%; }
+.app-world-pin[data-app-dns-zone="tld"] { --pin-left: 88.6%; --pin-top: 32%; }
+.app-field-topology ol:has(> li:nth-child(5)) {
+  grid-template-rows: repeat(3, var(--lan-endpoint-height));
+  padding-top: 0;
+}
+.app-field-topology ol:has(> li:nth-child(5)) > li:is(:nth-child(3), :nth-child(4)) {
+  grid-row: 1 / span 3;
+}
+.app-field-topology li:nth-child(5) { grid-area: 3 / 1; }
+.app-field-topology li:nth-child(5)::before { content: none; }
+.app-field-topology ol {
+  padding-top: calc(var(--lan-endpoint-height) / 2 + 2px);
+}
+.app-field-topology li:nth-child(4) { align-self: stretch; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-field-topology .routing-local-node[aria-expanded="true"] > .routing-router-ports {
+    transition: translate 160ms ease-out;
+  }
+  .app-field-topology .routing-local-node[aria-expanded="true"].ports-hovered > .routing-router-ports {
+    translate: 0 -5px;
+  }
+}
+
+/* Center the router on the switch and place the WAN control just above it. */
+.app-field-upstream {
+  --wan-link-length: 6px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.app-field-upstream > [data-app-device="router"] {
+  position: relative;
+  grid-row: 2;
+  height: var(--lan-endpoint-height);
+  padding-block: 2px;
+}
+.app-field-upstream > #app-dns-world-open {
+  position: relative;
+  grid-row: 1;
+  align-self: end;
+  height: var(--lan-endpoint-height);
+  margin-bottom: var(--wan-link-length);
+}
+.app-field-upstream > #app-dns-world-open::before {
+  content: "";
+  position: absolute;
+  inset: 100% auto auto 50%;
+  height: var(--wan-link-length);
+  border-left: 1px dashed #7c978f;
+}
+.app-field-upstream > #app-dns-world-open img { max-width: 100%; }
+.app-field-topology ol:has(> li:nth-child(5)) > li:nth-child(3) .routing-router-ports > :nth-child(1) {
+  top: calc(var(--lan-endpoint-height) / 2);
+}
+.app-field-topology ol:has(> li:nth-child(5)) > li:nth-child(3) .routing-router-ports > :nth-child(2) {
+  top: 50%;
+}
+.app-field-topology li:nth-child(3) .routing-router-ports > :nth-child(4) {
+  top: calc(100% - var(--lan-endpoint-height) / 2);
+  right: auto;
+  left: 4px;
+}
+.app-field-upstream > [data-app-device="router"] .routing-router-ports > [data-app-router-port="Gi0/1"] {
+  inset: 3px auto auto 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 1150px) {
+  .app-field-upstream .routing-router-diagram img { height: 36px; }
+  .app-field-upstream > [data-app-device="router"] .routing-router-ports > [data-app-router-port="Gi0/0"] {
+    inset: auto auto 3px 50%;
+    transform: translateX(-50%);
+  }
+}
+.app-field-tools #app-open-browser { pointer-events: auto; }
+
+.app-world-content > .app-world-caption {
+  margin: 5px 0 0;
+  font-size: 10px;
+}
+#app-dns-world-trace {
+  margin-top: 12px;
+  font-size: 13px;
+}
+#app-dns-world-trace summary {
+  cursor: pointer;
+}
+#app-dns-world-trace pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .app-world-pin {
+    --pin-icon-size: 28px;
+    gap: 2px;
+    font-size: 10px;
+  }
+}
+
+.app-service-body {
+  padding: 6px 20px 12px;
+}
+.app-service-body .server-dhcp-settings {
+  margin-top: 12px;
+}
+
+.app-service-actions,
+.app-service-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.app-service-toggle {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 6px 9px 9px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+}
+.app-service-toggle legend {
+  padding-inline: 3px;
+  color: var(--mint);
+}
+.app-service-switches {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.app-dns-fields {
+  display: grid;
+  min-inline-size: 0;
+  gap: 9px;
+  padding: 10px 0 0;
+  border: 0;
+  margin: 6px 0 0;
+}
+.app-dns-fields legend {
+  color: var(--mint);
+  font-size: 12px;
+}
+.app-dns-fields :is(input, select):focus-visible {
+  outline-offset: -3px;
+}
+#app-html-editor label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.app-service-body :is(input[type="text"], select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #466055;
+  border-radius: 3px;
+  background: #0c2026;
+  color: var(--ink);
+  font: 12px/1.4 ui-monospace, monospace;
+}
+#app-html-editor textarea {
+  resize: none;
+  min-height: 0;
+  tab-size: 2;
+}
+.app-service-status {
+  min-height: 1.5em;
+  margin: 7px 0;
+  color: var(--mint);
+  font: 12px/1.5 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.app-service-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #10252b;
+  color: var(--ink);
+  font-size: 12px;
+}
+.app-service-table :is(th, td) {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.app-service-table th {
+  background: #173339;
+  color: var(--muted);
+}
+.app-service-table td:first-child {
+  width: 46%;
+}
+.app-service-table .text-button {
+  padding: 3px 4px;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.app-dns-panel {
+  gap: 8px;
+}
+.app-dns-scroll,
+.app-http-files-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#app-dns-list .app-dns-scroll,
+#app-dns-cache-panel .app-dns-scroll {
+  border: 1px solid var(--line);
+  background: #10252b;
+  scrollbar-gutter: stable;
+}
+:is(#app-dns-list, #app-http-files) .app-service-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:is(#app-dns-list, #app-http-files) .app-service-table :is(th, td) {
+  border-width: 0 1px 1px 0;
+}
+:is(#app-dns-list, #app-http-files) .app-service-table :is(th, td):last-child {
+  border-right-width: 0;
+}
+#app-dns-records tr {
+  cursor: pointer;
+}
+#app-dns-records tr:hover {
+  background: #1b383a;
+}
+#app-dns-records tr:has(button[aria-pressed="true"]) {
+  background: #254840;
+}
+#app-dns-records button[aria-pressed="true"] {
+  color: var(--ink);
+}
+#app-dns-records button:focus-visible {
+  outline-offset: 0;
+}
+:is(#app-dns-list, #app-http-files) th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#app-dns-empty,
+#app-dns-cache-entries {
+  margin: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#app-dns-result {
+  margin: 0;
+}
+#app-dns-cache-title {
+  text-align: center;
+}
+#app-dns-cache,
+#app-dns-clear {
+  margin-inline-start: auto;
+}
+#app-view-dns .server-dhcp-settings,
+#app-view-dns .app-service-actions {
+  flex-shrink: 0;
+}
+.app-file-import {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.app-file-import input {
+  max-width: 100%;
+  font-size: 12px;
+}
+#app-http-files,
+#app-html-editor {
+  gap: 8px;
+}
+#app-html-filename {
+  margin-top: 12px;
+}
+#app-html-save {
+  margin-inline-start: auto;
+}
+.app-html-source {
+  flex: 1;
+  min-height: 58px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#app-html-result,
+#app-http-result {
+  margin: 0;
+}
+#app-http-files .server-dhcp-settings,
+#app-view-http .app-service-actions {
+  flex-shrink: 0;
+}
+#app-service-dialog[open]:has(:is(#app-view-browser, #app-view-dns, #app-view-http):not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+#app-service-dialog[open]:has(:is(#app-view-browser, #app-view-dns, #app-view-http):not([hidden])) .app-service-body,
+:is(#app-view-browser, #app-view-dns, #app-view-http, .app-dns-panel, #app-http-files, #app-html-editor):not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+#app-service-dialog[open]:has(#app-view-browser:not([hidden])) .app-service-body {
+  padding: 0;
+}
+.app-browser-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.app-browser-form .primary {
+  min-height: 34px;
+  padding: 6px 11px;
+}
+#app-address:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+.app-browser-viewport {
+  flex: 1;
+  min-height: 0;
+  margin: 10px 12px 12px;
+  overflow: hidden;
+  border: 1px solid #466055;
+  border-radius: 4px;
+  background: #fff;
+}
+#app-browser-page {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+#app-browser-page[hidden] {
+  display: none;
+}
+.app-browser-error {
+  height: 100%;
+  padding: clamp(18px, 4vw, 32px);
+  overflow: auto;
+  color: #233c3b;
+  overflow-wrap: anywhere;
+}
+.app-browser-error h4 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+.app-browser-error p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 520px) {
+  .app-service-body {
+    padding-inline: 10px;
+  }
+  .app-service-table :is(th, td) {
+    padding-inline: 4px;
+  }
+}
+#map-stage.cloudy #map-fallback {
+  filter: saturate(.75) brightness(.88);
 }
