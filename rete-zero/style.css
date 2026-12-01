@@ -544,7 +544,6 @@ button:is([aria-pressed="true"], [aria-expanded="true"]) .routing-router-ports:n
 .municipal-routing-path li:nth-child(2).visited ~ li:last-child.visited::before { border-left: 2px solid var(--mint); }
 .municipal-routing-path li > button[aria-pressed="true"] { border-color: var(--mint); box-shadow: 0 0 8px #a2d9bd50; }
 .field-local-path { --routing-link-y: 34px; }
-.field-local-path .routing-router-ports { display: block; }
 .field-local-path .routing-router-ports > :only-child { right: auto; }
 .field-local-path .routing-router-ports > .field-uplink { left: auto; right: 4px; }
 .field-local-path li.field-radio-link::before { content: none; }
