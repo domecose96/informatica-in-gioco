@@ -1135,11 +1135,11 @@
     const routerLesson=lesson.id==='cli-router';
     const topology=document.createElement('div');
     topology.className='routing-school-network';
-    const [icon,label]=routerLesson?['router','Router']:['pc','PC della LAN'];
-    topology.innerHTML=`<div class="routing-path training-device-view"><ol aria-label="Dispositivo della prova">
-      <li><div class="routing-device-node" aria-current="true">
+    const devices=routerLesson?[['pc','PC della LAN'],['router','Router']]:[['pc','PC della LAN']];
+    topology.innerHTML=`<div class="routing-path training-device-view"><ol aria-label="${routerLesson?'PC collegato alla porta Fa0/0 del router':'Dispositivo della prova'}">
+      ${devices.map(([icon,label],index)=>`<li><div class="routing-device-node"${index===devices.length-1?' aria-current="true"':''}>
         <img src="assets/icons/${icon}.png" alt=""><span>${label}</span>
-      </div></li>
+      </div></li>`).join('')}
     </ol></div>`;
     form.classList.add('routing-school-practice');
     fields.before(topology);
