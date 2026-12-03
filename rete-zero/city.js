@@ -1,25 +1,86 @@
 /* Città WebGL locale. Nessuna risorsa di rete richiesta durante il gioco. */
 (function(root){
 'use strict';
-root.RZCity = function(host, markers, onEnter){
+root.RZCity = function(host, markers, onEnter, onLocate){
   const buildings=RZData.buildings;
   const isEastSite=id=>['library','network-centre','market','sports-centre'].includes(id);
   const eastSiteComplete=(id,dhcp,appField)=>Boolean(id==='library'?dhcp?.complete:id==='network-centre'?dhcp?.marketPoolFixed
     :id==='sports-centre'?appField?.sportsComplete:appField?appField.published:dhcp?.marketComplete);
-  let engine=null;
-  const buttons=new Map(),leaders=new Map(),discovered=new Set(['school']);
-  const ns='http://www.w3.org/2000/svg',leaderLayer=document.createElementNS(ns,'svg');leaderLayer.classList.add('marker-leaders');leaderLayer.setAttribute('aria-hidden','true');markers.append(leaderLayer);
+  const markerNumbers={school:'01',hospital:'02',rescue:'03',townhall:'04',services:'05',library:'06','network-centre':'07',market:'08','sports-centre':'09',hq:'HQ'};
+  const placesToggle=document.getElementById('map-places-toggle');
+  const placesPanel=document.getElementById('map-places');
+  const placesList=document.getElementById('map-places-list');
+  const places=new Map();
+  let engine=null,located=null,pendingFocus=null;
+  const buttons=new Map(),discovered=new Set(['school']);
+  function setPlacesOpen(open){
+    placesPanel.hidden=!open;
+    placesToggle.setAttribute('aria-expanded',String(open));
+  }
+  function closePlaces(){
+    setPlacesOpen(false);
+    placesToggle.focus();
+  }
+  function selectPlace(id){
+    if(located){
+      buttons.get(located).classList.remove('located');
+      places.get(located).button.removeAttribute('aria-current');
+    }
+    located=id;
+    if(id){
+      buttons.get(id).classList.add('located');
+      places.get(id).button.setAttribute('aria-current','location');
+    }
+  }
+  function locatePlace(id){
+    setPlacesOpen(false);
+    selectPlace(id);
+    onLocate?.();
+    if(engine&&!host.hidden){
+      host.focus({preventScroll:true});
+      pendingFocus=id;
+      engine.locate(id);
+    }else buttons.get(id).focus();
+  }
+  placesToggle.addEventListener('click',()=>setPlacesOpen(placesPanel.hidden));
+  document.getElementById('map-places-close').addEventListener('click',closePlaces);
+  document.addEventListener('pointerdown',event=>{
+    if(!placesPanel.hidden&&!placesPanel.contains(event.target)&&!placesToggle.contains(event.target))setPlacesOpen(false);
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!placesPanel.hidden&&!document.querySelector('dialog[open]')){
+      event.preventDefault();
+      closePlaces();
+    }
+  });
+  for(const [id,number] of Object.entries(markerNumbers)){
+    const site=buildings.find(site=>site.id===id);
+    const item=document.createElement('li');
+    item.hidden=id!=='school';
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.place=id;
+    button.innerHTML='<span class="map-place-number"></span><span class="map-place-copy"><strong></strong><small></small></span><i class="legend-ring" aria-hidden="true"></i>';
+    button.firstElementChild.textContent=number;
+    button.querySelector('strong').textContent=site.name;
+    const detail=button.querySelector('small');
+    const ring=button.lastElementChild;
+    button.addEventListener('click',()=>locatePlace(id));
+    item.append(button);
+    placesList.append(item);
+    places.set(id,{item,button,detail,ring});
+  }
   buildings.forEach(site=>{
     const button=document.createElement('button');
-    button.type='button';button.className='city-marker '+site.kind;button.classList.toggle('roof-marker',isEastSite(site.id));button.dataset.building=site.id;
+    button.type='button';button.className='city-marker '+site.kind;button.dataset.building=site.id;
     button.innerHTML='<span class="marker-symbol" aria-hidden="true"></span><span class="marker-copy"><strong></strong><small></small></span><span class="marker-arrow" aria-hidden="true">↗</span>';
-    button.querySelector('strong').textContent=site.label;
-    button.querySelector('.marker-symbol').textContent={school:'01',hq:'HQ',hospital:'02',rescue:'03',townhall:'04',services:'05',library:'06','network-centre':'07',market:'08','sports-centre':'09'}[site.id]??'';
+    button.querySelector('strong').textContent=site.name;
+    button.querySelector('.marker-symbol').textContent=markerNumbers[site.id];
     button.hidden=site.id!=='school';button.addEventListener('click',()=>{if(!discovered.has(site.id))return;engine?.travel(site.id);onEnter(site.id);});
-    const line=document.createElementNS(ns,'line');leaderLayer.append(line);leaders.set(site.id,line);markers.append(button);buttons.set(site.id,button);
+    markers.append(button);buttons.set(site.id,button);
   });
   function fallback(){
-    host.hidden=true;leaderLayer.style.display='none';markers.classList.add('flat');document.getElementById('map-fallback').hidden=false;
+    host.hidden=true;markers.classList.add('flat');document.getElementById('map-fallback').hidden=false;
     document.querySelector('.navigation-tools').hidden=true;document.getElementById('compass-reset').hidden=true;document.querySelector('.map-instructions').hidden=true;
   }
   try {
@@ -354,6 +415,11 @@ root.RZCity = function(host, markers, onEnter){
     function addWalk(parent,x,fromZ,toZ){
       box(parent,x,-.075,(fromZ+toZ)/2,1.55,.11,Math.abs(toZ-fromZ),'#dcd9c6');
     }
+    const markerAnchors={
+      'network-centre':[0,3.55,0],market:[0,3.25,-.7],library:[0,3.35,0],
+      'sports-centre':[0,4.2,0],services:[0,5.95,0],school:[0,3.35,0],
+      hq:[0,3.05,0],hospital:[0,4.2,0],rescue:[0,2.8,0],townhall:[0,4.7,0]
+    };
     for(const landmark of eastLandmarks){
       const {id,x,z,width,depth}=landmark;
       const site=new T.Group();
@@ -490,7 +556,7 @@ root.RZCity = function(host, markers, onEnter){
       const ring=new T.Mesh(new T.RingGeometry(site.id==='hq'?2.3:4.1,site.id==='hq'?2.38:4.19,64),new T.MeshBasicMaterial({color:site.color,side:T.DoubleSide,transparent:true,opacity:.65}));ring.rotation.x=-Math.PI/2;ring.position.y=.2;g.add(ring);rings.set(site.id,ring);
       const beacon=cylinder(g,0,labelHeight-.4,0,.09,.35,site.color,10);beacons.set(site.id,beacon);
       const footprint=new T.Box3().setFromObject(g);layout.reserve((footprint.min.x+footprint.max.x)/2,(footprint.min.z+footprint.max.z)/2,footprint.max.x-footprint.min.x,footprint.max.z-footprint.min.z);
-      g.userData.labelHeight=labelHeight;g.traverse(mesh=>{if(mesh.isMesh)mesh.userData.siteId=site.id;});
+      g.traverse(mesh=>{if(mesh.isMesh)mesh.userData.siteId=site.id;});
       // I collegamenti di servizio seguono la rete stradale.
       if(Number.isInteger(site.mission)){
         const route=roadRoute(buildings.find(b=>b.id==='hq').position,[x,z]);
@@ -805,6 +871,8 @@ root.RZCity = function(host, markers, onEnter){
     }
     function resetCamera(){
       centerDefaultView();
+      selectPlace(null);
+      pendingFocus=null;
       desiredAngle=defaultAngle;
       desiredElevation=defaultElevation;
       desiredZoom=defaultView().zoom;
@@ -874,16 +942,28 @@ root.RZCity = function(host, markers, onEnter){
         placeTraffic(elapsed);
         moveBoat(elapsed,true);
       }
-      const placed=[];
-      for(const site of buildings){if(!discovered.has(site.id)){leaders.get(site.id).style.display='none';rings.get(site.id).visible=false;continue;}rings.get(site.id).visible=true;const g=groups.get(site.id);g.localToWorld(anchor.set(0,g.userData.labelHeight+.7,0)).project(camera);const button=buttons.get(site.id),width=host.clientWidth,height=host.clientHeight,bw=button.offsetWidth||150,bh=button.offsetHeight||45;
-        let x=(anchor.x+1)/2*width,y=(-anchor.y+1)/2*height;const anchorX=x,anchorY=y,roofAnchored=isEastSite(site.id);
-        const offscreen=anchor.z<-1||anchor.z>1||x<0||x>width||y<0||y>height;button.classList.toggle('offscreen',offscreen);
-        if(!roofAnchored){
-          x=T.MathUtils.clamp(x,bw/2+8,width-bw/2-8);y=T.MathUtils.clamp(y,bh+8,height-65);
-          for(const previous of placed)if(Math.abs(x-previous.x)<(bw+previous.w)/2+5&&Math.abs(y-previous.y)<bh+7)y=Math.min(height-65,previous.y+bh+10);
-        }
-        if(!roofAnchored||!offscreen)placed.push({x,y,w:bw});
-        const leader=leaders.get(site.id);leader.setAttribute('x1',anchorX);leader.setAttribute('y1',anchorY);leader.setAttribute('x2',x);leader.setAttribute('y2',y+4);leader.style.display=offscreen?'none':'';button.style.left=x+'px';button.style.top=y+'px';button.classList.toggle('selected',selected===site.id);rings.get(site.id).material.opacity=selected===site.id||hovered===site.id?.95:.6;
+      const width=host.clientWidth,height=host.clientHeight;
+      // The marker follows the camera zoom with a smaller range than the buildings.
+      const pinUnit=T.MathUtils.clamp(1+(zoom-1.15)*.27,.85,1.25);
+      markers.style.setProperty('--pin-unit',pinUnit.toFixed(3)+'px');
+      for(const {id} of buildings){
+        const ring=rings.get(id);
+        ring.visible=discovered.has(id);
+        if(!ring.visible)continue;
+        groups.get(id).localToWorld(anchor.fromArray(markerAnchors[id])).project(camera);
+        const x=(anchor.x+1)*width/2,y=(1-anchor.y)*height/2;
+        const button=buttons.get(id);
+        const offscreen=anchor.z<-1||anchor.z>1||x<0||x>width||y<0||y>height;
+        button.classList.toggle('offscreen',offscreen);
+        button.style.left=x+'px';
+        button.style.top=y+'px';
+        button.classList.toggle('selected',selected===id);
+        ring.material.opacity=selected===id||hovered===id?.95:.6;
+      }
+      if(pendingFocus&&target.distanceToSquared(desiredTarget)<.25){
+        const button=buttons.get(pendingFocus);
+        if(document.activeElement===host&&!button.hidden&&!button.classList.contains('offscreen'))button.focus({preventScroll:true});
+        pendingFocus=null;
       }
       renderer.render(scene,camera);
     }
@@ -931,7 +1011,7 @@ root.RZCity = function(host, markers, onEnter){
   return {setLighting(mode){engine?.setLighting(mode);},focus(id){engine?.travel(id);},locate(id){engine?.locate(id);},locateBorgoEst(){
     if(engine)engine.locateBorgoEst();
     else if(discovered.has('library'))buttons.get('library').focus();
-  },update(state,awaitingDispatch=false,dayThreeMarkers=null,schoolProgress=null,eastUnlocked=false){
+  },update(state,awaitingDispatch=false,dayThreeMarkers=null,schoolProgress=null,eastUnlocked=false,activityProgress=null){
     host.dataset.eastOpen=String(eastUnlocked);
     const graduated=state.studied.length===RZData.lessons.length;
     const routingLessonsCompleted=state.routing?.ripComplete?3:state.routing?.diagnosisComplete||state.routing?.trained?2:state.routing?.labConfigured?1:0;
@@ -950,11 +1030,17 @@ root.RZCity = function(host, markers, onEnter){
         :(!awaitingDispatch||!Number.isInteger(site.mission))&&RZData.isBuildingDiscovered(site.id,state.completed,state.studied);
       if(visible)discovered.add(site.id);
     }
+    if(located&&!discovered.has(located))selectPlace(null);
     for(const site of buildings){const button=buttons.get(site.id);button.hidden=!discovered.has(site.id);const done=Number.isInteger(site.mission)&&site.mission<state.completed&&!(site.id==='rescue'&&state.completed===3);
       let progress=site.id==='school'?Math.round(state.studied.length/RZData.lessons.length*100):site.id==='hq'?overall:done?100:0;
       let status=site.id==='school'?`${state.studied.length}/${RZData.lessons.length} prove · ${progress}%`:site.id==='hq'?`Avanzamento capitolo · ${progress}%`:done?'Online ✓ · 100%':!graduated?'Richiede tesserino':site.mission>state.completed?'In attesa':site.id==='rescue'&&state.completed===3?'Due squadre, una rete':'Intervento · 0%';
-      const siteComplete=isEastSite(site.id)?eastSiteComplete(site.id,state.dhcp,appField):site.id==='services'?Boolean(state.vlan?.complete):site.id==='townhall'?municipalComplete:chapterComplete;
-      if(site.id!=='hq'&&dayThreeMarkers?.has(site.id)){
+      const fieldProgress=activityProgress?.get(site.id);
+      const siteComplete=fieldProgress!==undefined?fieldProgress===100
+        :isEastSite(site.id)?eastSiteComplete(site.id,state.dhcp,appField):site.id==='services'?Boolean(state.vlan?.complete):site.id==='townhall'?municipalComplete:chapterComplete;
+      if(fieldProgress!==undefined){
+        progress=fieldProgress;
+        status=dayThreeMarkers.get(site.id);
+      }else if(site.id!=='hq'&&dayThreeMarkers?.has(site.id)){
         progress=site.id==='school'?(schoolProgress??Math.round(routingLessonsCompleted/3*100)):siteComplete?100:0;
         status=siteComplete&&site.id!=='school'
           ?(appField&&['market','sports-centre'].includes(site.id)?dayThreeMarkers.get(site.id):site.id==='network-centre'?'Pool DHCP corretto ✓':'Collegamento ripristinato ✓')
@@ -962,6 +1048,12 @@ root.RZCity = function(host, markers, onEnter){
       }
       button.classList.toggle('chapter-intervention',Boolean(dayThreeMarkers?.has(site.id)&&site.id!=='school'&&!siteComplete));
       button.style.setProperty('--progress',progress+'%');button.dataset.progress=String(progress);button.querySelector('small').textContent=status;button.setAttribute('aria-label',site.name+' — '+status);button.classList.toggle('progress-complete',progress===100&&(!dayThreeMarkers||site.id!=='school'));button.classList.toggle('repaired',dayThreeMarkers?site.id!=='school'&&siteComplete:done);button.classList.toggle('locked',Number.isInteger(site.mission)&&!RZData.canEnterMission(site.mission,state.completed,state.studied));
+      const place=places.get(site.id);
+      place.item.hidden=button.hidden;
+      const progressLabel=progress===100?'Completato':progress>0?'In corso':button.classList.contains('locked')&&!dayThreeMarkers?'In attesa':'Da iniziare';
+      const activity=status.replace(/\s*✓\s*$/,'');
+      place.detail.textContent=progressLabel+' · '+activity;
+      place.ring.style.setProperty('--progress',progress+'%');
     }engine?.update(state.completed,dayThreeMarkers,chapterComplete,municipalComplete,Boolean(state.vlan?.complete),municipalComplete&&!state.vlanMorningPending,eastUnlocked,state.dhcp,appField);
   }};
 };

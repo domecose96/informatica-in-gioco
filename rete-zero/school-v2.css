@@ -47,14 +47,189 @@
 
 .city-markers .city-marker .marker-copy {
   z-index: 2;
+  width: max-content;
+  white-space: normal;
 }
 
-.city-markers:not(.flat) .city-marker:is([data-building="school"], [data-building="hq"]) .marker-copy {
+.city-markers .city-marker:is(:hover, :focus-visible, .located) { z-index: 3; }
+.city-markers:not(.flat) .city-marker:focus-visible { outline: none; }
+.city-markers:not(.flat) .city-marker:focus-visible .marker-copy { border-color: #edbd7c; }
+.city-markers .city-marker.located:not(.offscreen) .marker-copy { display: block; }
+
+/* Puntatori a goccia sulla mappa 3D. */
+.city-markers:not(.flat) .city-marker {
+  --pin-border: #8eaca1;
+  --pin-face: #122a30;
+  display: block;
+  --pin-center-size: calc(28 * var(--pin-unit, 1px));
+  --pin-center-top: calc(7 * var(--pin-unit, 1px));
+  width: calc(44 * var(--pin-unit, 1px));
+  min-width: 0;
+  max-width: none;
+  height: calc(45 * var(--pin-unit, 1px));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.city-markers:not(.flat) .city-marker::after {
+  inset: calc(3 * var(--pin-unit, 1px)) auto auto 50%;
+  z-index: 0;
+  width: calc(36 * var(--pin-unit, 1px));
+  height: calc(36 * var(--pin-unit, 1px));
+  box-sizing: border-box;
+  transform: translateX(-50%) rotate(-45deg);
+  border: 1px solid var(--pin-border);
+  border-radius: 50% 50% 50% 13%;
+  background: var(--pin-face);
+  box-shadow: -2px 3px 8px #08161e60;
+}
+
+.city-markers:not(.flat) .city-marker::before {
+  inset: var(--pin-center-top) auto auto 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  width: var(--pin-center-size);
+  height: var(--pin-center-size);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--pin-face) 56%, transparent 58%),
+    conic-gradient(from -90deg, #6cc798 var(--progress), #cee4d9 0);
+}
+
+.city-markers:not(.flat) .city-marker .marker-symbol {
+  position: absolute;
+  z-index: 2;
+  inset: var(--pin-center-top) auto auto 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: var(--pin-center-size);
+  height: var(--pin-center-size);
+  color: #f0f7f2;
+  font: 700 clamp(10px, calc(11 * var(--pin-unit, 1px)), 13px)/1 ui-monospace, monospace;
+}
+
+.city-markers:not(.flat) .city-marker:is(:hover, :focus-visible, .located) {
+  --pin-border: #d3eee2;
+  --pin-face: #21443f;
+}
+
+.city-markers:not(.flat) .city-marker .marker-copy {
+  z-index: 3;
+  bottom: calc(100% + 4px);
+}
+
+
+.city-markers:not(.flat) .city-marker.offscreen { visibility: hidden; }
+
+/* I due pannelli della mappa condividono la stessa superficie. */
+.dispatch, #map-places {
+  background: #070e13c7;
+  backdrop-filter: blur(14px);
+  border: 1px solid #d6eddd25;
+  border-radius: 8px;
+  box-shadow: 0 10px 35px #06110e24;
+}
+.world-bottom {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 5px 6px 5px 12px;
+  backdrop-filter: none;
+  z-index: 11;
+}
+.world-bottom::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  backdrop-filter: blur(10px);
   pointer-events: none;
 }
-
-.city-markers:not(.flat) .city-marker:is([data-building="school"], [data-building="hq"]):not(:hover) .marker-copy {
-  display: none;
+#map-places-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid #a9cfbb52;
+  border-radius: 4px;
+  background: #bad7c014;
+  color: #e0eee4;
+  font: 600 12px/1.2 Arial, sans-serif;
+}
+#map-places-toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+#map-places-toggle:is(:hover, [aria-expanded="true"]) { background: #2b5049; }
+#map-places {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  inset-inline: -1px;
+  max-height: min(405px, calc(100dvh - 136px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #e0eee4;
+}
+#map-places[hidden] { display: none; }
+.map-places-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px 9px 15px;
+  border-bottom: 1px solid #a9cfbb30;
+}
+.map-places-heading h3 { margin: 0; font: 600 15px/1.3 Arial, sans-serif; }
+#map-places-close { border-radius: 4px; }
+#map-places-list {
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+}
+#map-places-list button {
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr) 10px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+#map-places-list button:is(:hover, [aria-current]) { background: #25443f; border-color: #53766a; }
+#map-places-list button:focus-visible { outline-offset: -2px; }
+.map-place-number {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 1px solid #739e8c;
+  background: #102a30;
+  font: 600 11px ui-monospace, monospace;
+}
+.map-place-copy strong { display: block; font: 600 13px/1.3 Arial, sans-serif; }
+.map-place-copy small { display: block; margin-top: 3px; color: #bad2c5; font: 11px/1.35 Arial, sans-serif; }
+@media (max-width: 540px), (max-height: 620px) {
+  .world-bottom { padding: 4px; }
+  .world-bottom .legend { display: none; }
+  #map-places {
+    inset-inline-end: auto;
+    width: min(335px, calc(100vw - 24px));
+  }
 }
 
 .city-marker.progress-complete {
@@ -78,7 +253,7 @@
   filter: grayscale(.65);
 }
 
-.school-screen .school-workspace:not([data-school-chapter="4"], [data-school-chapter="5"]) .course-button.locked::after {
+.school-screen .course-button.locked::after {
   content: "◇";
   margin-left: auto;
   color: #789487;
@@ -1924,8 +2099,6 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 }
 .school-chapter-picker > .school-chapters {
   grid-template-columns: 1fr;
-  max-height: 38dvh;
-  overflow-y: auto;
   border: 0;
   margin: 4px 0 0;
   padding: 0;
@@ -1974,7 +2147,7 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 .lab-action-button[aria-expanded="true"] {
   background: #b9e4cf;
 }
-.school-workspace[data-school-chapter="5"] .lab-action-button {
+.school-workspace:is([data-school-chapter="5"], [data-school-chapter="6"]) #open-server-services {
   inline-size: 6em;
   text-align: center;
 }
@@ -1998,15 +2171,31 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   color: var(--ink);
   font-size: 13px;
 }
-#server-services > button {
+#server-services > button:not([hidden]) {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   width: 100%;
 }
-#server-services > button + button {
+#server-services > button:not([hidden]) ~ button:not([hidden]) {
   margin-top: 4px;
+}
+#server-services .service-menu-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#server-services .service-menu-label svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 #server-services .mission-port-state {
   color: #aac1b7;
@@ -2374,10 +2563,10 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 }
 .app-field-topology li:nth-child(4) { align-self: stretch; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .app-field-topology .routing-local-node[aria-expanded="true"] > .routing-router-ports {
+  :is(.app-field-topology, .transfer-field-topology) .routing-local-node[aria-expanded="true"] > .routing-router-ports {
     transition: translate 160ms ease-out;
   }
-  .app-field-topology .routing-local-node[aria-expanded="true"].ports-hovered > .routing-router-ports {
+  :is(.app-field-topology, .transfer-field-topology) .routing-local-node[aria-expanded="true"].ports-hovered > .routing-router-ports {
     translate: 0 -5px;
   }
 }
@@ -2730,4 +2919,545 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 }
 #map-stage.cloudy #map-fallback {
   filter: saturate(.75) brightness(.88);
+}
+
+.school-workspace[data-school-chapter="6"] .theory-card { overflow-y: auto; }
+.school-workspace[data-school-chapter="6"] .theory-card > #concept-text {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+.school-workspace[data-school-chapter="6"] #concept-commands {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+.school-workspace[data-school-chapter="6"] #concept-text:not([hidden]) + #concept-commands:not([hidden]) {
+  margin-top: 10px;
+}
+.school-workspace[data-school-chapter="6"] .worked-example { flex: 0 0 auto; }
+.school-workspace[data-school-chapter="6"] .worked-example strong { overflow-wrap: anywhere; }
+.school-workspace[data-school-chapter="6"] .example-result > span { min-width: 0; }
+.school-workspace[data-school-chapter="6"] .elena-tip { display: block; }
+.school-workspace[data-school-chapter="6"] .worked-example[hidden] + .elena-tip {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.routing-school-network:has(> .transfer-topology) { flex-shrink: 0; }
+.routing-school-network > .transfer-topology {
+  --transfer-gap: clamp(6px, 3cqi, 18px);
+  --transfer-branch-height: 10px;
+  block-size: auto;
+  min-block-size: 104px;
+  padding-top: calc(8px + var(--transfer-branch-height));
+}
+.transfer-topology ol { gap: var(--transfer-gap); }
+.transfer-topology li+li::before { width: var(--transfer-gap); }
+.transfer-topology li:nth-child(2)::before { content: none; }
+.transfer-topology li:first-child::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: calc(200% + 2 * var(--transfer-gap));
+  height: var(--transfer-branch-height);
+  border: 1px dashed #7c978f;
+  border-bottom: 0;
+  pointer-events: none;
+}
+.transfer-topology [data-transfer-node="switch"] { position: relative; }
+.transfer-topology .routing-router-ports > .transfer-port-top {
+  inset: 2px auto auto 50%;
+  transform: translateX(-50%);
+}
+.transfer-topology .routing-router-ports > .transfer-port-left { left: 2px; }
+.transfer-topology .routing-router-ports > .transfer-port-right { right: 2px; }
+.transfer-topology li:has(button[aria-expanded="true"] .routing-router-ports:not([hidden])) img { max-width: 100%; }
+
+@container (max-width: 420px) {
+  .routing-school-practice .transfer-topology li > [data-transfer-node="switch"] {
+    padding-top: calc(var(--routing-link-y) + 7px);
+  }
+  .transfer-topology .routing-router-ports > :is(.transfer-port-left, .transfer-port-right) {
+    padding-inline: 1px;
+  }
+}
+@container (max-width: 300px) {
+  .routing-school-practice .transfer-topology li > [data-transfer-node="switch"] {
+    width: calc(100% + 6px);
+    margin-inline: -3px;
+  }
+}
+
+@media (max-width: 900px), (max-height: 590px) {
+  .school-screen [data-school-chapter="6"] .practice { overflow-y: auto; }
+  [data-school-chapter="6"] .routing-school-practice { flex: 1 0 auto; }
+}
+
+.transfer-field-topology .routing-node { overflow-wrap: anywhere; }
+.transfer-field-topology ol { --lan-endpoint-height: 84px; }
+.mission-screen .transfer-field-mission .mission-steps { padding-bottom: 8px; }
+.routing-intervention .transfer-field-topology .routing-node:is([aria-pressed="true"], [aria-expanded="true"]) {
+  border-color: var(--mint);
+  background: #203d3a;
+}
+.transfer-field-mission .field-console { grid-template-rows: minmax(0, 1fr); }
+.mission-screen .transfer-field-mission .mission-device-fields {
+  grid-template-rows: repeat(3, minmax(calc(var(--label-line-height) + var(--label-gap) + var(--field-input-min-height)), auto));
+}
+.mission-screen .transfer-field-mission .mission-actions {
+  align-items: stretch;
+  column-gap: 16px;
+}
+.transfer-field-mission .mission-terminal-output { overflow-wrap: anywhere; }
+@media (max-width: 999px) {
+  .transfer-field-mission .mission-terminal-output { height: 148px; }
+}
+
+.transfer-dialog {
+  width: min(660px, calc(100vw - 24px));
+  max-height: min(640px, calc(100dvh - 24px));
+}
+.transfer-body { padding: 14px 18px; }
+.transfer-body :is(form, section, nav) { margin: 0 0 10px; }
+.transfer-body .server-dhcp-settings { flex-wrap: wrap; }
+.transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.transfer-inline { display: flex; align-items: end; gap: 8px; }
+.transfer-inline label { flex: 1; }
+.transfer-body form > label,
+.transfer-body :is(.transfer-grid, .transfer-inline) label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.transfer-body :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+  min-width: 0;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: #0e2228;
+}
+.transfer-body fieldset { min-width: 0; margin: 0 0 8px; border: 1px solid var(--line); }
+.transfer-body legend { color: var(--mint); }
+.transfer-permissions { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.transfer-body .app-service-actions { flex-wrap: wrap; }
+#transfer-text[open] {
+  display: flex;
+  flex-direction: column;
+}
+#transfer-text .transfer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#transfer-text-form {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(64px, 1fr) auto;
+  gap: 10px;
+  margin: 0;
+}
+#transfer-text .transfer-text-body {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.transfer-file-picker {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.transfer-file-picker details {
+  position: relative;
+  min-width: 0;
+}
+.transfer-file-picker summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  background: #0e2228;
+  color: var(--ink);
+  cursor: pointer;
+}
+.transfer-file-picker summary::-webkit-details-marker { display: none; }
+.transfer-file-picker summary::after {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-right: 1px solid var(--mint);
+  border-bottom: 1px solid var(--mint);
+  transform: translateY(-2px) rotate(45deg);
+}
+.transfer-file-picker summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transfer-file-picker ul {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 4px) 0 auto;
+  max-height: 140px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid #496e60;
+  background: #10242a;
+  box-shadow: 0 8px 18px #0006;
+}
+.transfer-file-picker li button {
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: inherit;
+}
+.transfer-file-picker li button:is(:hover, :focus-visible, [aria-current]) {
+  background: #203d3a;
+  color: var(--mint);
+}
+#transfer-text textarea { min-height: 0; resize: none; }
+.transfer-text-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.transfer-text-actions .app-service-status {
+  display: flex;
+  align-items: center;
+  block-size: 2lh;
+  margin: 0;
+}
+@media (max-width: 400px) {
+  .transfer-text-actions .app-service-status { block-size: 3lh; }
+}
+
+.transfer-table-scroll { max-height: 170px; overflow: auto; margin-block: 8px; }
+.transfer-table-scroll th { position: sticky; top: 0; background: #13282e; }
+#transfer-mail-status {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  white-space: pre-line;
+}
+
+#mail-toolbar,
+#mail-inbox-actions:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--mail-toolbar-gap, 8px);
+}
+#mail-toolbar button,
+#mail-settings .app-service-actions > button {
+  min-height: 34px;
+  padding: 6px 12px;
+}
+#mail-toolbar button { white-space: nowrap; }
+#mail-settings-tab { margin-inline-start: auto; }
+@media (max-width: 520px) {
+  #mail-toolbar { --mail-toolbar-gap: 4px; }
+  #mail-toolbar button { padding-inline: 5px; }
+}
+#mail-settings:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+#mail-settings fieldset {
+  margin: 0;
+  padding: 5px 10px 8px;
+}
+#mail-settings legend { font-size: 13px; }
+#mail-settings .transfer-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#mail-settings .transfer-grid label { min-width: 0; }
+#mail-settings input { height: 34px; }
+#mail-settings .app-service-actions { justify-content: flex-end; }
+#transfer-mail:not(:has(:is(#mail-inbox, #mail-draft):not([hidden]))) #transfer-mail-status:empty { display: none; }
+#transfer-mail:has(:is(#mail-inbox, #mail-draft):not([hidden])) #transfer-mail-status {
+  min-height: 0;
+  block-size: calc(1lh + 7px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 520px) {
+  #transfer-mail:has(:is(#mail-inbox, #mail-draft):not([hidden])) #transfer-mail-status { block-size: calc(2lh + 7px); }
+}
+
+#transfer-mail[open]:has(:is(#mail-inbox, #mail-draft):not([hidden])),
+#transfer-mail:has(:is(#mail-inbox, #mail-draft):not([hidden])) .transfer-body {
+  display: flex;
+  flex-direction: column;
+}
+#transfer-mail:has(:is(#mail-inbox, #mail-draft):not([hidden])) :is(.server-dhcp-heading, #mail-toolbar, #transfer-mail-status) { flex: none; }
+#transfer-mail:has(:is(#mail-inbox, #mail-draft):not([hidden])) .transfer-body {
+  flex: 1;
+  min-height: 0;
+}
+#mail-inbox:not([hidden]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+}
+#mail-inbox:has(#mail-reading:not([hidden])) {
+  grid-template-rows: minmax(56px, 34%) minmax(0, 1fr);
+}
+#mail-inbox .transfer-table-scroll {
+  max-height: none;
+  margin: 0;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+}
+#mail-inbox .app-service-table { table-layout: fixed; }
+#mail-inbox th:first-child { width: 43%; }
+#mail-inbox th:last-child { width: 76px; }
+#mail-list td:last-child:not([colspan]) { white-space: nowrap; }
+#mail-list tr:has(button) { cursor: pointer; }
+#mail-list tr:has(button):hover td { background: #193438; }
+#mail-list tr:has([aria-pressed="true"]) td { background: #203d3a; color: var(--ink); }
+#mail-list tr:has([aria-pressed="true"]) td:first-child { box-shadow: inset 3px 0 var(--mint); }
+#mail-list td button { max-width: 100%; }
+#mail-reading:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--line);
+  background: #0e2228;
+}
+#mail-reading > header {
+  flex: none;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #173339;
+  overflow-wrap: anywhere;
+}
+#mail-reading-subject {
+  margin: 0 0 5px;
+  font-size: 15px;
+}
+.mail-reading-details {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+#mail-reading-body {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  font-size: 13px;
+  line-height: 1.6;
+}
+#mail-reading-body:focus-visible { outline-offset: -2px; }
+#mail-reading-body p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+#mail-thread:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+#mail-thread blockquote {
+  margin: 0;
+  padding: 8px 10px;
+  border-inline-start: 2px solid #496e60;
+  background: #132b31;
+  color: #b8cec7;
+  font: inherit;
+}
+#mail-thread blockquote header {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+#mail-draft:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto auto minmax(70px, 1fr) auto;
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+}
+#mail-draft label:has(input) {
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+#mail-draft input { min-height: 34px; }
+#mail-draft label:has(textarea) { grid-template-rows: auto minmax(0, 1fr); }
+#mail-draft textarea {
+  min-height: 0;
+  line-height: 1.5;
+  resize: none;
+}
+#mail-draft :is(input, textarea):focus-visible {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+#mail-draft .app-service-actions { justify-content: space-between; }
+#mail-draft .app-service-actions > button {
+  min-height: 34px;
+  padding: 6px 12px;
+}
+
+@media (max-height: 450px) {
+  #transfer-mail:has(:is(#mail-settings, #mail-draft):not([hidden])) .server-dhcp-heading { padding-block: 8px; }
+  #transfer-mail:has(:is(#mail-settings, #mail-draft):not([hidden])) .transfer-body { padding-block: 6px; }
+  #transfer-mail:has(:is(#mail-settings, #mail-draft):not([hidden])) #mail-toolbar { margin-bottom: 6px; }
+  #mail-settings:not([hidden]) { gap: 5px; }
+  #mail-settings fieldset { padding-block: 4px; }
+  #mail-settings input { height: 30px; }
+}
+
+#transfer-server[open],
+.transfer-server-body {
+  display: flex;
+  flex-direction: column;
+}
+#transfer-server .server-dhcp-heading,
+.transfer-server-body > #transfer-server-status {
+  flex: none;
+}
+.transfer-server-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.transfer-server-body #transfer-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.transfer-server-body #transfer-toggles fieldset {
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 12px 10px 14px;
+}
+.transfer-server-body #transfer-toggles label {
+  flex: 1;
+  justify-content: center;
+}
+.transfer-ftp-body #transfer-toggles {
+  grid-template-columns: minmax(0, 1fr);
+}
+.transfer-ftp-body #transfer-toggles label { flex: 0 0 auto; }
+.transfer-ftp-body .transfer-permissions {
+  margin: 10px 0 0;
+  padding: 6px 10px 8px;
+  font-size: 12px;
+}
+.transfer-ftp-body .transfer-permissions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.transfer-server-body #transfer-domain {
+  gap: 10px;
+  margin: 0;
+}
+.transfer-server-body :is(input:not([type="radio"], [type="checkbox"]), button.primary, button.secondary) {
+  min-height: 36px;
+}
+.transfer-server-body #transfer-domain button { padding-block: 0; }
+#transfer-config:not([hidden]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding-bottom: 8px;
+}
+#transfer-config :is(input:not([type="radio"], [type="checkbox"]), #transfer-domain button) { height: 40px; }
+#transfer-create {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+#transfer-edit { padding-top: 4px; }
+#transfer-actions {
+  flex: none;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.transfer-server-body :is(#transfer-users, #transfer-files):not([hidden]) {
+  display: grid;
+  grid-template-rows: auto minmax(46px, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 0;
+}
+.transfer-server-body #transfer-files:not([hidden]) { grid-template-rows: auto minmax(46px, 1fr); }
+.transfer-server-body :is(#transfer-users-title, #transfer-files-title) { margin-bottom: 8px; }
+.transfer-server-body #transfer-user-form { margin: 8px 0 0; }
+.transfer-server-body #transfer-users tr:has(button[aria-pressed="true"]) td { background: #203d3a; }
+.transfer-server-body #transfer-users td button { max-width: 100%; }
+
+.transfer-server-body .transfer-table-scroll {
+  max-height: none;
+  margin: 0;
+  border: 1px solid var(--line);
+}
+.transfer-server-body #transfer-server-status { margin: auto 0 0; padding-top: 6px; }
+.transfer-ftp-body #transfer-server-status {
+  block-size: calc(1lh + 6px);
+  overflow-y: auto;
+}
+@media (max-width: 520px) {
+  .transfer-ftp-body #transfer-server-status { block-size: calc(2lh + 6px); }
+}
+.transfer-server-body .app-service-table { table-layout: fixed; }
+.transfer-server-body .app-service-table th:first-child { width: 35%; }
+.transfer-server-body .app-service-table :is(th, td) { padding-block: 4px; }
+.transfer-server-body .app-service-table td[colspan] { color: var(--muted); }
+
+
+@media (max-height: 450px) {
+  .transfer-server-body #transfer-users:not([hidden]) { flex: 0 0 auto; }
+}
+
+@media (max-width: 520px) {
+  .transfer-ftp-body #transfer-config:not([hidden]) { gap: 8px; }
+  .transfer-ftp-body #transfer-toggles fieldset { padding-block: 8px 9px; }
+  .transfer-ftp-body #transfer-create { padding-top: 10px; }
+  .transfer-ftp-body .transfer-permissions { padding-block: 4px 6px; }
+  .transfer-ftp-body #transfer-actions { gap: 6px; }
+  .transfer-ftp-body #transfer-actions button { padding-inline: 8px; }
+  #transfer-config:not([hidden]) { gap: 12px; }
+  .transfer-server-body #transfer-user-form .transfer-grid:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .transfer-body { padding: 10px; }
+  .transfer-grid { grid-template-columns: 1fr; }
+  .routing-school-practice .transfer-topology li > .routing-device-node { font-size: 9px; }
+  .transfer-topology .routing-router-ports > span { font-size: 8px; }
 }

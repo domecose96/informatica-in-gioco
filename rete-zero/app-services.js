@@ -437,7 +437,8 @@
   const caches=new WeakMap();
   function mount(container,lab,{
     files,readonly,target,autoOpenHome,prefillAddress=true,menu,save,refresh,network=dnsNetwork,hierarchy=lab.hierarchy,
-    webServer={ip,label:network.school.label},editableZones,remoteSites,onVisit,onDnsChange
+    webServer={ip,label:network.school.label},webServices=lab,webReadOnly=readonly,browserReadOnly=readonly,
+    browserDevice,editableZones,remoteSites,onVisit,onDnsChange
   }){
     const $=id=>container.querySelector('#'+id);
     const dialog=$('app-service-dialog');
@@ -475,16 +476,18 @@
     const home='http://'+target;
     let lastRequest=autoOpenHome?home:null;
     let browserNeedsReload=autoOpenHome;
+    let activeBrowserDevice;
+    const browserRequests=new Map();
     function openView(view,trigger){
       for(const name of views)$('app-view-'+name).hidden=name!==view;
-      $('app-service-title').textContent=view==='browser'?'Browser del PC'
+      $('app-service-title').textContent=view==='browser'?(activeBrowserDevice?'Browser · '+activeBrowserDevice:'Browser del PC')
         :view==='dns'?network[dnsZone].label:webServer.label;
       if(view==='http')showFiles();
       dialogTrigger=trigger;
       menu.close();
       dialog.showModal();
       const focusTarget=view==='browser'?$('app-service-title')
-        :(view==='dns'?dnsReadOnly():readonly)?$('app-service-close')
+        :(view==='dns'?dnsReadOnly():webReadOnly)?$('app-service-close')
           :$('app-view-'+view).querySelector('input[type="radio"]:checked');
       focusTarget?.focus({preventScroll:true});
     }
@@ -518,8 +521,15 @@
         trigger.onclick=()=>openDns(zone,trigger);
       }
     }
-    browserButton.onclick=()=>{
-      openView('browser',browserButton);
+    if(browserButton)browserButton.onclick=()=>{
+      const nextDevice=browserDevice?.();
+      if(nextDevice&&nextDevice!==activeBrowserDevice){
+        if(activeBrowserDevice)browserRequests.set(activeBrowserDevice,lastRequest);
+        activeBrowserDevice=nextDevice;
+        lastRequest=browserRequests.get(nextDevice)??home;
+        browserNeedsReload=true;
+      }
+      openView('browser',browserButton.closest('#server-services')?menu.trigger:browserButton);
       if(browserNeedsReload&&lastRequest!==null)loadPage(lastRequest,autoOpenHome);
     };
     $('app-service-close').onclick=()=>dialog.close();
@@ -544,23 +554,23 @@
       return hierarchy?.[dnsZone]?.dns??lab.dns;
     }
     function syncToggle(name){
-      const enabled=name==='dns'?dnsEnabled():lab[name];
+      const enabled=name==='dns'?dnsEnabled():webServices[name];
       const on=$('app-'+name+'-enabled'),off=$('app-'+name+'-disabled');
       on.checked=enabled;
       off.checked=!enabled;
-      on.disabled=off.disabled=name==='dns'?dnsReadOnly():readonly;
+      on.disabled=off.disabled=name==='dns'?dnsReadOnly():webReadOnly;
     }
     function showServiceState(name){
       const badge=$('app-menu-'+name)?.querySelector('.mission-port-state');
       if(!badge)return;
-      badge.textContent=lab[name]?'ON':'OFF';
+      badge.textContent=(name==='dns'?lab.dns:webServices[name])?'ON':'OFF';
     }
     for(const name of ['dns','http','https']){
       const on=$('app-'+name+'-enabled'),off=$('app-'+name+'-disabled');
       syncToggle(name);
       on.onchange=off.onchange=()=>{
-        if(name==='dns'?dnsReadOnly():readonly)return;
-        const service=name==='dns'?(hierarchy?.[dnsZone]??lab):lab;
+        if(name==='dns'?dnsReadOnly():webReadOnly)return;
+        const service=name==='dns'?(hierarchy?.[dnsZone]??lab):webServices;
         service[name]=on.checked;
         showServiceState(name);
         changed({dns:name==='dns'});
@@ -679,9 +689,9 @@
       editingFile=name;
       htmlEditor.reset();
       htmlEditor.elements.filename.value=name??'';
-      htmlEditor.elements.filename.readOnly=readonly;
+      htmlEditor.elements.filename.readOnly=webReadOnly;
       htmlEditor.elements.source.value=name===null?newHtmlPage:files[name];
-      htmlEditor.elements.source.readOnly=readonly;
+      htmlEditor.elements.source.readOnly=webReadOnly;
       $('app-html-result').textContent='';
       $('app-http-files').hidden=true;
       htmlEditor.hidden=false;
@@ -696,7 +706,7 @@
         const edit=document.createElement('button');
         edit.type='button';
         edit.className='text-button';
-        edit.textContent=readonly?'Apri codice':'Modifica';
+        edit.textContent=webReadOnly?'Apri codice':'Modifica';
         edit.setAttribute('aria-label',edit.textContent+' '+name);
         edit.onclick=()=>editFile(name);
         edit.disabled=!isHtml;
@@ -706,7 +716,7 @@
         remove.className='text-button';
         remove.textContent='Elimina';
         remove.setAttribute('aria-label','Elimina '+name);
-        remove.disabled=readonly;
+        remove.disabled=webReadOnly;
         remove.onclick=()=>{
           delete files[name];
           renderFiles();
@@ -719,9 +729,9 @@
       }));
     }
     const validFile=name=>/^[a-z0-9][a-z0-9_-]{0,63}\.html?$/i.test(name);
-    $('app-new-file').disabled=readonly;
-    $('app-import-file').disabled=readonly;
-    $('app-html-save').disabled=readonly;
+    $('app-new-file').disabled=webReadOnly;
+    $('app-import-file').disabled=webReadOnly;
+    $('app-html-save').disabled=webReadOnly;
     $('app-new-file').onclick=()=>editFile(null);
     $('app-html-back').onclick=()=>{
       showFiles();
@@ -729,7 +739,7 @@
     };
     htmlEditor.onsubmit=event=>{
       event.preventDefault();
-      if(readonly)return;
+      if(webReadOnly)return;
       const name=htmlEditor.elements.filename.value.trim().toLowerCase();
       const renamed=name!==editingFile;
       const editResult=$('app-html-result');
@@ -749,7 +759,7 @@
       const input=event.currentTarget;
       const file=input.files[0];
       input.value='';
-      if(readonly||!file)return;
+      if(webReadOnly||!file)return;
       const name=file.name.toLowerCase();
       const result=$('app-http-result');
       if(!validFile(name)||Object.hasOwn(files,name)||file.size>32000){
@@ -801,7 +811,7 @@
         return;
       }
       address.value=url.href;
-      const site=webAddresses.includes(resolved)?{files,http:lab.http,https:lab.https}:hosts.get(resolved);
+      const site=webAddresses.includes(resolved)?{files,http:webServices.http,https:webServices.https}:hosts.get(resolved);
       if(!site){
         showBrowserError('Request Timeout','Il server web all’indirizzo '+resolved+' non risponde.');
         return;
@@ -822,7 +832,7 @@
       iframe.hidden=false;
       browserResult.className='visually-hidden';
       browserResult.textContent=name+' → '+resolved;
-      if(verifyVisit&&!readonly){
+      if(verifyVisit&&!browserReadOnly){
         lab.visit={host:name,file,address:resolved,protocol:url.protocol};
         onVisit?.(lab.visit);
         save();
@@ -840,5 +850,5 @@
     };
   }
 
-  root.RZAppServices={ip,clientIp,domain,alias,nameserver,recordTypes,preconfiguredDhcp,lessons,hierarchyLesson,httpLesson,dnsNetwork,delegationTasks,restoreCourse,courseFiles,prepareLab,steps,mount,fieldMarket,fieldControl,sportsDns,controlFiles,createField,restoreField,fieldHierarchy,fieldSteps};
+  root.RZAppServices={ip,clientIp,domain,alias,nameserver,recordTypes,preconfiguredDhcp,lessons,hierarchyLesson,httpLesson,dnsNetwork,delegationTasks,restoreCourse,courseFiles,prepareLab,steps,mount,fieldMarket,fieldControl,sportsDns,controlFiles,createField,restoreField,fieldHierarchy,fieldSteps,resolveRecords};
 })(globalThis);
