@@ -6,8 +6,10 @@
   const startChapterFour=localParams?.get('capitolo')==='4';
   const dhcpPreview=startChapterFour||localParams?.get('anteprima')==='dhcp';
   const startChapterFive=localParams?.get('capitolo')==='5';
+  const startChapterSix=localParams?.get('capitolo')==='6';
+  const transferPreview=startChapterSix||localParams?.get('anteprima')==='posta-ftp';
   const appPreview=!dhcpPreview&&(startChapterFive||localParams?.get('anteprima')==='applicativi');
-  const storageKey=appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
+  const storageKey=transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
   const avatars={
     uomo:{file:'avatar-tecnico.png',role:'Tecnico'},
     donna:{file:'avatar-tecnica.png',role:'Tecnica'},
@@ -46,8 +48,12 @@
       if(raw.appField?.publish&&raw.appField.sports&&raw.appField.files&&Array.isArray(raw.appField.publicDns?.records)){
         state.appField=RZAppServices.restoreField(raw.appField);
       }
+      if(raw.transferSchool)state.transferSchool=RZTransferServices.restoreCourse(raw.transferSchool);
+      if(Array.isArray(raw.transferField))state.transferField=raw.transferField.map((field,index)=>
+        (index===0?field?.mail&&Array.isArray(field.dns?.records):index===1&&field?.ftp?.users&&Array.isArray(field.ftp.localFiles))&&field.verified
+          ?(index===1?RZTransferServices.restoreFieldFtpPasswords(field):field):null).slice(0,2);
       if(raw.routing&&typeof raw.routing==='object')state.routing=raw.routing;
-      state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=5
+      state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=6
         ?raw.highestChapter:raw.chapterSelectionUnlocked===true?2:1;
       if(raw.restartCheckpoint&&typeof raw.restartCheckpoint==='object')state.restartCheckpoint=raw.restartCheckpoint;
       if(raw.lessonDrafts&&typeof raw.lessonDrafts==='object'&&!Array.isArray(raw.lessonDrafts))state.lessonDrafts=raw.lessonDrafts;
@@ -110,7 +116,7 @@
     history.replaceState(null,'',restoredUrl);
   }
   function highestChapter(){
-    const reached=state.dhcp?.marketComplete?5:state.vlan?.complete?4:state.routing?.municipalComplete?3
+    const reached=state.appField?.sportsComplete?6:state.dhcp?.marketComplete?5:state.vlan?.complete?4:state.routing?.municipalComplete?3
       :state.completed===missions.length&&state.studied.length===lessons.length?2:1;
     return Math.max(state.highestChapter??1,reached);
   }
@@ -122,6 +128,10 @@
     if(state.routing?.municipalComplete)checkpoint.routing=structuredClone(state.routing);
     if(state.vlan?.complete)checkpoint.vlan=structuredClone(state.vlan);
     if(state.dhcp?.marketComplete)checkpoint.dhcp=structuredClone(state.dhcp);
+    if(state.appField?.sportsComplete){
+      checkpoint.appField=structuredClone(state.appField);
+      if(state.appSchool)checkpoint.appSchool=structuredClone(state.appSchool);
+    }
   }
   function restoreChapterPrerequisites(chapter){
     const checkpoint=state.restartCheckpoint;
@@ -156,14 +166,24 @@
       });
       delete state.dhcp.marketMedalPending;
     }
+    if(chapter>=6){
+      state.appSchool=structuredClone(checkpoint?.appSchool??state.appSchool??{
+        passed:RZAppServices.lessons.map((_,i)=>i),labs:[],lessonLayout:4
+      });
+      state.appField=structuredClone(checkpoint?.appField??state.appField??{
+        ...RZAppServices.createField(),published:true,sportsComplete:true
+      });
+      delete state.appField.medalPending;
+    }
   }
   const restoreChapterFour=dhcpPreview&&!hasSavedCampaign;
-  if(startChapterFive||(appPreview&&!hasSavedCampaign))restoreChapterPrerequisites(5);
+  if(startChapterSix||(transferPreview&&!hasSavedCampaign))restoreChapterPrerequisites(6);
+  else if(startChapterFive||(appPreview&&!hasSavedCampaign))restoreChapterPrerequisites(5);
   else if(startChapterFour||restoreChapterFour)restoreChapterPrerequisites(4);
-  if(startChapterFour||startChapterFive){
+  if(startChapterFour||startChapterFive||startChapterSix){
     const url=new URL(location.href);
     url.searchParams.delete('capitolo');
-    url.searchParams.set('anteprima',appPreview?'applicativi':'dhcp');
+    url.searchParams.set('anteprima',transferPreview?'posta-ftp':appPreview?'applicativi':'dhcp');
     try{history.replaceState(null,'',url);}catch(_){}
   }
   const previewSchoolEnding=location.protocol==='file:'
@@ -248,7 +268,7 @@
   }
   let activeBuilding=null,activeLesson=0,returnFocus=null;
   const graduated=()=>state.studied.length===lessons.length;
-  const xp=()=>state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+chapterMissionCounts(5)[0]*100;
+  const xp=()=>transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
   function save(){
     if(previewSchoolEnding||previewVlsmEnding||previewRoutingEnding)return;
     state.highestChapter=highestChapter();
@@ -256,7 +276,10 @@
   }
   save();
   function makeButton(text,action,className='primary'){const b=document.createElement('button');b.type='button';b.className=className;b.textContent=text;b.addEventListener('click',action);return b;}
-  const city=new RZCity($('city-canvas'),$('city-markers'),openBuilding);
+  const city=new RZCity($('city-canvas'),$('city-markers'),openBuilding,()=>{
+    const toggle=$('toggle-instructions');
+    if(matchMedia('(max-width: 800px)').matches&&toggle.getAttribute('aria-expanded')==='true')toggle.click();
+  });
   const fieldMessages=[
     'Il pronto soccorso è di nuovo in contatto con la centrale. La Protezione civile può riprendere il coordinamento, appena sistemiamo la radio della Squadra Nord.',
     'La Squadra Nord comunica di nuovo. Ora il Municipio deve riattivare le reti del Sindaco e del Vicesindaco.',
@@ -445,6 +468,18 @@
   const appFieldDoneMessage=['Collaudo riuscito','Dal Centro sportivo si aprono sia il portale di Valle Nord sia il nuovo sito del Mercato. Hai ottenuto la medaglia Tecnico dei servizi applicativi.','Giorno 06 · 16:30'];
   const appFieldAvailable=()=>appSchoolAvailable()&&appSchoolTrained();
   const appMedalPending=()=>Boolean(state.appField?.sportsComplete&&state.appField.medalPending);
+  const transferSchoolAvailable=()=>Boolean(state.appField?.sportsComplete&&!appMedalPending());
+  const transferSchoolPassed=()=>state.transferSchool?.passed.length??0;
+  const transferSchoolTrained=()=>transferSchoolPassed()===RZTransferServices.lessons.length;
+  const transferSchoolMessage=['Formazione Posta e FTP','Al Galilei ti aspettano due postazioni. Configura la posta del laboratorio, collegala al DNS e usa FTP per trasferire file con i permessi giusti.','Giorno 07 · 08:00'];
+  const transferSchoolDoneMessage=['Formazione Posta e FTP completata','Hai superato tutte e quattro le prove del Galilei. Ora sai configurare la posta, usare il DNS per raggiungere il server e gestire i file via FTP in base ai permessi dell’utente.','Giorno 07 · 11:30'];
+  const transferFieldComplete=index=>Boolean(state.transferField?.[index]?.complete);
+  const nextTransferField=()=>!transferFieldComplete(0)?0:!transferFieldComplete(1)?1:-1;
+  const transferNextMessage=()=>nextTransferField()<0?RZTransferServices.fieldDoneMessage:RZTransferServices.fieldMissions[nextTransferField()].notice;
+  const transferAssignmentInstruction=()=>!transferSchoolTrained()?'Vai al Galilei per la formazione Posta e FTP.'
+    :nextTransferField()===0?'Aiuta il Centro sportivo a inviare l’avviso al Municipio.'
+    :nextTransferField()===1?'Raggiungi la Protezione civile e pubblica il nuovo piano dei turni.'
+    :'I due interventi di posta e FTP sono conclusi.';
   function appAssignmentInstruction(){
     if(!appSchoolTrained())return 'Vai al Galilei per la formazione DNS e HTTP.';
     if(!state.appField?.published)return 'Vai al Mercato di Borgo Est e pubblica il suo sito.';
@@ -452,6 +487,12 @@
     return 'Il sito del Mercato è online e il Centro sportivo naviga di nuovo.';
   }
   function pendingAppBriefing(){
+    if(transferSchoolAvailable()){
+      const message=transferSchoolTrained()?transferSchoolDoneMessage:transferSchoolMessage;
+      if(!readMessages.has(messageKey(message)))return message;
+      const next=transferSchoolTrained()?transferNextMessage():null;
+      return next&&!readMessages.has(messageKey(next))?next:null;
+    }
     if(!appSchoolAvailable()||state.appField?.sportsComplete)return null;
     const message=!appSchoolTrained()?appSchoolMessage:state.appField?.published?sportsRequest:marketWebRequest;
     return readMessages.has(messageKey(message))?null:message;
@@ -477,9 +518,23 @@
         delete chapter.medalPending;
         save();
         renderShell();
+        scheduleAppBriefing();
       });
     },{once:true});
     openPhone(appFieldDoneMessage,{withHistory:true});
+  }
+  function showTransferFieldCompletion(){
+    const field=state.transferField[1];
+    $('phone-dialog').addEventListener('close',()=>{
+      if(state.transferField?.[1]!==field||!field.medalPending)return;
+      celebrateMedal('posta-ftp',()=>{
+        if(state.transferField?.[1]!==field)return;
+        delete field.medalPending;
+        save();
+        renderShell();
+      });
+    },{once:true});
+    openPhone(RZTransferServices.fieldDoneMessage,{withHistory:true});
   }
   function showMarketCompletion(){
     const chapter=state.dhcp;
@@ -566,6 +621,12 @@
           if(appSchoolTrained())messages.push(appSchoolDoneMessage,marketWebRequest);
           if(state.appField?.published)messages.push(sportsRequest);
           if(state.appField?.sportsComplete)messages.push(appFieldDoneMessage);
+          if(transferSchoolAvailable())messages.push(transferSchoolMessage);
+          if(transferSchoolTrained()){
+            messages.push(transferSchoolDoneMessage,RZTransferServices.fieldMissions[0].notice);
+            if(transferFieldComplete(0))messages.push(RZTransferServices.fieldMissions[1].notice);
+            if(transferFieldComplete(1))messages.push(RZTransferServices.fieldDoneMessage);
+          }
         }
       }
     }
@@ -686,6 +747,7 @@
   $('phone-open').addEventListener('click', ()=>openPhone());
   const missionBuildings=['hospital','rescue','townhall','rescue'];
   function chapterSchoolCounts(chapter){
+    if(chapter===6)return [transferSchoolPassed(),RZTransferServices.lessons.length];
     if(chapter===5)return [appSchoolPassed(),RZAppServices.lessons.length];
     if(chapter===4)return [dhcpPassed(),dhcpLessons.length];
     if(chapter===3)return [vlanPassed(),vlanSchoolCount];
@@ -694,7 +756,7 @@
   }
   function totalChapterCounts(counts){
     const total=[0,0];
-    for(const chapter of [1,2,3,4,5]){
+    for(const chapter of [1,2,3,4,5,6]){
       const [passed,available]=counts(chapter);
       total[0]+=passed;
       total[1]+=available;
@@ -702,6 +764,7 @@
     return total;
   }
   function chapterMissionCounts(chapter){
+    if(chapter===6)return [RZTransferServices.fieldMissions.filter((_,index)=>transferFieldComplete(index)).length,RZTransferServices.fieldMissions.length];
     if(chapter===5)return [Number(Boolean(state.appField?.published))+Number(Boolean(state.appField?.sportsComplete)),2];
     if(chapter===4)return [Number(Boolean(state.dhcp?.complete))+Number(Boolean(state.dhcp?.marketComplete)),2];
     if(chapter===3)return [Number(Boolean(state.vlan?.complete)),1];
@@ -743,8 +806,8 @@
     document.querySelector('.profile-chip').hidden=!graduated();
     $('profile-rank').replaceChildren(document.createTextNode('Il tuo tesserino'),Object.assign(document.createElement('small'),{textContent:graduated()?(hasBadgeProfile()?`${rank} · ${xp()} XP`:'Da configurare'):`Da ottenere · ${state.studied.length}/${lessons.length} prove`}));
     document.querySelector('.profile-chip').setAttribute('aria-label',graduated()?'Apri il tuo tesserino da tecnico':`Il tuo tesserino: completa le ${lessons.length} prove della scuola`);
-    $('progress-label').textContent=appFieldAvailable()?'INTERVENTI':appSchoolAvailable()?'PROVE SCUOLA':'PERCORSO';
-    $('progress-count').textContent=(appFieldAvailable()?chapterMissionCounts(5):appSchoolAvailable()?chapterSchoolCounts(5)
+    $('progress-label').textContent=transferSchoolAvailable()?(transferSchoolTrained()?'INTERVENTI':'PROVE SCUOLA'):appFieldAvailable()?'INTERVENTI':appSchoolAvailable()?'PROVE SCUOLA':'PERCORSO';
+    $('progress-count').textContent=(transferSchoolAvailable()?(transferSchoolTrained()?chapterMissionCounts(6):chapterSchoolCounts(6)):appFieldAvailable()?chapterMissionCounts(5):appSchoolAvailable()?chapterSchoolCounts(5)
       :chapterMissionCounts(dhcpAvailable()?4:vlanAvailable?3:dayThree?2:1)).join(' / ');
     $('journey').replaceChildren();
     const stages=[{id:'school',title:'Scuola di reti',info:`${state.studied.length}/${lessons.length} prove`,done:graduated(),active:!graduated()},...missions.map((mission,index)=>({id:missionBuildings[index],missionIndex:index,title:index===3?mission.title:mission.site,info:!graduated()?'Richiede tesserino':index===state.completed?(index===3?'Protezione civile · VLSM':mission.title):'In attesa',done:index<state.completed,active:graduated()&&index===state.completed}))];
@@ -790,6 +853,15 @@
           active:published&&!restored,done:restored,locked:!published}
       );
     }
+    if(transferSchoolAvailable()){
+      const trained=transferSchoolTrained();
+      stages.splice(0,stages.length,{id:'school',title:transferSchoolMessage[0],info:`${transferSchoolPassed()} / ${RZTransferServices.lessons.length} prove`,active:!trained,done:trained},
+        ...RZTransferServices.fieldMissions.map(({site,title},index)=>({
+          id:site,title,info:index===0?'Centro sportivo · Posta e DNS':'Protezione civile · Trasferimento FTP',
+          active:trained&&nextTransferField()===index,done:transferFieldComplete(index),
+          locked:!trained||(index===1&&!transferFieldComplete(0))
+        })));
+    }
     stages.filter(stage=>(!awaitingDispatch()||stage.id==='school')&&!(stage.active&&awaitingFieldDispatch())&&
       (stage.missionIndex!==3||state.completed>=3)&&(['services','library','network-centre','market','sports-centre'].includes(stage.id)||
         isBuildingDiscovered(stage.id,state.completed,state.studied))).forEach((stage,i)=>{
@@ -826,7 +898,7 @@
       $('brief-instruction').textContent=instruction;
     }
     if(dhcpAvailable()){
-      const instruction=appSchoolAvailable()
+      const instruction=transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()
         ?appAssignmentInstruction()
         :dhcpAssignmentInstruction();
       $('world-status').textContent=instruction;
@@ -852,6 +924,7 @@
     if(vlanAvailable&&state.vlan?.complete)visibleMarkers.set('services',vlanMissionMessage[0]);
     if(vlanAvailable&&vlanTrained())visibleMarkers.set('school','Formazione VLAN completata ✓');
     let schoolProgress;
+    let activityProgress;
     if(dhcpAvailable()){
       schoolProgress=Math.round(dhcpPassed()/dhcpLessons.length*100);
       visibleMarkers=new Map([['school',dhcpTrained()?'Formazione DHCP completata ✓':'Formazione DHCP']]);
@@ -869,11 +942,37 @@
         if(state.appField?.published)visibleMarkers.set('sports-centre',state.appField.sportsComplete?'Accesso ripristinato ✓':sportsRequest[0]);
       }
     }
-    city.update(state,awaitingDispatch(),visibleMarkers,schoolProgress,dhcpAvailable()&&dhcpMapOpen());
+    if(transferSchoolAvailable()){
+      schoolProgress=Math.round(transferSchoolPassed()/RZTransferServices.lessons.length*100);
+      visibleMarkers=new Map([['school',transferSchoolTrained()?'Formazione Posta e FTP completata ✓':transferSchoolMessage[0]]]);
+      activityProgress=new Map();
+      if(transferSchoolTrained())RZTransferServices.fieldMissions.forEach(({site,title},index)=>{
+        if(index===1&&!transferFieldComplete(0))return;
+        const complete=transferFieldComplete(index);
+        visibleMarkers.set(site,complete?title+' ✓':title);
+        const verified=state.transferField?.[index]?.verified;
+        activityProgress.set(site,complete?100:verified&&Object.values(verified).some(Boolean)?50:0);
+      });
+    }
+    city.update(state,awaitingDispatch(),visibleMarkers,schoolProgress,dhcpAvailable()&&dhcpMapOpen(),activityProgress);
 
   }
   function openBuilding(id,showBadge=false,missionIndex){
     const site=buildings.find(b=>b.id===id);if(!site)return;
+    const transferMission=transferSchoolTrained()?RZTransferServices.fieldMissions.findIndex(mission=>mission.site===id):-1;
+    if(transferMission>=0){
+      if(transferMission===1&&!transferFieldComplete(0))return;
+      activeBuilding=site;
+      returnFocus=document.activeElement;
+      city.focus(id);
+      const dialog=$('building-dialog');
+      dialog.classList.remove('school-screen');
+      dialog.classList.add('mission-screen');
+      $('building-badge').textContent='CAPITOLO 06 / '+site.name;
+      renderTransferField(transferMission);
+      if(!dialog.open)dialog.showModal();
+      return;
+    }
     const dhcpField=['library','network-centre','market'].includes(id);
     const appField=appFieldAvailable()&&(id==='market'||id==='sports-centre'&&state.appField?.published);
     if(id==='sports-centre'&&!appField)return;
@@ -895,7 +994,9 @@
     const routingLab=nextDayStarted()&&id==='school';
     const routingField=nextDayStarted()&&state.routing?.ripComplete&&routingSite>=0&&!showBadge;
     const municipalField=nextDayStarted()&&state.routing?.ripComplete&&state.routing.complete&&id==='townhall';
-    if(id==='school'&&appSchoolAvailable()){
+    if(id==='school'&&transferSchoolAvailable()){
+      renderTransferSchool();
+    }else if(id==='school'&&appSchoolAvailable()){
       renderAppSchool();
     }else if(appField){
       $('building-dialog').classList.add('mission-screen');
@@ -952,10 +1053,10 @@
       list.append(item);
     }
   }
-  function schoolLayout({chapter=1,title,score,scoreLabel='PROVE SUPERATE',status,question,practiceContent}){
+  function schoolLayout({chapter=1,title,score,scoreLabel='PROVE SUPERATE',status,question,practiceContent,tip='Leggi, osserva l’esempio e prova. Puoi tornare su ogni concetto.'}){
     const chapterLabel='CAPITOLO '+String(chapter).padStart(2,'0');
     $('building-badge').textContent=chapterLabel+' / Istituto Galilei';
-    return `<div class="school-workspace" data-school-chapter="${chapter}"><header class="school-heading"><div><p class="eyebrow school-chapter-label">${chapterLabel} · ISTITUTO GALILEI</p><h2 id="building-title">${title}</h2></div><div class="school-seal"><strong>${score}</strong><small>${scoreLabel}</small></div></header><div class="school-desk"><aside class="course-nav" aria-label="Lezioni della scuola"></aside><div class="school-main"><div class="study-mode" role="group" aria-label="Vista della lezione"><button id="show-theory" aria-pressed="true">Impara</button><button id="show-practice" aria-pressed="false">Mettiti alla prova</button></div><div class="lesson-columns" data-mode="theory"><section class="theory-card" aria-labelledby="concept-title"><div class="lesson-meta"><span>IMPARA</span><span id="concept-count">1 / 3</span></div><h3 id="concept-title"></h3><p id="concept-text"></p><ul id="concept-commands" hidden></ul><div id="concept-visual" class="concept-visual" hidden></div><div class="concept-navigation"><button id="concept-prev" aria-label="Concetto precedente">←</button><span id="concept-dots" aria-hidden="true"></span><button id="concept-next" aria-label="Concetto successivo">→</button></div><div class="worked-example"></div><p class="elena-tip"><strong>Elena</strong> Leggi, osserva l’esempio e prova. Puoi tornare su ogni concetto.</p></section><section class="practice" aria-labelledby="practice-question"><div class="practice-heading"><span class="eyebrow">METTITI ALLA PROVA</span><span class="practice-status">${status}</span></div><h3 id="practice-question">${question}</h3>${practiceContent}</section></div></div></div></div>`;
+    return `<div class="school-workspace" data-school-chapter="${chapter}"><header class="school-heading"><div><p class="eyebrow school-chapter-label">${chapterLabel} · ISTITUTO GALILEI</p><h2 id="building-title">${title}</h2></div><div class="school-seal"><strong>${score}</strong><small>${scoreLabel}</small></div></header><div class="school-desk"><aside class="course-nav" aria-label="Lezioni della scuola"></aside><div class="school-main"><div class="study-mode" role="group" aria-label="Vista della lezione"><button id="show-theory" aria-pressed="true">Impara</button><button id="show-practice" aria-pressed="false">Mettiti alla prova</button></div><div class="lesson-columns" data-mode="theory"><section class="theory-card" aria-labelledby="concept-title"><div class="lesson-meta"><span>IMPARA</span><span id="concept-count">1 / 3</span></div><h3 id="concept-title"></h3><p id="concept-text"></p><ul id="concept-commands" hidden></ul><div id="concept-visual" class="concept-visual" hidden></div><div class="concept-navigation"><button id="concept-prev" aria-label="Concetto precedente">←</button><span id="concept-dots" aria-hidden="true"></span><button id="concept-next" aria-label="Concetto successivo">→</button></div><div class="worked-example"></div><p class="elena-tip"><strong>Elena</strong> ${tip}</p></section><section class="practice" aria-labelledby="practice-question"><div class="practice-heading"><span class="eyebrow">METTITI ALLA PROVA</span><span class="practice-status">${status}</span></div><h3 id="practice-question">${question}</h3>${practiceContent}</section></div></div></div></div>`;
   }
   function bindSchoolViews(){
     for(const mode of ['theory','practice']){
@@ -1910,7 +2011,8 @@
     specialista:{label:'Tecnico specialista',message:'Hai collegato il Municipio alla rete di Valle Nord. Ora le tre sedi possono coordinarsi.'},
     distretto:{label:'Tecnico di distretto',message:'Hai collaudato la rete del Palazzo dei servizi. I quattro piani possono comunicare attraverso VLAN e gateway.'},
     'servizi-rete':{label:'Tecnico dei servizi di rete',message:'Hai collaudato il DHCP della Biblioteca e collegato le postazioni del Mercato al server del Centro reti.'},
-    'servizi-applicativi':{label:'Tecnico dei servizi applicativi',message:'Hai pubblicato il sito del Mercato e ripristinato l’accesso ai siti dal Centro sportivo.'}
+    'servizi-applicativi':{label:'Tecnico dei servizi applicativi',message:'Hai pubblicato il sito del Mercato e ripristinato l’accesso ai siti dal Centro sportivo.'},
+    'posta-ftp':{label:'Tecnico di posta e FTP',message:'Hai ripristinato la posta del Centro sportivo e pubblicato il piano dei turni per la Protezione civile.'}
   };
   function celebrateMedal(image,afterClose){
     const medal=medals[image];
@@ -1929,7 +2031,8 @@
       {image:'specialista', earned:Boolean(state.routing?.municipalComplete), requirement:'Completa gli interventi del Capitolo 2'},
       {image:'distretto', earned:Boolean(state.vlan?.complete), requirement:'Completa il collaudo del Palazzo dei servizi'},
       {image:'servizi-rete', earned:Boolean(state.dhcp?.marketComplete), requirement:'Completa il collaudo del Mercato di Borgo Est'},
-      {image:'servizi-applicativi', earned:Boolean(state.appField?.sportsComplete), requirement:'Completa il collaudo del Centro sportivo'}
+      {image:'servizi-applicativi', earned:Boolean(state.appField?.sportsComplete), requirement:'Completa il collaudo del Centro sportivo'},
+      {image:'posta-ftp', earned:transferFieldComplete(1), requirement:'Completa gli interventi del Capitolo 6'}
     ];
     const reservedCount=9-awards.length;
     const reserved='<li class="badge-award"><span class="badge-award-mark badge-award-placeholder" aria-hidden="true"></span><span class="visually-hidden">Posto riservato per una futura medaglia</span></li>';
@@ -1956,7 +2059,7 @@
     const chapterTwo=nextDayStarted();
     const chapterTwoComplete=chapterTwo&&Boolean(state.routing?.municipalComplete);
     const vlanAvailable=chapterTwoComplete&&!state.vlanMorningPending;
-    const chapter=appSchoolAvailable()?5:dhcpAvailable()?4:vlanAvailable?3:chapterTwo?2:1;
+    const chapter=transferSchoolAvailable()?6:appSchoolAvailable()?5:dhcpAvailable()?4:vlanAvailable?3:chapterTwo?2:1;
     const chapterLabel='Cap. '+String(chapter).padStart(2,'0');
     const chapterSchool=chapterSchoolCounts(chapter).join('/');
     const [missionsDone,missionsTotal]=chapterMissionCounts(chapter);
@@ -2007,12 +2110,12 @@
         <ul class="badge-awards">${renderBadgeAwards()}</ul>
       </section>`}
       ${showSettings?'':`<section class="badge-next">
-        <div><span class="eyebrow">${appSchoolAvailable()?'CAPITOLO 05 · DNS E HTTP':state.dhcp?.marketComplete?'CAPITOLO 04 COMPLETATO':dhcpAvailable()?'CAPITOLO 04 · DHCP':state.vlan?.complete?'CAPITOLO 03 COMPLETATO':chapterTwoComplete?'CAPITOLO 02 COMPLETATO':'IL PROSSIMO PASSO'}</span>
-        <h3>${appSchoolAvailable()?(appFieldAvailable()?(state.appField?.sportsComplete?'Interventi completati':state.appField?.published?sportsRequest[0]:marketWebRequest[0]):appSchoolTitle):state.dhcp?.marketComplete?'Mercato online':state.dhcp?.complete?marketRequest[0]:dhcpAvailable()?'Un indirizzo per tutti':state.vlan?.complete?'Palazzo dei servizi in rete':chapterTwoComplete?'Valle Nord è di nuovo online':!graduated()?'Scuola di reti':awaitingDispatch()?'Mappa di Valle Nord':nextMission?nextMission.site:'Primo distretto completato'}</h3>
-        <p>${appSchoolAvailable()?appAssignmentInstruction():state.dhcp?.marketComplete?'Le due postazioni del Mercato ricevono gli indirizzi dal server del Centro reti.':dhcpAvailable()?dhcpAssignmentInstruction():state.vlan?.complete?'I collegamenti tra i piani e il routing tra VLAN sono operativi.':chapterTwoComplete?'Il Municipio è ora collegato all’ospedale e alla Protezione civile.':!graduated()?'Completa la formazione per ottenere l’abilitazione.':awaitingDispatch()?'Torna in città e attendi le indicazioni di Elena.':nextMission?nextMission.title:'Le tre sedi di Valle Nord sono di nuovo collegate.'}</p></div>
+        <div><span class="eyebrow">${transferSchoolAvailable()?'CAPITOLO 06 · POSTA E FTP':appSchoolAvailable()?'CAPITOLO 05 · DNS E HTTP':state.dhcp?.marketComplete?'CAPITOLO 04 COMPLETATO':dhcpAvailable()?'CAPITOLO 04 · DHCP':state.vlan?.complete?'CAPITOLO 03 COMPLETATO':chapterTwoComplete?'CAPITOLO 02 COMPLETATO':'IL PROSSIMO PASSO'}</span>
+        <h3>${transferSchoolAvailable()?(transferSchoolTrained()?(nextTransferField()<0?'Interventi completati':RZTransferServices.fieldMissions[nextTransferField()].title):RZTransferServices.title):appSchoolAvailable()?(appFieldAvailable()?(state.appField?.sportsComplete?'Interventi completati':state.appField?.published?sportsRequest[0]:marketWebRequest[0]):appSchoolTitle):state.dhcp?.marketComplete?'Mercato online':state.dhcp?.complete?marketRequest[0]:dhcpAvailable()?'Un indirizzo per tutti':state.vlan?.complete?'Palazzo dei servizi in rete':chapterTwoComplete?'Valle Nord è di nuovo online':!graduated()?'Scuola di reti':awaitingDispatch()?'Mappa di Valle Nord':nextMission?nextMission.site:'Primo distretto completato'}</h3>
+        <p>${transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()?appAssignmentInstruction():state.dhcp?.marketComplete?'Le due postazioni del Mercato ricevono gli indirizzi dal server del Centro reti.':dhcpAvailable()?dhcpAssignmentInstruction():state.vlan?.complete?'I collegamenti tra i piani e il routing tra VLAN sono operativi.':chapterTwoComplete?'Il Municipio è ora collegato all’ospedale e alla Protezione civile.':!graduated()?'Completa la formazione per ottenere l’abilitazione.':awaitingDispatch()?'Torna in città e attendi le indicazioni di Elena.':nextMission?nextMission.title:'Le tre sedi di Valle Nord sono di nuovo collegate.'}</p></div>
         <div class="badge-next-actions">
           <div id="hq-action"></div>
-          ${chapter===5&&state.appField?.sportsComplete?'<small class="badge-next-notice">Nuovi capitoli in arrivo</small>':''}
+          ${chapter===6&&transferFieldComplete(1)?'<small class="badge-next-notice">Nuovi capitoli in arrivo</small>':''}
         </div>
       </section>`}
     </div>`;
@@ -2078,7 +2181,7 @@
     document.querySelectorAll('.badge-replay').forEach(button=>{
       button.addEventListener('click',()=>celebrateMedal(button.dataset.medal));
     });
-    const openSchool=!graduated()||(vlanAvailable&&!vlanTrained())||(dhcpAvailable()&&!dhcpTrained())||(appSchoolAvailable()&&!appSchoolTrained());
+    const openSchool=!graduated()||(vlanAvailable&&!vlanTrained())||(dhcpAvailable()&&!dhcpTrained())||(appSchoolAvailable()&&!appSchoolTrained())||(transferSchoolAvailable()&&!transferSchoolTrained());
     $('hq-action').append(makeButton(openSchool?'Entra nella scuola':'Vai alla mappa',
       ()=>openSchool?openBuilding('school'):closeBuilding(),'primary action-triangle'));
   }
@@ -2093,6 +2196,7 @@
     if(state.routing?.municipalComplete&&!state.vlanMorningPending)titles.push('Un palazzo, quattro VLAN');
     if(dhcpAvailable())titles.push('Un indirizzo per tutti');
     if(appSchoolAvailable())titles.push(appSchoolTitle);
+    if(transferSchoolAvailable())titles.push(RZTransferServices.title);
     titles.forEach((title,index)=>{
       const chapter=index+1;
       const button=makeButton('',()=>{
@@ -2104,6 +2208,8 @@
         if(chapter===1){
           activeLesson=0;
           renderSchool();
+        }else if(chapter===6){
+          renderTransferSchool();
         }else if(chapter===5){
           renderAppSchool();
         }else if(chapter===4){
@@ -2195,6 +2301,14 @@
   function setDevicePortsOpen(button,open){
     $(button.getAttribute('aria-controls')).hidden=!open;
     button.setAttribute('aria-expanded',String(open));
+    if(!open)button.classList.remove('ports-hovered');
+  }
+  function bindFieldPortHover(button){
+    if(!button.hasAttribute('aria-expanded'))return;
+    button.addEventListener('mouseenter',()=>{
+      if(button.getAttribute('aria-expanded')==='true')button.classList.add('ports-hovered');
+    });
+    button.addEventListener('mouseleave',()=>button.classList.remove('ports-hovered'));
   }
   function switchPrompt(session){
     return session.hostname+(session.privileged?'#':'>');
@@ -2237,8 +2351,10 @@
     return `<button id="open-server-services" class="text-button lab-action-button" type="button" aria-expanded="false" aria-controls="server-services" hidden>Servizi</button>
       <section id="server-services" aria-label="Servizi di ${name}" hidden>
         <h4>Servizi di ${name}</h4>
-        ${services.map(([id,label,dialog,enabled])=>`<button id="${id}" class="secondary" type="button" aria-haspopup="dialog" aria-controls="${dialog}">
-          <span>${label}</span><span class="mission-port-state">${enabled?'ON':'OFF'}</span>
+        ${services.map(([id,label,dialog,enabled,icon=label==='EMAIL'?'mail':label.toLowerCase()])=>`<button id="${id}" class="secondary" type="button" aria-haspopup="dialog" aria-controls="${dialog}">
+          <span class="service-menu-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-service-${icon}"/></svg>${label}
+          </span>${enabled===undefined?'':`<span class="mission-port-state">${enabled?'ON':'OFF'}</span>`}
         </button>`).join('')}
       </section>`;
   }
@@ -2262,10 +2378,21 @@
       close();
       trigger.focus();
     });
-    return {trigger,close,select(selected){
+    function select(selected){
       trigger.hidden=!selected;
       if(!selected)close();
-    }};
+    }
+    function selectDevice(name,services){
+      select(Boolean(name));
+      if(!name)return;
+      const title='Servizi di '+name;
+      panel.querySelector('h4').textContent=title;
+      panel.setAttribute('aria-label',title);
+      for(const button of panel.querySelectorAll('button')){
+        button.hidden=!services.some(([id])=>id===button.id);
+      }
+    }
+    return {trigger,close,select,selectDevice};
   }
   function serverDhcpDialog(serverName,serverReadOnly){
     const octetFields=(name,label)=>`<div class="server-dhcp-row">
@@ -2579,6 +2706,12 @@
     const hierarchy=lab.hierarchy;
     const dhcp=RZAppServices.preconfiguredDhcp;
     const serverName='Server Galilei';
+    const services=[
+      ['server-service-dhcp','DHCP','server-dhcp-dialog',dhcp.serverDhcp.enabled],
+      ['app-menu-dns','DNS','app-service-dialog',lab.dns],
+      ['app-menu-http','HTTP','app-service-dialog',lab.http]
+    ];
+    const pcServices=[['app-open-browser','Browser','app-service-dialog']];
     const content=$('building-content');
     content.innerHTML=schoolLayout({
       chapter:5,title:lesson.title,score:`${chapter.passed.length} / ${lessons.length}`,
@@ -2586,12 +2719,7 @@
       practiceContent:`<div class="routing-school-practice">
         <div class="routing-sheet-anchor dhcp-practice-tools">
           <button id="open-routing-sheet" class="text-button" type="button" aria-expanded="false" aria-controls="routing-sheet">Scheda tecnica</button>
-          ${serverServiceMenu(serverName,[
-            ['server-service-dhcp','DHCP','server-dhcp-dialog',dhcp.serverDhcp.enabled],
-            ['app-menu-dns','DNS','app-service-dialog',lab.dns],
-            ['app-menu-http','HTTP','app-service-dialog',lab.http]
-          ])}
-          <button id="app-open-browser" class="text-button lab-action-button" type="button" aria-haspopup="dialog" aria-controls="app-service-dialog" hidden>Browser</button>
+          ${serverServiceMenu(serverName,[...services,...pcServices])}
           <div id="routing-sheet" role="region" aria-labelledby="open-routing-sheet" hidden></div>
         </div>
         <div class="routing-school-network">
@@ -2645,7 +2773,6 @@
     bindSchoolConcepts(lesson.concepts,lesson.examples??[]);
     content.querySelector('.elena-tip').innerHTML='<strong>Elena</strong> Usa la scheda tecnica per controllare nomi e indirizzi della prova.';
     const serverNode=$('app-select-server'),pcNode=$('app-select-pc'),switchNode=$('app-select-switch');
-    const browser=$('app-open-browser');
     const switchSession={hostname:'SW-GALILEI',ports:[['Fa0/1','PC Galilei'],['Fa0/2','Server Galilei']]};
     const menu=bindServerServiceMenu([['open-routing-sheet','routing-sheet']]);
     bindServerDhcp({lab:dhcp,serverReadOnly:true,menu,notice:'DHCP già configurato. Il PC della prova usa un indirizzo statico.'});
@@ -2657,6 +2784,7 @@
     const currentPrompt=()=>device==='switch'?switchPrompt(switchSession):terminals[device].prompt;
     function selectDevice(next,focus=true){
       if(device!==next){
+        menu.close();
         device=next;
         history.splice(0,history.length,...terminals[next].history);
         remember.reset();
@@ -2668,8 +2796,7 @@
       setDevicePortsOpen(switchNode,device==='switch');
       serverNode.setAttribute('aria-pressed',String(device==='server'));
       pcNode.setAttribute('aria-pressed',String(device==='pc'));
-      menu.select(device==='server');
-      browser.hidden=device!=='pc';
+      menu.selectDevice(device==='server'?serverName:device==='pc'?'PC Galilei':null,device==='server'?services:pcServices);
       prompt.textContent=currentPrompt();
       if(focus)input.focus({preventScroll:true});
     }
@@ -2740,6 +2867,518 @@
       if(trained)$('app-verify').focus();
     };
     const runAppCommand=RZAppServices.mount(content,lab,{files,readonly:done,target:lesson.target,autoOpenHome:index===httpLesson,menu,save,refresh});
+    refresh();
+  }
+  function renderTransferSchool(index){
+    const transfer=RZTransferServices;
+    const course=state.transferSchool??=transfer.createCourse();
+    const firstPending=transfer.lessons.findIndex((_,i)=>!course.passed.includes(i));
+    index??=firstPending<0?transfer.lessons.length-1:firstPending;
+    const lesson=transfer.lessons[index];
+    const done=course.passed.includes(index);
+    const ftp=index>=2;
+    const ftpClient=index===3;
+    const lab=done?structuredClone(course):course;
+    const mail=ftp?null:lab.mail[index]??=transfer.nextMail(lab.mail[0]);
+    const emailService=mail??lab.mail[1]??lab.mail[0];
+    const emailEnabled=()=>emailService.smtp&&emailService.pop3;
+    const dhcp=RZAppServices.preconfiguredDhcp;
+    const appSchool=state.appSchool??{labs:[]};
+    const webServices=appSchool.labs[RZAppServices.httpLesson]??{http:true,https:false};
+    const webFiles=RZAppServices.courseFiles(appSchool);
+    const serverName='Server Galilei';
+    const services=[
+      ['server-service-dhcp','DHCP','server-dhcp-dialog',dhcp.serverDhcp.enabled],
+      ['app-menu-dns','DNS','app-service-dialog',lab.dns.dns],
+      ['app-menu-http','HTTP','app-service-dialog',webServices.http],
+      ['transfer-open-email','EMAIL','transfer-server',emailEnabled()],
+      ['transfer-open-ftp','FTP','transfer-server',lab.ftp.enabled]
+    ];
+    const pcServices=[
+      ['app-open-browser','Browser','app-service-dialog'],
+      ['transfer-open-mail','MAIL','transfer-mail'],
+      ['transfer-open-text','Editor di testo','transfer-text',undefined,'text']
+    ];
+    const switchPorts=[['Fa0/1',transfer.pcs[0].name,'top'],['Fa0/2',transfer.pcs[1].name,'left'],['Fa0/3',serverName,'right']];
+    const content=$('building-content');
+    content.innerHTML=schoolLayout({
+      chapter:6,title:lesson.title,tip:lesson.tip,score:course.passed.length+' / '+transfer.lessons.length,
+      status:done?'SUPERATA ✓':`PROVA ${index+1} / ${transfer.lessons.length}`,
+      question:lesson.tasks[0],
+      practiceContent:`<div class="routing-school-practice">
+        <div class="routing-sheet-anchor dhcp-practice-tools">
+          <button id="open-routing-sheet" class="text-button" type="button" aria-expanded="false" aria-controls="routing-sheet">Scheda tecnica</button>
+          ${serverServiceMenu(serverName,[...services,...pcServices])}
+          <div id="routing-sheet" role="region" aria-labelledby="open-routing-sheet" hidden></div>
+        </div>
+        <div class="routing-school-network">
+          <div class="routing-path transfer-topology"><ol aria-label="Due PC e il server collegati allo switch del Galilei">
+            ${transfer.pcs.map(({name},i)=>`<li><button data-transfer-node="${i}" type="button" class="routing-node routing-device-node" aria-pressed="false">
+              <img src="assets/icons/pc.png" width="56" height="56" alt=""><span>${name}</span></button></li>`).join('')}
+            <li><button data-transfer-node="switch" type="button" class="routing-node routing-device-node" aria-expanded="false" aria-controls="transfer-switch-ports">
+              <img src="assets/icons/switch.png" width="56" height="56" alt=""><span>SW Galilei</span>
+              <span id="transfer-switch-ports" class="routing-router-ports" hidden>${switchPorts.map(([port,name,side])=>`<span class="transfer-port-${side}" aria-label="${port} verso ${name}">${port}</span>`).join('')}</span>
+            </button></li>
+            <li><button data-transfer-node="server" type="button" class="routing-node routing-device-node" aria-pressed="true">
+              <img src="assets/icons/server.png" width="56" height="56" alt=""><span>${serverName}</span></button></li>
+          </ol></div>
+        </div>
+        ${schoolLabTerminal('transfer-cli')}
+      </div>
+      <footer class="practice-footer"><div id="transfer-feedback" class="feedback" role="status"></div>
+        <div class="practice-actions routing-actions">
+          <button id="transfer-tools" class="secondary" type="button">Strumenti</button>
+          <button id="transfer-verify" class="primary action-triangle" type="button">Verifica</button>
+        </div>
+      </footer>`
+    })+appServiceDialog(RZAppServices.recordTypes)+serverDhcpDialog(serverName,true)
+      +`<div id="transfer-server-panel">${transfer.serverDialog(ftp)}</div>`+transfer.mailDialog()+transfer.textDialog();
+
+    const nav=content.querySelector('.course-nav');
+    addSchoolChapterNavigation(nav,6);
+    transfer.lessons.forEach((item,i)=>{
+      const passed=course.passed.includes(i);
+      const button=makeButton('',()=>renderTransferSchool(i),'course-button'+(i===index?' active':''));
+      button.append(Object.assign(document.createElement('span'),{textContent:passed?'✓':String(i+1).padStart(2,'0')}),
+        Object.assign(document.createElement('span'),{textContent:item.title}));
+      button.disabled=firstPending>=0&&i>firstPending&&!passed;
+      button.classList.toggle('locked',button.disabled);
+      if(i===index)button.setAttribute('aria-current','step');
+      nav.append(button);
+    });
+    const sheet=$('routing-sheet');
+    sheet.append(technicalSheetSection('Rete del Galilei',[
+      ['IPv4 del server',transfer.ip],...transfer.pcs.map(({name,ip})=>[name,ip]),['Subnet mask','255.255.255.0']
+    ]));
+    sheet.append(ftp?technicalSheetSection('Account e file FTP',[
+      ['segreteria','Elenco e lettura'],['laboratorio','Tutti i cinque permessi'],
+      ...(ftpClient?[['Sul server','avvisi.txt'],['Da creare sul PC Laboratorio','consegna.txt']]:[]),
+      ['Password','A scelta. Per accedere usa la password impostata sul server.']
+    ]):technicalSheetSection('Posta del Galilei',[
+      ['Dominio',transfer.domain],...(index===1?[
+        ['Server in entrata (POP3)',transfer.mailEndpoints(index).incoming],
+        ['Server in uscita (SMTP)',transfer.mailEndpoints(index).outgoing]
+      ]:[]),
+      ...transfer.pcs.map(({name,user})=>[name,`${user}@${transfer.domain} · utente ${user}`]),
+      ['Password','A scelta. Usa la stessa sul server e nel client della relativa casella.']
+    ]));
+    if(index===1)sheet.append(technicalSheetSection('Record DNS',transfer.mailDnsRecords.map(({name,type,value})=>[
+      type+' · '+name,value
+    ])));
+    bindSchoolViews();
+    bindSchoolSheet();
+    bindSchoolConcepts(lesson.concepts,lesson.examples);
+    const menu=bindServerServiceMenu([['open-routing-sheet','routing-sheet']]);
+    bindServerDhcp({lab:dhcp,serverReadOnly:true,menu,notice:'DHCP già configurato. I PC della prova usano indirizzi statici.'});
+
+    const resolve=name=>lab.dns.dns?RZAppServices.resolveRecords(lab.dns.records,name):null;
+    const verify=$('transfer-verify');
+    function refresh(){
+      const issues=transfer.stepIssues(lab,index,resolve);
+      const next=issues.findIndex(Boolean);
+      verify.disabled=!done&&next>=0;
+      verify.textContent=done?(transferSchoolTrained()?'Vai alla mappa':'Torna in città'):'Verifica';
+      $('practice-question').textContent=done?'Prova superata. Puoi consultare la configurazione.'
+        :next<0?'Obiettivo raggiunto. Premi Verifica per proseguire.':lesson.tasks[next];
+      $('transfer-feedback').textContent=done?'Completato':next<0?'Configurazione verificata':`Passaggio ${next+1} di ${lesson.tasks.length} · ${issues[next]}`;
+      $('transfer-open-email').querySelector('.mission-port-state').textContent=emailEnabled()?'ON':'OFF';
+      $('transfer-open-ftp').querySelector('.mission-port-state').textContent=lab.ftp.enabled?'ON':'OFF';
+    }
+    function changed(){
+      if(!done)save();
+      refresh();
+    }
+    const input=$('transfer-cli-command'),output=$('transfer-cli-output'),prompt=$('transfer-cli-prompt');
+    const nodes=[...content.querySelectorAll('[data-transfer-node]')];
+    const terminals=Object.fromEntries(nodes.map(node=>[node.dataset.transferNode,{lines:[],history:[],ftp:{mode:'idle'}}]));
+    const switchSession={hostname:'SW-GALILEI',ports:switchPorts};
+    const history=[],remember=setupCommandHistory(input,history);
+    let device='server';
+    const runAppCommand=RZAppServices.mount(content,lab.dns,{
+      files:webFiles,webServices,webReadOnly:true,readonly:done||ftp,editableZones:index===1?undefined:[],
+      target:transfer.ip,autoOpenHome:true,browserReadOnly:true,browserDevice:()=>transfer.pcs[Number(device)]?.name,
+      menu,save,refresh
+    });
+    const openMail=transfer.mountMail(content,emailService,{
+      endpoints:transfer.mailEndpoints(index),readonly:done||ftp,resolve,changed,trigger:menu.trigger
+    });
+    $('transfer-open-mail').onclick=()=>{
+      menu.close();
+      openMail(Number(device));
+    };
+    const openText=transfer.mountTextEditor(content,lab.ftp,{
+      trigger:menu.trigger,
+      changed(pc,name){
+        if(!done){changed();return;}
+        course.ftp.localFiles[pc][name]=lab.ftp.localFiles[pc][name];
+        if(lab.ftp.verified.written)course.ftp.verified.written=true;
+        save();
+      }
+    });
+    $('transfer-open-text').onclick=()=>{
+      menu.close();
+      openText(Number(device));
+    };
+    const serverPanel=$('transfer-server-panel');
+    function openTransferService(showFtp){
+      menu.close();
+      serverPanel.innerHTML=transfer.serverDialog(showFtp);
+      const open=transfer.mountServer(serverPanel,showFtp?lab.ftp:emailService,{
+        ftp:showFtp,readonly:!showFtp&&(done||ftp),
+        serviceReadOnly:showFtp?(done||index!==2):(done||ftp),trigger:menu.trigger,changed(){
+          if(showFtp){
+            for(const terminal of Object.values(terminals))transfer.resetFtpSession(terminal.ftp);
+            if(done){
+              course.ftp.users=structuredClone(lab.ftp.users);
+              save();
+            }
+            updatePrompt();
+          }
+          changed();
+        }
+      });
+      open();
+    }
+    $('transfer-open-email').onclick=()=>openTransferService(false);
+    $('transfer-open-ftp').onclick=()=>openTransferService(true);
+    function updatePrompt(){
+      const terminal=terminals[device];
+      const isPc=device==='0'||device==='1';
+      prompt.textContent=device==='switch'?switchPrompt(switchSession):device==='server'?'Server Galilei>':transfer.ftpPrompt(terminal.ftp);
+      input.type=ftpClient&&isPc&&terminal.ftp.mode==='password'?'password':'text';
+    }
+    function selectDevice(next,focus=true){
+      if(device!==next){
+        menu.close();
+        device=next;
+        input.value='';
+        history.splice(0,history.length,...terminals[device].history);
+        remember.reset();
+        output.replaceChildren(...terminals[device].lines);
+        output.scrollTop=output.scrollHeight;
+      }
+      for(const node of nodes){
+        const selected=node.dataset.transferNode===device;
+        if(node.hasAttribute('aria-controls'))setDevicePortsOpen(node,selected);
+        else node.setAttribute('aria-pressed',String(selected));
+      }
+      const pc=transfer.pcs[Number(device)];
+      menu.selectDevice(device==='server'?serverName:pc?.name,device==='server'?services:pcServices);
+      updatePrompt();
+      if(focus)input.focus({preventScroll:true});
+    }
+    for(const node of nodes)node.onclick=()=>selectDevice(node.dataset.transferNode);
+    function print(message,isCommand=false){
+      if(!message)return;
+      const line=Object.assign(document.createElement('p'),{textContent:message,className:isCommand?'terminal-command':''});
+      terminals[device].lines.push(line);
+      output.append(line);
+      output.scrollTop=output.scrollHeight;
+    }
+    $('transfer-cli-form').onsubmit=event=>{
+      event.preventDefault();
+      const session=terminals[device];
+      const secret=input.type==='password';
+      const command=secret?input.value:input.value.trim();
+      if(!command)return;
+      input.value='';
+      if(!secret){
+        remember(command);
+        session.history.push(command);
+        print(prompt.textContent+' '+command,true);
+      }
+      if(device==='switch')print(switchCli(switchSession,command));
+      else if(ftpClient&&device!=='server'&&(session.ftp.mode!=='idle'||/^(?:ftp|dir|type)(?:\s|$)/i.test(command))){
+        print(transfer.ftpCommand(lab.ftp,session.ftp,Number(device),command,resolve));
+        changed();
+      }else{
+        const endpoint={ip:device==='server'?transfer.ip:transfer.pcs[Number(device)].ip,mask:'255.255.255.0',dns:transfer.ip};
+        const reply=runAppCommand(device==='server'?'server':'pc',command,endpoint);
+        if(reply.clear){session.lines=[];output.replaceChildren();}
+        else print(reply.message??(reply.destination?(reply.ttl?'Risposta da ':'Richiesta scaduta verso ')+reply.destination:''));
+      }
+      updatePrompt();
+    };
+    $('transfer-tools').onclick=()=>openCalculator();
+    verify.onclick=()=>{
+      if(done){closeBuilding();return;}
+      if(transfer.stepIssues(lab,index,resolve).some(Boolean))return;
+      course.passed.push(index);
+      if(index===0)course.mail[1]=transfer.nextMail(course.mail[0]);
+      save();
+      renderShell();
+      renderTransferSchool(transferSchoolTrained()?index:undefined);
+      $('show-practice').click();
+      if(transferSchoolTrained())$('transfer-verify').focus();
+    };
+    selectDevice('server',false);
+    refresh();
+  }
+  function renderTransferField(index){
+    const transfer=RZTransferServices;
+    const mission=transfer.fieldMissions[index];
+    const fields=state.transferField??=[];
+    const saved=fields[index];
+    if(!saved?.mail||!saved?.ftp||!saved?.dns)fields[index]={...transfer.createFieldMission(index),...saved};
+    const field=fields[index];
+    const done=Boolean(field.complete);
+    const lab=done?structuredClone(field):field;
+    const mail=index===0;
+    const {server,ip,pcs}=mission;
+    const endpoints=transfer.fieldMailEndpoints(index);
+    const files=transfer.fieldFtpFiles;
+    const dhcp={serverDhcp:{enabled:true,pools:[{
+      name:mail?'LAN-CENTRO-SPORTIVO':'LAN-PROTEZIONE-CIVILE',firstIp:ip.slice(0,ip.lastIndexOf('.')+1)+'100',
+      mask:'255.255.255.0',gateway:'0.0.0.0',dns:ip,maxClients:20
+    }]}};
+    const webServices={http:true,https:true};
+    const webTitle=mail?'Centro sportivo di Borgo Est':'Protezione civile di Valle Nord';
+    const webFiles={'index.html':`<!doctype html><html lang="it"><title>${webTitle}</title><h1>${webTitle}</h1><p>Portale della rete locale.</p></html>`};
+    const serverServices=[
+      ['server-service-dhcp','DHCP','server-dhcp-dialog',dhcp.serverDhcp.enabled],
+      ['app-menu-dns','DNS','app-service-dialog',lab.dns.dns],
+      ['app-menu-http','HTTP','app-service-dialog',webServices.http],
+      ['field-open-email','EMAIL','transfer-server',lab.mail.smtp&&lab.mail.pop3],
+      ['field-open-ftp','FTP','transfer-server',lab.ftp.enabled]
+    ];
+    const pcServices=[
+      ['app-open-browser','Browser','app-service-dialog'],
+      ['field-open-mail','MAIL','transfer-mail'],
+      ['field-open-text','Editor di testo','transfer-text',undefined,'text']
+    ];
+    const nodes=[
+      ...pcs.map((pc,number)=>({...pc,id:String(number),icon:'pc'})),
+      {id:'switch',name:mail?'SW Centro sportivo':'SW Protezione civile',icon:'switch'},
+      {id:'server',name:server,ip,icon:'server'}
+    ];
+    const switchPorts=nodes.filter(({id})=>id!=='switch').map(({name},i)=>['Fa0/'+(i+1),name]);
+    const switchSession={hostname:mail?'SW-SPORT':'SW-PROT',ports:switchPorts};
+    const topology=`<div class="routing-path municipal-lan-path transfer-field-topology">
+      <ol aria-label="Apparati dell’intervento">
+        ${nodes.map(({id,name,icon})=>`<li><button type="button" class="routing-node routing-local-node" data-transfer-node="${id}"
+          ${id==='switch'?'aria-expanded="false" aria-controls="field-switch-ports"':'aria-pressed="false"'}>
+          <span class="routing-router-diagram"><img src="assets/icons/${icon}.png" width="56" height="56" alt=""></span><span>${name}</span>
+          ${id==='switch'?`<span id="field-switch-ports" class="routing-router-ports" hidden>${switchPorts.map(([port,peer])=>`<span aria-label="${port} verso ${peer}">${port}</span>`).join('')}</span>`:''}
+        </button></li>`).join('')}
+      </ol>
+    </div>`;
+    function ftpAccessSection(){
+      const section=technicalSheetSection('Accesso FTP',[
+        ...pcs.map(({user})=>{
+          const account=lab.ftp.users[user];
+          return [user,account?`Password ${account.password} · ${transfer.ftpPermissionSummary(account)}`:'Utente assente'];
+        }),
+        ['Piano attuale',files.initial],['Nome provvisorio',files.draft],['Piano pubblicato',files.published]
+      ]);
+      section.id='field-ftp-access';
+      return section;
+    }
+    const sheet=[
+      technicalSheetSection('Dispositivi',[[server,ip],...pcs.map(pc=>[pc.name,pc.ip]),['Subnet mask','255.255.255.0']]),
+      mail?technicalSheetSection('Posta del Municipio',[
+        ['Dominio di posta',mission.domain],['POP3',endpoints.incoming],['SMTP',endpoints.outgoing],
+        ['Da creare',pcs[0].user+'@'+mission.domain],['Password della nuova casella','A scelta'],
+        ['Casella del Municipio',pcs[1].user+'@'+mission.domain]
+      ]):ftpAccessSection(),
+      ...(mail?[technicalSheetSection('Archivio FTP',[['Account di sola lettura','archivio'],['Password di prova','archivio-sport']])]:[])
+    ].map(section=>section.outerHTML).join('');
+    const hint=mail
+      ?`<p>Dal <strong>PC Centro sportivo</strong> esegui <code>nslookup ${endpoints.incoming}</code> e <code>nslookup ${endpoints.outgoing}</code>. Sul server apri <strong>Servizi → DNS</strong> e correggi il CNAME di SMTP usando il dominio comunale indicato nella scheda tecnica.</p>
+         <p>Apri <strong>Servizi → EMAIL</strong> sul server e crea la nuova casella. Configura <strong>MAIL</strong> sul PC Centro sportivo con la stessa password e i due nomi DNS. Invia l’avviso, ricevilo sul PC Municipio e usa <strong>Rispondi</strong> dopo averlo selezionato. Torna al PC Centro sportivo e ricevi la risposta.</p>`
+      :`<p>Usa l’indirizzo del server e le credenziali della <strong>Scheda tecnica</strong>. Dal PC Segreteria puoi consultare l’elenco dei file. Scarica il piano attuale e prova a ricaricarlo con lo stesso account.</p>
+         <p>Sul PC Responsabile apri <strong>Servizi → Editor di testo</strong> e scegli <strong>Nuovo file</strong>. Inserisci <strong>${files.draft}</strong> in <strong>Nome del file</strong>, scrivi i nuovi turni in <strong>Testo</strong> e premi <strong>Salva file</strong>.</p>
+         <p>Chiudi l’editor e torna al terminale del PC Responsabile. Collegati al server FTP, carica la bozza e rinominala dallo stesso terminale. Torna poi al PC Segreteria per scaricare il piano aggiornato. In <strong>Strumenti → Comandi CLI</strong> trovi la sintassi.</p>`;
+    const content=$('building-content');
+    content.innerHTML=missionLayout({
+      header:{eyebrow:mail?'GIORNO 07 · CENTRO SPORTIVO':'GIORNO 07 · PROTEZIONE CIVILE',title:mission.title,story:mission.story,
+        reference:'CAPITOLO 06 · POSTA E FTP',done,doneLabel:mail?'AVVISO CONFERMATO':'PIANO PUBBLICATO'},
+      extraClass:'routing-intervention transfer-field-mission',sheet,hint,terminalTitle:'Terminale / '+pcs[0].name,
+      ticket:topology+'<ul id="transfer-field-checks" class="mission-steps" aria-label="Passaggi dell’intervento"></ul>',
+      fields:`<div class="dhcp-centre-config">
+        <div id="transfer-field-details" class="fields mission-device-fields"></div>
+        <div class="dhcp-centre-tools">${serverServiceMenu(server,[...serverServices,...pcServices])}</div>
+      </div>`,
+      terminal:`<div class="field-console"><div class="mission-cli">
+        <div id="transfer-field-output" class="mission-terminal-output" role="log" aria-label="Risposte del terminale" tabindex="0"></div>
+        <form id="transfer-field-form" class="mission-terminal-form">
+          <label><span id="transfer-field-prompt" aria-hidden="true"></span><input id="transfer-field-command" aria-label="Comando" placeholder="Digita un comando" autocomplete="off" spellcheck="false"></label>
+          <button type="submit">Esegui</button>
+        </form>
+      </div></div>`,
+      footer:'<div id="transfer-field-feedback" class="feedback" role="status"></div>',
+      actions:`<button id="transfer-field-tools" type="button" class="secondary">Strumenti</button>
+        <button id="transfer-field-finish" type="button" class="primary action-triangle">${done?'Torna in città':'Conferma il collaudo'}</button>`
+    })+appServiceDialog(RZAppServices.recordTypes)+serverDhcpDialog(server,true)
+      +`<div id="field-server-panel">${transfer.serverDialog(!mail)}</div>`+transfer.mailDialog()+transfer.textDialog();
+    $('mission-phone').onclick=()=>openPhone();
+    setupMissionHint();
+    const menu=bindServerServiceMenu([['mission-sheet','mission-sheet-content'],['mission-hint','mission-hint-text']]);
+    const input=$('transfer-field-command'),output=$('transfer-field-output'),prompt=$('transfer-field-prompt');
+    const finish=$('transfer-field-finish');
+    const sessions=new Map(nodes.map(node=>[node.id,{node,history:[],lines:[],ftp:{mode:'idle'}}]));
+    const history=[],remember=setupCommandHistory(input,history);
+    let active=sessions.get('0');
+    const resolve=name=>lab.dns?.dns?RZAppServices.resolveRecords(lab.dns.records,name):null;
+    function refresh(){
+      const steps=transfer.fieldSteps(lab,index,resolve);
+      const pending=steps.find(([ok])=>!ok);
+      finish.disabled=!done&&Boolean(pending);
+      $('transfer-field-feedback').textContent=done?'Intervento completato.'
+        :pending?pending[1]:'Collaudo riuscito. Conferma per concludere l’intervento.';
+      $('transfer-field-checks').replaceChildren(...steps.map(([ok,label])=>{
+        ok=done||ok;
+        const item=Object.assign(document.createElement('li'),{className:ok?'is-complete':''});
+        const mark=Object.assign(document.createElement('span'),{className:'mission-step-status',textContent:ok?'✓':''});
+        mark.setAttribute('aria-label',ok?'Completato':'Da completare');
+        item.append(mark,document.createTextNode(label));
+        return item;
+      }));
+      $('field-open-email').querySelector('.mission-port-state').textContent=lab.mail.smtp&&lab.mail.pop3?'ON':'OFF';
+    }
+    function changed(){
+      if(!done)save();
+      refresh();
+    }
+    bindServerDhcp({lab:dhcp,serverReadOnly:true,menu,notice:'Pool attivo. Gli apparati dell’intervento usano indirizzi statici.'});
+    const serverPanel=$('field-server-panel');
+    function openTransferService(ftp){
+      menu.close();
+      serverPanel.innerHTML=transfer.serverDialog(ftp);
+      const open=transfer.mountServer(serverPanel,ftp?lab.ftp:lab.mail,{
+        ftp,readonly:!ftp&&(done||!mail),serviceReadOnly:ftp||done||!mail,trigger:menu.trigger,server,
+        changed(){
+          if(ftp){
+            if(!mail)$('field-ftp-access').replaceWith(ftpAccessSection());
+            for(const session of sessions.values())transfer.resetFtpSession(session.ftp);
+            if(done){
+              field.ftp.users=structuredClone(lab.ftp.users);
+              save();
+            }
+            updatePrompt();
+          }
+          changed();
+        }
+      });
+      open();
+    }
+    $('field-open-email').onclick=()=>openTransferService(false);
+    $('field-open-ftp').onclick=()=>openTransferService(true);
+    const runAppCommand=RZAppServices.mount(content,lab.dns,{
+      files:webFiles,readonly:done||!mail,target:mission.domain,menu,save,refresh,
+      network:{school:{ip,label:mail?'DNS del Municipio':'DNS della Protezione civile'}},
+      webServer:{ip,label:server},webServices,webReadOnly:true,browserReadOnly:true,autoOpenHome:true,
+      browserDevice:()=>active.node.name
+    });
+    const openMail=transfer.mountMail(content,lab.mail,{
+      endpoints,readonly:done,resolve,changed,trigger:menu.trigger,devices:pcs,
+      onReceive:mail?(pc,messages)=>transfer.observeFieldMail(lab,pc,messages):undefined
+    });
+    $('field-open-mail').onclick=()=>{menu.close();openMail(Number(active.node.id));};
+    const openText=transfer.mountTextEditor(content,lab.ftp,{
+      devices:pcs,trigger:menu.trigger,
+      changed(pc,name){
+        if(done){
+          field.ftp.localFiles[pc][name]=lab.ftp.localFiles[pc][name];
+          save();
+          return;
+        }
+        if(!mail&&pc===1&&name===files.draft)lab.verified.draft=true;
+        changed();
+      }
+    });
+    $('field-open-text').onclick=()=>{menu.close();openText(Number(active.node.id));};
+    const deviceButtons=[...content.querySelectorAll('[data-transfer-node]')];
+    function updatePrompt(){
+      const {id,icon}=active.node;
+      prompt.textContent=id==='switch'?switchPrompt(switchSession):id==='server'?server+'>':transfer.ftpPrompt(active.ftp);
+      input.type=icon==='pc'&&active.ftp.mode==='password'?'password':'text';
+    }
+    function selectDevice(id,focus=true){
+      if(active.node.id!==id){
+        menu.close();
+        active.history=[...history];
+        active=sessions.get(id);
+        history.splice(0,history.length,...active.history);
+        remember.reset();
+        input.value='';
+        output.replaceChildren(...active.lines);
+        output.scrollTop=output.scrollHeight;
+      }
+      const node=active.node;
+      menu.selectDevice(node.icon==='switch'?null:node.name,id==='server'?serverServices:pcServices);
+      for(const button of deviceButtons){
+        const selected=button.dataset.transferNode===id;
+        if(button.hasAttribute('aria-expanded'))setDevicePortsOpen(button,selected);
+        else button.setAttribute('aria-pressed',String(selected));
+      }
+      $('mission-terminal-title').textContent='Terminale / '+node.name;
+      $('transfer-field-details').replaceChildren(...(node.icon==='switch'?switchPorts:[
+        ['Indirizzo IP',node.ip],['Subnet mask','255.255.255.0'],['DNS',ip]
+      ]).map(([label,value])=>{
+        const field=document.createElement('label');
+        field.className='routing-readonly-field';
+        field.append(label,Object.assign(document.createElement('input'),{value,readOnly:true,tabIndex:-1}));
+        return field;
+      }));
+      updatePrompt();
+      if(focus)input.focus({preventScroll:true});
+    }
+    for(const button of deviceButtons){
+      button.onclick=()=>selectDevice(button.dataset.transferNode);
+      bindFieldPortHover(button);
+    }
+    $('transfer-field-form').onsubmit=event=>{
+      event.preventDefault();
+      const session=active,{id,icon}=session.node;
+      const secret=input.type==='password';
+      const command=secret?input.value:input.value.trim();
+      if(!command)return;
+      input.value='';
+      input.focus({preventScroll:true});
+      const print=(message,className='')=>{
+        if(!message)return;
+        const line=Object.assign(document.createElement('p'),{textContent:message,className});
+        session.lines.push(line);
+        if(session===active){output.append(line);output.scrollTop=output.scrollHeight;}
+      };
+      if(!secret){
+        remember(command);
+        if(command.toLowerCase()==='cls'){
+          session.lines.length=0;
+          output.replaceChildren();
+          return;
+        }
+        print(prompt.textContent+' '+command,'terminal-command');
+      }
+      if(id==='switch')print(switchCli(switchSession,command));
+      else if(icon==='pc'&&(session.ftp.mode!=='idle'||/^(?:ftp|dir|type)(?:\s|$)/i.test(command))){
+        print(transfer.ftpCommand(lab.ftp,session.ftp,Number(id),command,resolve,
+          mail?undefined:action=>transfer.observeFieldFtp(lab,Number(id),action)));
+        changed();
+      }else{
+        const reply=runAppCommand(id,command,session.node);
+        if(reply.destination)void runPcPing(reply.destination,reply.ttl,input,print);
+        else print(reply.message);
+        if(mail&&id==='0'&&reply.query){
+          for(const [key,name] of Object.entries(endpoints))if(reply.query.name===name)lab.verified[key]=true;
+          changed();
+        }
+      }
+      updatePrompt();
+    };
+    $('transfer-field-tools').onclick=()=>openCalculator();
+    finish.onclick=()=>{
+      if(done){closeBuilding();return;}
+      if(transfer.fieldSteps(lab,index,resolve).some(([ok])=>!ok))return;
+      field.complete=true;
+      if(index===1)field.medalPending=true;
+      save();
+      closeBuilding();
+      renderShell();
+      if(index===1)showTransferFieldCompletion();
+      else openPhone(transferNextMessage(),{withHistory:true});
+    };
+    selectDevice('0',false);
     refresh();
   }
   function renderAppField(publish){
@@ -2890,10 +3529,8 @@
       $('app-open-browser').hidden=icon!=='pc';
       for(const button of deviceButtons){
         const active=button.dataset.appDevice===id;
-        if(button.hasAttribute('aria-expanded')){
-          setDevicePortsOpen(button,active);
-          if(!active)button.classList.remove('ports-hovered');
-        }else button.setAttribute('aria-pressed',String(active));
+        if(button.hasAttribute('aria-expanded'))setDevicePortsOpen(button,active);
+        else button.setAttribute('aria-pressed',String(active));
       }
       for(const badge of routerPortBadges){
         const current=id==='router'&&badge.dataset.appRouterPort===routerPort.name;
@@ -2920,12 +3557,7 @@
     }
     for(const button of deviceButtons){
       button.onclick=()=>selectDevice(button.dataset.appDevice);
-      if(button.hasAttribute('aria-expanded')){
-        button.addEventListener('mouseenter',()=>{
-          if(button.getAttribute('aria-expanded')==='true')button.classList.add('ports-hovered');
-        });
-        button.addEventListener('mouseleave',()=>button.classList.remove('ports-hovered'));
-      }
+      bindFieldPortHover(button);
     }
     const webSites=new Map([[fieldControl.ip,{http:true,files:controlFiles}]]);
     if(!publish)webSites.set(fieldMarket.ip,{http:field.publish.http,https:field.publish.https,files:field.files});
@@ -4414,7 +5046,9 @@
     for(const entry of $('calc-cli-reference').querySelectorAll('[data-dhcp-command]'))entry.hidden=!showDhcp;
     const building=$('building-dialog');
     const showApp=appSchoolAvailable()&&(!building.open||
-      Boolean(building.querySelector('.school-workspace[data-school-chapter="5"], .app-field-topology')));
+      Boolean(building.querySelector('.school-workspace:is([data-school-chapter="5"], [data-school-chapter="6"]), .app-field-topology')));
+    const showTransfer=transferSchoolAvailable()&&(!building.open||Boolean(building.querySelector('.school-workspace[data-school-chapter="6"], .transfer-field-mission')));
+    for(const entry of $('calc-cli-reference').querySelectorAll('[data-transfer-command]'))entry.hidden=!showTransfer;
     for(const entry of $('calc-cli-reference').querySelectorAll('[data-app-command]'))entry.hidden=!showApp;
     const modes=$('cli-router-panel').querySelector('.cli-mode-picker');
     const current=modes.querySelector('[aria-pressed="true"]');
@@ -4516,7 +5150,7 @@
   }
   const restartDialog=$('restart-dialog'),restartForm=$('restart-form');
   const confirmRestart=$('confirm-restart');
-  const canRestartChapter=chapter=>['1','2','3','4','5'].includes(chapter)&&Number(chapter)<=highestChapter();
+  const canRestartChapter=chapter=>['1','2','3','4','5','6'].includes(chapter)&&Number(chapter)<=highestChapter();
   $('reset-progress').addEventListener('click',()=>{
     restartForm.reset();
     confirmRestart.disabled=true;
@@ -4542,6 +5176,16 @@
     phoneHasFinalReport=phoneHasGraduation=false;
     deliveredMessages.clear();
     if(chapter!=='1')restoreChapterPrerequisites(Number(chapter));
+    delete state.transferSchool;
+    delete state.transferField;
+    if(chapter==='6'){
+      resetPhoneRead(transferSchoolMessage);
+      save();
+      restartDialog.close();
+      renderShell();
+      openPhone(transferSchoolMessage,{withHistory:true});
+      return;
+    }
     delete state.appSchool;
     delete state.appField;
     if(chapter==='5'){
@@ -4611,6 +5255,8 @@
       appSchoolAvailable()&&appSchoolMessage,
       appFieldAvailable()&&!state.appField?.sportsComplete&&(state.appField?.published?sportsRequest:marketWebRequest),
       appMedalPending()&&appFieldDoneMessage,
+      transferSchoolAvailable()&&!transferSchoolTrained()&&transferSchoolMessage,
+      transferSchoolTrained()&&transferNextMessage(),
       state.dhcp?.complete&&!state.dhcp?.marketPoolFixed&&marketRequest,
       resumeDayThree&&!resumeAfterSchool&&schoolUpdate
     ]);
@@ -4619,7 +5265,7 @@
     save();
   }
   renderShell();
-  if(startChapterFive){
+  if(startChapterFive||startChapterSix){
     save();
     openBuilding('school');
   }else if(startChapterFour){
@@ -4643,6 +5289,7 @@
   scheduleFieldDispatch();
   scheduleNextDay();
   if(appMedalPending())showAppFieldCompletion();
+  if(transferSchoolTrained()&&state.transferField?.[1]?.medalPending)showTransferFieldCompletion();
   else if(dhcpMedalPending())showMarketCompletion();
   else if(vlanMedalPending())showVlanCompletion();
   else if(municipalMedalPending())showMunicipalCompletion();
