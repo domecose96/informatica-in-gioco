@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c22">
 <meta name="description" content="Una città 3D da riconnettere. Studia reti e subnetting alla scuola Galilei e diventa tecnico sul campo.">
 <title>Rete Zero · La città isolata</title>
-<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=45"><link rel="stylesheet" href="school-v2.css?v=100">
-<script src="vendor/three.min.js" defer></script><script src="network.js?v=16" defer></script><script src="data.js?v=51" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=22" defer></script><script src="routing.js?v=7" defer></script><script src="game.js?v=180" defer></script><script src="ui.js?v=12" defer></script>
+<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=122"><link rel="stylesheet" href="school-v2.css?v=298">
+<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="data.js?v=70" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=66" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=58" defer></script><script src="stp.js?v=12" defer></script><script src="dhcp.js?v=35" defer></script><script src="app-services.js?v=42" defer></script><script src="transfer-services.js?v=39" defer></script><script src="acl.js?v=36" defer></script><script src="game.js?v=523" defer></script><script src="ui.js?v=13" defer></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -15,19 +15,41 @@
 <symbol id="weather-clearing" viewBox="0 0 32 32"><circle cx="11" cy="11" r="5"/><path d="M11 1v3M1 11h3m.5-6.5 2 2M18 4l-2 2M8 27a5.5 5.5 0 1 1 1-11 7 7 0 0 1 13 2 4.5 4.5 0 0 1 0 9Z"/></symbol>
 <symbol id="weather-rain" viewBox="0 0 32 32"><path d="M8 20a5 5 0 1 1 1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8ZM10 24l-2 5m10-5-2 5m10-5-2 5"/></symbol>
 <symbol id="weather-wind" viewBox="0 0 32 32"><path d="M3 11h18a4 4 0 1 0-4-4M3 17h22a3 3 0 1 1-3 3M3 23h10a3 3 0 1 1-3 3"/></symbol>
+<symbol id="icon-service-dhcp" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></symbol>
+<symbol id="icon-service-dns" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+<symbol id="icon-service-http" viewBox="0 0 24 24"><path d="M13.5 4H5v16h14V9.5L13.5 4Zm0 0v5.5H19M10 12l-2 2 2 2m4-4 2 2-2 2"/></symbol>
+<symbol id="icon-service-ftp" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-3-3 3 3-3 3"/></symbol>
+<symbol id="icon-service-text" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></symbol>
+<symbol id="icon-service-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h1.5m2 0H11"/></symbol>
+<symbol id="icon-service-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.7 7 8.3 6 8.3-6"/></symbol>
 <symbol id="icon-tools" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18m-12-1v3m6-3v3"/></symbol>
 <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></symbol><symbol id="icon-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="17" cy="16" rx="3" ry="3"/></symbol><symbol id="icon-speaker" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-cross" d="m17 9 5 6m0-6-5 6"/></symbol></defs></svg>
-<header class="topbar"><a class="brand" href="index.html" aria-label="Rete Zero, città"><span class="brand-icon" aria-hidden="true"><img src="assets/favicon.svg?v=36" alt="" width="28" height="28"></span><span>RETE ZERO<small>SISTEMI E RETI</small></span></a><nav aria-label="Menu principale"><button id="help-open" class="toolbar-text">Come si gioca</button><button type="button" data-action="calculator" class="toolbar-icon" aria-label="Strumenti" title="Strumenti" aria-haspopup="dialog" aria-controls="calculator-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-tools"/></svg></button><button id="audio-open" class="toolbar-icon" aria-label="Controlli audio" title="Controlli audio" aria-expanded="false" aria-controls="audio-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg></button><a href="index.html" data-games-home class="toolbar-icon" aria-label="Home dei giochi" title="Home dei giochi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-home"/></svg></a></nav></header>
-<section id="audio-panel" class="audio-panel" aria-labelledby="audio-title" hidden><div class="audio-heading"><h2 id="audio-title">Controlli audio</h2><button id="audio-close" aria-label="Chiudi controlli audio">×</button></div><label for="music-volume">Musica <output id="music-output" for="music-volume">20%</output></label><input id="music-volume" type="range" min="0" max="100" value="20"><label for="effects-volume">Effetti sonori <output id="effects-output" for="effects-volume">40%</output></label><input id="effects-volume" type="range" min="0" max="100" value="40"><div class="audio-master"><span>Audio generale</span><button id="audio-mute" class="toolbar-icon" aria-label="Attiva audio" aria-pressed="true" data-muted="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-cross" d="m17 9 5 6m0-6-5 6"/></svg></button></div><p id="audio-status" role="status">Audio disattivato</p><small>Brano: Segnali lontani</small></section><audio id="background-music" src="assets/segnali-lontani.wav" loop preload="none"></audio>
+<header class="topbar"><div class="brand"><span class="brand-icon" aria-hidden="true"><img src="assets/favicon.svg?v=36" alt="" width="28" height="28"></span><span>RETE ZERO<small>SISTEMI E RETI</small></span></div><nav aria-label="Menu principale"><button id="help-open" class="toolbar-text">Come si gioca</button><button type="button" data-action="calculator" class="toolbar-icon" aria-label="Strumenti" title="Strumenti" aria-haspopup="dialog" aria-controls="calculator-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-tools"/></svg></button><button id="audio-open" class="toolbar-icon" aria-label="Controlli audio" title="Controlli audio" aria-expanded="false" aria-controls="audio-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg></button><a href="index.html" data-games-home class="toolbar-icon" aria-label="Home dei giochi" title="Home dei giochi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-home"/></svg></a></nav></header>
+<section id="audio-panel" class="audio-panel" aria-labelledby="audio-title" hidden><div class="audio-heading"><h2 id="audio-title">Controlli audio</h2><button id="audio-close" aria-label="Chiudi controlli audio">×</button></div><label for="music-volume">Musica <output id="music-output" for="music-volume">20%</output></label><input id="music-volume" type="range" min="0" max="100" value="20"><label for="effects-volume">Effetti sonori <output id="effects-output" for="effects-volume">40%</output></label><input id="effects-volume" type="range" min="0" max="100" value="40"><div class="audio-master"><span>Audio generale</span><button id="audio-mute" class="toolbar-icon" aria-label="Attiva audio" aria-pressed="true" data-muted="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-cross" d="m17 9 5 6m0-6-5 6"/></svg></button></div><p id="audio-status" role="status">Audio disattivato</p><small id="audio-track">Tra le case</small></section><audio id="background-music" src="assets/tra-le-case.wav" loop preload="none"></audio><audio id="mission-music" src="assets/segnale-debole.wav" loop preload="none"></audio>
 <main class="city-layout">
-<aside class="dispatch" id="instructions-panel" aria-labelledby="instructions-title"><div class="dispatch-heading"><div><p class="eyebrow">IL TUO INCARICO</p><h1 id="instructions-title">Valle Nord</h1></div><button id="toggle-instructions" aria-label="Riduci istruzioni" aria-expanded="true" aria-controls="dispatch-content">−</button></div><div id="dispatch-content"><p class="dispatch-intro" id="brief-instruction">Completa la scuola, poi ripristina le tre sedi.</p><div class="episode-title"><span id="progress-label">PERCORSO</span><span id="progress-count">0 / 3</span></div><div id="journey" class="journey"></div><div class="dispatch-radio"><div class="radio-title"><span class="avatar">ER</span><span>ELENA RIVA<small>COORDINATRICE</small></span><button id="phone-open" hidden type="button" class="icon-button" aria-haspopup="dialog" aria-label="Apri i messaggi di Elena" title="Messaggi di Elena"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#b5d9c4"><path transform="translate(24 0) scale(-1 1)" d="M5.1 3.5c.8-.6 1.9-.5 2.5.3l2.6 3.4c.5.7.5 1.6-.1 2.2l-1.6 1.7a14 14 0 0 0 4.4 4.4l1.7-1.6c.6-.6 1.5-.6 2.2-.1l3.4 2.6c.8.6.9 1.7.3 2.5l-1 1.2c-.8.9-2 1.3-3.1 1C9.7 19.4 4.6 14.3 2.9 7.6c-.3-1.1.1-2.3 1-3.1z"/></svg></button></div></div><div class="dispatch-footer"><span>PROGRESSI SALVATI</span><button id="reset-missions" type="button">Ricomincia interventi</button><button id="reset-progress" aria-label="Ricomincia il percorso">Ricomincia</button></div></div></aside>
+<aside class="dispatch" id="instructions-panel" aria-labelledby="instructions-title"><div class="dispatch-heading"><div><p class="eyebrow">IL TUO INCARICO</p><h1 id="instructions-title">Valle Nord</h1></div><button id="toggle-instructions" aria-label="Riduci istruzioni" aria-expanded="true" aria-controls="dispatch-content">−</button></div><div id="dispatch-content"><p class="dispatch-intro" id="brief-instruction">Completa la scuola, poi ripristina le tre sedi.</p><div class="episode-title"><span id="progress-label">PERCORSO</span><span id="progress-count">0/4</span></div><div id="journey" class="journey"></div><div class="dispatch-radio"><div class="radio-title"><img class="avatar elena-avatar" src="assets/avatar-elena-riva.png" width="33" height="33" alt=""><span>ELENA RIVA<small>COORDINATRICE</small></span><button id="phone-open" hidden type="button" class="icon-button" aria-haspopup="dialog" aria-label="Apri i messaggi di Elena" title="Messaggi di Elena"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#b5d9c4"><path transform="translate(24 0) scale(-1 1)" d="M5.1 3.5c.8-.6 1.9-.5 2.5.3l2.6 3.4c.5.7.5 1.6-.1 2.2l-1.6 1.7a14 14 0 0 0 4.4 4.4l1.7-1.6c.6-.6 1.5-.6 2.2-.1l3.4 2.6c.8.6.9 1.7.3 2.5l-1 1.2c-.8.9-2 1.3-3.1 1C9.7 19.4 4.6 14.3 2.9 7.6c-.3-1.1.1-2.3 1-3.1z"/></svg></button></div></div></div><div class="dispatch-footer"><span>PROGRESSI SALVATI</span><button id="reset-progress" type="button" aria-controls="restart-dialog" aria-haspopup="dialog">Ricomincia</button></div></aside>
 <section class="world" aria-label="Mappa di Valle Nord"><h2 id="world-title" class="visually-hidden">Mappa di Valle Nord</h2>
 <div class="district-info"><button class="profile-chip" data-action="hq" hidden><span class="profile-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M9 5V3h6v2M14 10h4m-4 4h4M6 17c0-3 5-3 5 0"/><circle cx="8.5" cy="11" r="2"/></svg></span><span id="profile-rank">Il tuo tesserino<small>Tecnico di rete</small></span></button><div class="weather" aria-label="Meteo della simulazione: schiarite, giorno 01, ore 07:40"><svg class="weather-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#weather-clearing"/></svg><span>Schiarite<small>GIORNO 01 · 07:40 · VALLE NORD</small></span></div></div>
 <div class="map-stage" id="map-stage"><div id="city-canvas" role="region" tabindex="0" aria-label="Mappa 3D. Trascina per spostarti; Shift e trascinamento per ruotare. Frecce della tastiera per spostarti, più e meno per lo zoom."></div><div id="city-markers" class="city-markers" aria-label="Edifici di Valle Nord"></div><div id="map-fallback" class="map-fallback" hidden><h3>Esplora gli edifici</h3><p>La vista 3D non è disponibile. Puoi entrare negli edifici dai pulsanti.</p></div>
 <button id="compass-reset" class="compass" aria-label="Orienta la mappa verso nord" title="Orienta verso nord"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="31" class="compass-ring"/><path class="compass-ticks" d="M36 7v4m0 50v4M7 36h4m50 0h4"/><g id="compass-needle"><text x="36" y="20" text-anchor="middle">N</text><path class="needle-north" d="M36 25 44 48 36 43 28 48Z"/><path class="needle-south" d="m36 43 0-18 8 23Z"/></g></svg></button>
 <div class="navigation-tools"><div class="pan-controls" aria-label="Spostamento della mappa"><button id="pan-up" aria-label="Sposta la visuale in alto">↑</button><button id="pan-left" aria-label="Sposta la visuale a sinistra">←</button><button id="pan-home" aria-label="Centra Valle Nord">⌖</button><button id="pan-right" aria-label="Sposta la visuale a destra">→</button><button id="pan-down" aria-label="Sposta la visuale in basso">↓</button></div><div class="map-controls" aria-label="Controlli mappa"><button id="zoom-in" aria-label="Avvicina la mappa">+</button><button id="zoom-out" aria-label="Allontana la mappa">−</button><span></span><button id="rotate-left" aria-label="Ruota la città a sinistra" title="Ruota a sinistra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button><button id="rotate-right" aria-label="Ruota la città a destra" title="Ruota a destra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1.5 7M20 4v6h-6"/></svg></button><button id="reset-camera" aria-label="Ripristina la vista iniziale">⌖</button></div></div>
 <div class="map-instructions">Trascina per spostarti <span>·</span> Shift + trascina per ruotare</div></div>
-<div class="world-bottom"><div class="legend"><span><i class="legend-dot school"></i> Scuola</span><span><i class="legend-dot task"></i> Interventi</span><span><i class="legend-dot restored"></i> Online</span></div></div><div id="world-status" class="visually-hidden" role="status">La scuola è aperta.</div>
+<div class="world-bottom"><div class="legend" role="group" aria-label="Avanzamento sulla mappa">
+  <span><i class="legend-ring" aria-hidden="true"></i> Da iniziare</span>
+  <span><i class="legend-ring partial" aria-hidden="true"></i> In corso</span>
+  <span><i class="legend-ring complete" aria-hidden="true"></i> Completato</span>
+</div><button id="map-places-toggle" type="button" aria-expanded="false" aria-controls="map-places">
+  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+  Luoghi
+</button>
+<section id="map-places" aria-labelledby="map-places-title" hidden>
+  <div class="map-places-heading">
+    <h3 id="map-places-title">Luoghi sulla mappa</h3>
+    <button id="map-places-close" class="icon-button" type="button" aria-label="Chiudi luoghi sulla mappa">×</button>
+  </div>
+  <ul id="map-places-list"></ul>
+</section>
+</div><div id="world-status" class="visually-hidden" role="status">La scuola è aperta.</div>
 </section>
 </main>
 <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
@@ -45,7 +67,7 @@
     <section class="help-route" aria-labelledby="help-route-title">
       <h3 id="help-route-title" class="eyebrow">Il tuo percorso</h3>
       <ol>
-        <li><strong>Formati al Galilei</strong><p>Completa i sette moduli su IPv4, sottoreti e configurazione di host e router. Poi configura il tuo tesserino.</p></li>
+        <li><strong>Formati al Galilei</strong><p>Completa i otto moduli su IPv4, sottoreti e configurazione di host e router. Poi configura il tuo tesserino.</p></li>
         <li><strong>Segui gli incarichi di Elena</strong><p>Leggi i messaggi sul telefono. Dopo il blackout, ripristina ospedale, Protezione civile e Municipio.</p></li>
         <li><strong>Configura e verifica</strong><p>Usa il terminale e segui la lista dei passaggi. I progressi si salvano nel browser e puoi riprovare senza perdere punti.</p></li>
       </ol>
@@ -67,12 +89,21 @@
 <dialog id="phone-dialog" aria-labelledby="phone-title">
   <div class="phone-screen">
     <header class="phone-header">
-      <span class="phone-avatar" aria-hidden="true">ER</span>
+      <img class="phone-avatar elena-avatar" src="assets/avatar-elena-riva.png" width="30" height="30" alt="">
       <div><h2 id="phone-title" tabindex="-1" autofocus>Elena Riva</h2><small>Coordinatrice</small></div>
       <form method="dialog"><button class="icon-button" aria-label="Chiudi telefono">×</button></form>
     </header>
     <ol id="phone-messages" aria-label="Messaggi di Elena"></ol>
   </div>
+</dialog>
+<dialog id="medal-dialog" class="medal-dialog" aria-labelledby="medal-title" aria-describedby="medal-message">
+  <p class="medal-announcement">Congratulazioni! Hai ottenuto una medaglia</p>
+  <div class="medal-display" aria-hidden="true">
+    <img id="medal-image" width="144" height="144" alt="">
+  </div>
+  <h2 id="medal-title"></h2>
+  <p id="medal-message"></p>
+  <form method="dialog"><button class="primary" autofocus>Continua <span aria-hidden="true">▸</span></button></form>
 </dialog>
 <dialog id="building-dialog" class="building-dialog" aria-labelledby="building-title"><div class="dialog-top"><button id="back-city" class="back-button"><span class="city-back-arrow" aria-hidden="true">◂</span> Torna in città</button><span id="building-badge" class="eyebrow"></span><button id="close-building" class="icon-button" aria-label="Chiudi edificio">×</button></div><div id="building-content"></div></dialog>
 <dialog id="calculator-dialog" class="calculator-dialog" aria-labelledby="calc-title">
@@ -105,6 +136,8 @@
       <div class="cli-reference-tabs" role="tablist" aria-label="Tipo di dispositivo">
         <button id="cli-pc-tab" type="button" role="tab" aria-selected="true" aria-controls="cli-pc-panel">PC</button>
         <button id="cli-router-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-router-panel" tabindex="-1">Router</button>
+        <button id="cli-switch-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-switch-panel" tabindex="-1">Switch</button>
+        <button id="cli-acl-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-acl-panel" tabindex="-1" hidden>ACL</button>
       </div>
       <div class="cli-reference-panels">
         <div id="cli-pc-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-pc-tab" tabindex="0">
@@ -112,6 +145,7 @@
             <button type="button" aria-controls="cli-pc-commands" aria-pressed="true">Tutti i comandi</button>
             <button type="button" aria-controls="cli-pc-configure" aria-pressed="false">Configura</button>
             <button type="button" aria-controls="cli-pc-verify" aria-pressed="false">Verifica</button>
+            <button type="button" data-transfer-command hidden aria-controls="cli-pc-ftp" aria-pressed="false">FTP</button>
           </div>
           <div class="cli-device-content">
             <div id="cli-pc-commands" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi PC">
@@ -124,15 +158,37 @@
                       Esempio <code>ipconfig 192.168.1.20 255.255.255.0 192.168.1.1</code>.
                     </dd>
                   </div>
+                  <div data-dhcp-command hidden><dt><code>ipconfig dhcp</code></dt><dd>Richiede una configurazione IPv4 al server DHCP. Nel simulatore puoi usare anche <code>ip dhcp</code> e <code>dhcp</code>.</dd></div>
+                  <div data-dhcp-command hidden><dt><code>ipconfig /renew</code></dt><dd>Rinnova la configurazione DHCP e mostra i parametri ricevuti.</dd></div>
                 </dl>
               </section>
               <section id="cli-pc-verify" class="cli-mode">
                 <h3><span>Verifica</span><code>C:\&gt;</code></h3>
                 <dl>
                   <div><dt><code>ipconfig</code></dt><dd>Mostra IP, maschera e gateway.</dd></div>
-                  <div><dt><code>ipconfig /all</code></dt><dd>Mostra la configurazione IP completa, incluso il server DNS.</dd></div>
-                  <div data-routing-command hidden><dt><code>ping &lt;IP&gt;</code></dt><dd>Verifica se l’host risponde. Disponibile nel laboratorio del Galilei e nell’intervento al Municipio.</dd></div>
+                  <div><dt><code>ipconfig /all</code></dt><dd>Mostra la configurazione IP completa, incluso il server DNS<span data-dhcp-command hidden> e il server che ha assegnato l’indirizzo via DHCP</span>.</dd></div>
+                  <div><dt><code>ping &lt;IP&gt;</code></dt><dd>Verifica se l’host indicato è raggiungibile.</dd></div>
+                  <div data-dhcp-command hidden><dt><code>show ip</code></dt><dd>Mostra gli indirizzi assegnati al PC nelle prove DHCP.</dd></div>
+                  <div data-app-command hidden><dt><code>cls</code></dt><dd>Pulisce le righe del terminale nei laboratori DNS e HTTP e nelle missioni Posta e FTP.</dd></div>
+                  <div data-app-command hidden><dt><code>ping &lt;nome&gt;</code></dt><dd>Risolve il nome tramite DNS e verifica la raggiungibilità dell’indirizzo ottenuto, nei laboratori DNS e Posta.</dd></div>
+                  <div data-app-command hidden><dt><code>nslookup &lt;nome&gt;</code></dt><dd>Chiede al server DNS l’indirizzo associato al nome.</dd></div>
+                  <div data-acl-command hidden><dt><code>curl http://&lt;host&gt;</code></dt><dd>Verifica l’accesso HTTP. Puoi usare anche il Browser del PC.</dd></div>
+                  <div data-acl-command hidden><dt><code>telnet &lt;host&gt; &lt;porta&gt;</code></dt><dd>Verifica la connessione alla porta TCP del servizio. Per la posta, usa 25 per SMTP e 110 per POP3.</dd></div>
                   <div data-routing-command hidden><dt><code>tracert &lt;IP&gt;</code></dt><dd>Mostra i salti fino all’host di destinazione.</dd></div>
+                </dl>
+              </section>
+              <section id="cli-pc-ftp" class="cli-mode" data-transfer-command hidden>
+                <h3><span>FTP dal PC</span><code>C:\&gt; / ftp&gt;</code></h3>
+                <dl>
+                  <div><dt><code>ftp &lt;nome-o-IP&gt;</code></dt><dd>Da <code>C:\&gt;</code> apre la connessione. Nelle attività Posta e FTP, inserisci il nome utente e la password richiesti per arrivare al prompt <code>ftp&gt;</code>.<span data-acl-command hidden> Nei collaudi ACL, verifica se si apre la connessione.</span></dd></div>
+                  <div><dt><code>dir</code> <small>da C:\&gt;</small></dt><dd>Elenca i file salvati sul PC.</dd></div>
+                  <div><dt><code>type &lt;file&gt;</code> <small>da C:\&gt;</small></dt><dd>Mostra il contenuto di un file di testo locale. Dopo un download, usa <code>quit</code> per tornare al prompt del PC prima di leggerlo.</dd></div>
+                  <div><dt><code>dir</code> / <code>ls</code> <small>da ftp&gt;</small></dt><dd>Elenca i file del server.</dd></div>
+                  <div><dt><code>get &lt;file&gt;</code></dt><dd>Da <code>ftp&gt;</code> scarica il file dal server al PC.</dd></div>
+                  <div><dt><code>put &lt;file&gt;</code></dt><dd>Da <code>ftp&gt;</code> carica sul server un file già salvato sul PC.</dd></div>
+                  <div><dt><code>rename &lt;file&gt; &lt;nuovo-nome&gt;</code></dt><dd>Da <code>ftp&gt;</code> rinomina un file sul server.</dd></div>
+                  <div><dt><code>delete &lt;file&gt;</code></dt><dd>Da <code>ftp&gt;</code> elimina un file sul server.</dd></div>
+                  <div><dt><code>quit</code> / <code>bye</code> / <code>exit</code></dt><dd>Chiude la sessione FTP e torna al prompt del PC.</dd></div>
                 </dl>
               </section>
             </div>
@@ -146,6 +202,7 @@
             <button type="button" aria-controls="cli-router-global cli-router-exit" aria-pressed="false">Globale</button>
             <button type="button" aria-controls="cli-router-interface cli-router-exit" aria-pressed="false">Interfaccia</button>
             <button type="button" data-routing-command hidden aria-controls="cli-router-rip cli-router-exit" aria-pressed="false">RIP</button>
+            <button type="button" data-dhcp-command hidden aria-controls="cli-router-dhcp-pool cli-router-exit" aria-pressed="false">Pool DHCP</button>
           </div>
           <div id="cli-router-modes" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi Router">
             <section id="cli-router-user" class="cli-mode">
@@ -161,6 +218,8 @@
                 <div><dt><code>show ip interface brief</code></dt><dd>Mostra un riepilogo delle interfacce con indirizzo IP, stato e protocollo.</dd></div>
                 <div data-routing-command hidden><dt><code>traceroute &lt;IP&gt;</code></dt><dd>Mostra i salti dal router all’host di destinazione.</dd></div>
                 <div data-routing-command hidden><dt><code>show ip route</code></dt><dd>Mostra le reti connesse (<code>C</code>), le rotte statiche (<code>S</code>) e quelle apprese via RIP (<code>R</code>).</dd></div>
+                <div data-dhcp-command hidden><dt><code>show ip dhcp pool</code></dt><dd>Mostra i pool, gli intervalli e il numero di indirizzi assegnati, esclusi e totali.</dd></div>
+                <div data-dhcp-command hidden><dt><code>show ip dhcp binding</code></dt><dd>Mostra gli indirizzi assegnati ai client e la scadenza dei lease. In configurazione globale o del pool, anteponi <code>do</code> a entrambi i comandi di verifica.</dd></div>
                 <div><dt><code>disable</code></dt><dd>Torna alla modalità utente.</dd></div>
               </dl>
             </section>
@@ -169,6 +228,8 @@
               <dl>
                 <div data-routing-command hidden><dt><code>ip route &lt;rete&gt; &lt;maschera&gt; &lt;prossimo-hop&gt;</code></dt><dd>Aggiunge una rotta statica. Usa <code>no ip route</code> con gli stessi argomenti per rimuoverla.</dd></div>
                 <div data-routing-command hidden><dt><code>router rip</code></dt><dd>Entra nella configurazione del protocollo RIP.</dd></div>
+                <div data-dhcp-command hidden><dt><code>ip dhcp pool &lt;nome&gt;</code></dt><dd>Crea o seleziona un pool e passa a <code>Router(dhcp-config)#</code>. Usa <code>no ip dhcp pool &lt;nome&gt;</code> per rimuoverlo.</dd></div>
+                <div data-dhcp-command hidden><dt><code>ip dhcp excluded-address &lt;IP-iniziale&gt; [&lt;IP-finale&gt;]</code></dt><dd>Riserva un solo indirizzo o un intervallo. Usa <code>no ip dhcp excluded-address</code> con gli stessi indirizzi per annullare l’esclusione.</dd></div>
                 <div><dt><code>hostname &lt;nome&gt;</code></dt><dd>Cambia il nome del router nel prompt.</dd></div>
                 <div>
                   <dt><code>interface &lt;porta&gt;</code></dt>
@@ -176,12 +237,15 @@
                     Esempi <code>interface Gi0/0</code> e <code>interface Fa0/0</code>.
                   </dd>
                 </div>
+                <div><dt><code>interface &lt;porta&gt;.&lt;numero&gt;</code></dt><dd>Seleziona una sottointerfaccia per il routing tra VLAN. Esempio <code>interface Gi0/0.10</code>.</dd></div>
               </dl>
             </section>
             <section id="cli-router-interface" class="cli-mode">
               <h3><span>Configurazione interfaccia</span><code>Router(config-if)#</code></h3>
               <dl>
+                <div><dt><code>encapsulation dot1Q &lt;ID&gt;</code></dt><dd>Associa la sottointerfaccia a una VLAN. Esempio <code>encapsulation dot1Q 10</code> su <code>Gi0/0.10</code>. Imposta l’incapsulamento prima dell’indirizzo IP.</dd></div>
                 <div><dt><code>ip address &lt;IP&gt; &lt;maschera&gt;</code></dt><dd>Assegna un indirizzo IPv4 e una maschera all’interfaccia selezionata.</dd></div>
+                <div data-dhcp-command hidden><dt><code>ip helper-address &lt;IP-del-server&gt;</code></dt><dd>Sull’interfaccia rivolta ai client, inoltra le richieste DHCP al server remoto. Usa <code>no ip helper-address &lt;IP-del-server&gt;</code> per rimuovere il relay.</dd></div>
                 <div><dt><code>no shutdown</code> / <code>shutdown</code></dt><dd><code>no shutdown</code> abilita l’interfaccia. <code>shutdown</code> la disabilita.</dd></div>
               </dl>
             </section>
@@ -193,11 +257,139 @@
                 <div><dt><code>network &lt;rete&gt;</code></dt><dd>Attiva RIP sulle interfacce appartenenti alla rete principale indicata. Esempio <code>network 10.0.0.0</code> per un’interfaccia <code>10.30.1.10/30</code>.</dd></div>
               </dl>
             </section>
+            <section id="cli-router-dhcp-pool" class="cli-mode" data-dhcp-command hidden>
+              <h3><span>Configurazione del pool DHCP</span><code>Router(dhcp-config)#</code></h3>
+              <dl>
+                <div><dt><code>network &lt;rete&gt; &lt;maschera&gt;</code></dt><dd>Definisce la sottorete da cui il router assegna gli indirizzi.</dd></div>
+                <div><dt><code>default-router &lt;IP&gt;</code></dt><dd>Indica il gateway da assegnare ai client.</dd></div>
+                <div><dt><code>dns-server &lt;IP&gt;</code></dt><dd>Indica il server DNS da assegnare ai client.</dd></div>
+              </dl>
+            </section>
             <section id="cli-router-exit" class="cli-mode">
               <h3>Uscita dalla configurazione</h3>
               <dl>
-                <div><dt><code>exit</code></dt><dd>Risale di un livello. Dall’interfaccia<span data-routing-command hidden> o da RIP</span> torna a <code>Router(config)#</code>. Dalla configurazione globale torna a <code>Router#</code>.</dd></div>
-                <div><dt><code>end</code></dt><dd>Torna direttamente a <code>Router#</code> dalla configurazione globale, da quella dell’interfaccia<span data-routing-command hidden> o da RIP</span>.</dd></div>
+                <div><dt><code>exit</code></dt><dd>Risale di un livello. Dall’interfaccia<span data-routing-command hidden> o da RIP</span><span data-dhcp-command hidden> o dal pool DHCP</span> torna a <code>Router(config)#</code>. Dalla configurazione globale torna a <code>Router#</code>.</dd></div>
+                <div><dt><code>end</code></dt><dd>Torna direttamente a <code>Router#</code> dalla configurazione globale, da quella dell’interfaccia<span data-routing-command hidden> o da RIP</span><span data-dhcp-command hidden> o dal pool DHCP</span>.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div id="cli-acl-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-acl-tab" tabindex="0" inert>
+          <div class="cli-mode-picker" role="group" aria-label="Filtra i comandi ACL">
+            <button type="button" aria-controls="cli-acl-commands" aria-pressed="true">Tutti i comandi</button>
+            <button type="button" aria-controls="cli-acl-navigation cli-acl-rules" aria-pressed="false">Regole</button>
+            <button type="button" aria-controls="cli-acl-interface" aria-pressed="false">Interfaccia</button>
+            <button type="button" aria-controls="cli-acl-show cli-acl-clients" aria-pressed="false">Verifica</button>
+          </div>
+          <div id="cli-acl-commands" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi ACL">
+            <section id="cli-acl-navigation" class="cli-mode">
+              <h3><span>Modalità del router</span><code>R-ACL&gt;</code></h3>
+              <dl>
+                <div><dt><code>enable</code> / <code>disable</code></dt><dd>Passa tra la modalità utente (<code>R-ACL&gt;</code>) e quella privilegiata (<code>R-ACL#</code>).</dd></div>
+                <div><dt><code>configure terminal</code></dt><dd>Da <code>R-ACL#</code> entra nella configurazione globale.</dd></div>
+                <div><dt><code>exit</code> / <code>end</code></dt><dd><code>exit</code> risale di un livello. <code>end</code> torna direttamente al prompt privilegiato dalla configurazione.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-acl-rules" class="cli-mode">
+              <h3><span>Regole ACL</span><code>R-ACL(config)#</code></h3>
+              <dl>
+                <div><dt><code>access-list &lt;numero&gt; permit|deny &lt;sorgente&gt;</code></dt><dd>ACL standard. In Rete Zero usa un numero da 1 a 99. La regola confronta l’indirizzo sorgente.</dd></div>
+                <div><dt><code>access-list &lt;numero&gt; permit|deny &lt;protocollo&gt; &lt;sorgente&gt; &lt;destinazione&gt; [eq &lt;porta&gt;]</code></dt><dd>ACL estesa. In Rete Zero usa un numero da 100 a 199. Con TCP o UDP, <code>eq</code> specifica la porta di destinazione. Per i servizi del capitolo usa TCP 80 (HTTP), 21 (FTP), 25 (SMTP) e 110 (POP3).</dd></div>
+                <div><dt><code>any</code> · <code>host &lt;IP&gt;</code> · <code>&lt;rete&gt; &lt;wildcard&gt;</code></dt><dd>Indicano qualsiasi indirizzo, un host preciso o un insieme di indirizzi. In una wildcard, 0 richiede una corrispondenza e 1 ignora il bit. Per esempio, una rete /24 usa <code>0.0.0.255</code>.</dd></div>
+                <div><dt><code>permit</code> / <code>deny</code></dt><dd>Vince la prima regola che corrisponde al pacchetto. Il blocco implicito finale scarta il traffico che nessuna regola consente.</dd></div>
+                <div><dt><code>no access-list &lt;numero&gt;</code></dt><dd>Cancella tutte le regole della lista indicata.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-acl-interface" class="cli-mode">
+              <h3><span>Interfaccia e direzione</span><code>R-ACL(config-if)#</code></h3>
+              <dl>
+                <div><dt><code>interface &lt;porta&gt;</code></dt><dd>Da <code>R-ACL(config)#</code> seleziona l’interfaccia del router.</dd></div>
+                <div><dt><code>ip access-group &lt;numero&gt; in|out</code></dt><dd>Applica la lista all’interfaccia selezionata. <code>in</code> filtra i pacchetti che entrano nel router e <code>out</code> quelli che escono da quella porta.</dd></div>
+                <div><dt><code>no ip access-group &lt;numero&gt; in|out</code></dt><dd>Scollega la lista dall’interfaccia per la direzione indicata. Le regole restano memorizzate sul router.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-acl-show" class="cli-mode">
+              <h3><span>Verifica sul router</span><code>R-ACL#</code></h3>
+              <dl>
+                <div><dt><code>show access-lists</code></dt><dd>Elenca le ACL e le loro regole con i numeri di sequenza. Mostra il contatore delle corrispondenze quando presente.</dd></div>
+                <div><dt><code>show ip interface [&lt;porta&gt;]</code></dt><dd>Mostra le ACL applicate in ingresso e in uscita. Senza una porta, mostra tutte le interfacce.</dd></div>
+                <div><dt><code>show running-config</code></dt><dd>Mostra le regole e le associazioni delle ACL alle interfacce nella configurazione in uso.</dd></div>
+                <div><dt><code>do show …</code></dt><dd>Esegue un comando <code>show</code> dal prompt di configurazione. Per esempio, <code>do show access-lists</code>.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-acl-clients" class="cli-mode">
+              <h3>Collaudo dai PC</h3>
+              <dl>
+                <div><dt><button id="cli-acl-open-pc" class="text-button" type="button" aria-controls="cli-pc-panel">Apri i comandi del PC</button></dt><dd>Consulta i comandi per verificare la connettività e l’accesso ai servizi.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div id="cli-switch-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-switch-tab" tabindex="0" inert>
+          <div class="cli-mode-picker" role="group" aria-label="Filtra per modalità dello switch">
+            <button type="button" aria-controls="cli-switch-modes" aria-pressed="true">Tutti i comandi</button>
+            <button type="button" aria-controls="cli-switch-user" aria-pressed="false">Utente</button>
+            <button type="button" aria-controls="cli-switch-privileged" aria-pressed="false">Privilegiata</button>
+            <button type="button" aria-controls="cli-switch-global cli-switch-navigation" aria-pressed="false">Globale</button>
+            <button type="button" aria-controls="cli-switch-interface cli-switch-navigation" aria-pressed="false">Interfaccia</button>
+            <button type="button" aria-controls="cli-switch-vlan cli-switch-navigation" aria-pressed="false">VLAN</button>
+          </div>
+          <div id="cli-switch-modes" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi Switch">
+            <section id="cli-switch-user" class="cli-mode">
+              <h3><span>Modalità utente</span><code>Switch&gt;</code></h3>
+              <dl>
+                <div><dt><code>enable</code></dt><dd>Passa alla modalità privilegiata.</dd></div>
+                <div><dt><code>show interfaces trunk</code></dt><dd>Mostra i trunk, le VLAN native e le VLAN ammesse.</dd></div>
+                <div><dt><code>show interfaces status</code></dt><dd>Sugli switch dei laboratori con server, mostra lo stato delle porte e la VLAN associata.</dd></div>
+                <div><dt><code>show interfaces &lt;porta&gt;</code></dt><dd>Mostra lo stato e la velocità di una porta FastEthernet, per esempio <code>show interfaces Fa0/1</code>.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-switch-privileged" class="cli-mode">
+              <h3><span>Modalità privilegiata</span><code>Switch#</code></h3>
+              <dl>
+                <div><dt><code>configure terminal</code></dt><dd>Entra nella configurazione globale.</dd></div>
+                <div><dt><code>show vlan brief</code></dt><dd>Mostra ID, nome, stato e porte access di ciascuna VLAN.</dd></div>
+                <div><dt><code>show interfaces trunk</code></dt><dd>Mostra i trunk, le VLAN native e le VLAN ammesse.</dd></div>
+                <div><dt><code>show spanning-tree</code></dt><dd>Mostra lo switch radice e i ruoli e gli stati delle porte STP.</dd></div>
+                <div><dt><code>show spanning-tree vlan &lt;ID&gt;</code></dt><dd>Mostra STP per una VLAN. Nel laboratorio usa <code>show spanning-tree vlan 30</code>. <code>Root FWD</code> indica la porta verso la radice e <code>Altn BLK</code> la porta di riserva bloccata.</dd></div>
+                <div><dt><code>exit</code></dt><dd>Torna alla modalità utente.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-switch-global" class="cli-mode">
+              <h3><span>Configurazione globale</span><code>Switch(config)#</code></h3>
+              <dl>
+                <div><dt><code>interface &lt;porta&gt;</code></dt><dd>Entra nella configurazione della porta indicata.</dd></div>
+                <div><dt><code>interface range &lt;prima porta&gt; - &lt;ultima porta&gt;</code></dt><dd>Seleziona più porte consecutive dello stesso switch.</dd></div>
+                <div><dt><code>vlan &lt;ID&gt;</code></dt><dd>Crea o seleziona la VLAN indicata ed entra nella sua configurazione.</dd></div>
+                <div><dt><code>no vlan &lt;ID&gt;</code></dt><dd>Elimina la VLAN dallo switch.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-switch-interface" class="cli-mode">
+              <h3><span>Configurazione interfaccia</span><code>Switch(config-if)#</code></h3>
+              <dl>
+                <div><dt><code>switchport mode access</code></dt><dd>Imposta una porta verso una postazione in modalità access.</dd></div>
+                <div><dt><code>switchport access vlan &lt;ID&gt;</code></dt><dd>Assegna la porta access a una VLAN.</dd></div>
+                <div><dt><code>switchport mode trunk</code></dt><dd>Imposta la modalità trunk sulla porta di collegamento.</dd></div>
+                <div><dt><code>switchport trunk allowed vlan &lt;elenco&gt;</code></dt><dd>Sostituisce le VLAN ammesse. Separa gli ID con virgole.</dd></div>
+                <div><dt><code>switchport trunk allowed vlan add &lt;elenco&gt;</code></dt><dd>Aggiunge VLAN alla lista esistente.</dd></div>
+                <div><dt><code>switchport trunk native vlan &lt;ID&gt;</code></dt><dd>Imposta la VLAN dei frame senza tag sul trunk.</dd></div>
+                <div><dt><code>shutdown</code> / <code>no shutdown</code></dt><dd>Disabilita o riabilita la porta selezionata. Nella prova STP usa questi comandi per verificare il percorso di riserva.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-switch-vlan" class="cli-mode">
+              <h3><span>Configurazione VLAN</span><code>Switch(config-vlan)#</code></h3>
+              <dl>
+                <div><dt><code>name &lt;nome&gt;</code></dt><dd>Assegna un nome alla VLAN selezionata. Usa fino a 32 caratteri senza spazi.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-switch-navigation" class="cli-mode">
+              <h3>Navigazione nel terminale</h3>
+              <dl>
+                <div><dt><code>exit</code></dt><dd>Torna al livello precedente.</dd></div>
+                <div><dt><code>end</code></dt><dd>Torna direttamente a <code>Switch#</code> dalla configurazione.</dd></div>
+                <div><dt><code>?</code></dt><dd>Mostra un aiuto rapido sui comandi.</dd></div>
+                <div><dt><code>sw &lt;numero&gt;</code></dt><dd>Passa al terminale dello switch del piano indicato.</dd></div>
+                <div><dt><code>pc &lt;numero&gt;</code></dt><dd>Passa al terminale della postazione indicata.</dd></div>
               </dl>
             </section>
           </div>
@@ -205,6 +397,40 @@
       </div>
     </div>
   </div>
+</dialog>
+<dialog id="restart-dialog" aria-labelledby="restart-title">
+  <form id="restart-form" method="dialog">
+    <h2 id="restart-title">Ricomincia</h2>
+    <fieldset>
+      <legend>Da quale capitolo vuoi ripartire?</legend>
+      <label><input type="radio" name="chapter" value="1" required>
+        <span class="restart-chapter">Cap. 01</span><span><strong>Formazione di base</strong><small>Azzera tutti i progressi di gioco.</small></span>
+      </label>
+      <label><input type="radio" name="chapter" value="2" required>
+        <span class="restart-chapter">Cap. 02</span><span><strong>Oltre la rete locale</strong><small id="restart-chapter-two-note"></small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="3" disabled>
+        <span class="restart-chapter">Cap. 03</span><span><strong>Un palazzo, quattro VLAN</strong><small>Azzera le prove VLAN e l’intervento al Palazzo dei servizi.</small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="4" disabled>
+        <span class="restart-chapter">Cap. 04</span><span><strong>Un indirizzo per tutti</strong><small>Azzera i progressi del capitolo DHCP.</small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="5" disabled>
+        <span class="restart-chapter">Cap. 05</span><span><strong>Dal nome alla pagina</strong><small>Azzera i progressi della formazione DNS e HTTP.</small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="6" disabled>
+        <span class="restart-chapter">Cap. 06</span><span><strong>Posta e trasferimento file</strong><small>Azzera le quattro prove e i due interventi del capitolo 6.</small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="7" disabled>
+        <span class="restart-chapter">Cap. 07</span><span><strong>Chi può passare</strong><small>Azzera la formazione sulle ACL e gli interventi del Capitolo 7.</small></span>
+      </label>
+    </fieldset>
+    <p>Il tesserino e l’accesso ai capitoli già raggiunti restano salvati.</p>
+    <div class="practice-actions">
+      <button type="button" class="secondary" id="cancel-restart" autofocus>Annulla</button>
+      <button type="submit" class="primary" id="confirm-restart" disabled>Ricomincia</button>
+    </div>
+  </form>
 </dialog>
 <noscript><p class="noscript">Per esplorare la città e svolgere gli interventi è necessario attivare JavaScript.</p></noscript>
 </body></html>

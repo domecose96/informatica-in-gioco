@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Prepara dist/ con la home e i giochi; esclude test e strumenti locali."""
+"""Prepara dist/ con la home, il corso e i giochi; esclude test e strumenti locali."""
 from pathlib import Path
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist"
-GAMES = ("archivio-ombra", "programma-il-robot", "rete-zero")
+GAMES = ("archivio-ombra", "programma-il-robot", "rete-zero", "atelier-java")
 
 def build():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     OUTPUT.mkdir()
-    for name in ("index.html", "giochi.css"):
+    for name in ("index.html", "domecose.svg"):
         shutil.copy2(ROOT / name, OUTPUT / name)
+    for name in ("home-assets", "lezioni", "exam-lab"):
+        shutil.copytree(ROOT / name, OUTPUT / name,
+                        ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
     for name in GAMES:
         source, target = ROOT / name, OUTPUT / name
         target.mkdir()
