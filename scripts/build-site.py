@@ -6,6 +6,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist"
 GAMES = ("archivio-ombra", "programma-il-robot", "rete-zero", "atelier-java")
+GOATCOUNTER_SNIPPET = '<script data-goatcounter="https://domecose.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
 
 def build():
     if OUTPUT.exists():
@@ -39,6 +40,12 @@ def build():
 <script>location.replace("{destination}" + location.search + location.hash);</script>
 <p><a href="{destination}">Apri il gioco</a></p></html>
 ''')
+    for page in OUTPUT.rglob("*.html"):
+        html = page.read_text(encoding="utf-8")
+        if page.name == "cookie.html" and "GoatCounter" not in html:
+            html = html.replace("<h2>Analytics e marketing</h2>", "<h2>Statistiche aggregate</h2><p>Il sito usa GoatCounter per contare le visite in forma aggregata. GoatCounter dichiara di non usare cookie, localStorage, identificatori persistenti o indirizzi IP per il conteggio.</p><h2>Analytics e marketing</h2>")
+        if "data-goatcounter=\"https://domecose.goatcounter.com/count\"" not in html and "</head>" in html:
+            page.write_text(html.replace("</head>", GOATCOUNTER_SNIPPET + "</head>", 1), encoding="utf-8")
     return OUTPUT
 
 if __name__ == "__main__":
