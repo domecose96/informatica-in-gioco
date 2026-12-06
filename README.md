@@ -1,11 +1,12 @@
 # Giochi informatica
 
-Due giochi didattici autonomi, con una home comune per sceglierli.
+Quattro giochi didattici autonomi e un corso interattivo di SQL, accessibili da una home comune.
 
 ```text
 GIOCHI INFORMATICA/
 ├── index.html                 Home comune
-├── giochi.css                 Stile della home
+├── home-assets/               Stili, script e anteprima della home
+├── lezioni/sql/               Corso SQL: 14 lezioni e 28 attività
 ├── archivio-ombra/            SQL: gioco, immagini, audio e SQLite
 │   ├── index.html
 │   ├── assets/
@@ -18,6 +19,8 @@ GIOCHI INFORMATICA/
 │   ├── assets/
 │   ├── scripts/
 │   └── tests/
+├── rete-zero/                 Sistemi e reti
+├── atelier-java/               Java e OOP
 └── scripts/                   Anteprima e preparazione della pubblicazione
 ```
 
@@ -29,9 +32,13 @@ python3 scripts/serve-preview.py
 
 Apri http://127.0.0.1:8081/ e lascia il server in esecuzione.
 
+## Corso SQL
+
+Dalla home apri **Lezioni interattive**, oppure visita `lezioni/sql/`. Usa lo stesso indirizzo HTTP per home e corso, così il pannello **Il tuo percorso** può leggere i progressi salvati dal corso.
+
 ## Giochi indipendenti
 
-Puoi copiare o pubblicare una sola delle due cartelle: ciascuna contiene tutti i file necessari e il proprio README. I giochi non leggono file dalla cartella dell’altro gioco o dalla home comune.
+Per provare Archivio Ombra o Programma il robot in modo autonomo, puoi seguire le istruzioni nel README del rispettivo gioco.
 
 Per avviarne uno soltanto, esegui dalla sua cartella:
 
@@ -64,7 +71,7 @@ La cartella generata `dist/` contiene esclusivamente i file web. Il ramo GitHub 
 
 Sito: https://domecose96.github.io/informatica-in-gioco/
 
-Progressi e preferenze restano nel browser del visitatore. Le chiavi dei salvataggi non sono cambiate. Non occorre un server applicativo.
+Progressi e preferenze restano nel browser del visitatore. Il corso mantiene i salvataggi della versione precedente quando viene aperto dallo stesso indirizzo. Non occorre un server applicativo.
 
 ## Prototipo Sistemi e reti
 
