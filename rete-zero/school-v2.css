@@ -2740,6 +2740,19 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 .app-service-table td:first-child {
   width: 46%;
 }
+.concept-reference-table :is(th, td) {
+  padding: 4px 8px;
+  overflow-wrap: normal;
+}
+.concept-reference-table tbody th {
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+.concept-reference-table tbody td:first-of-type {
+  width: auto;
+  white-space: nowrap;
+}
 .app-service-table .text-button {
   padding: 3px 4px;
   border-radius: 3px;
@@ -2921,23 +2934,23 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   filter: saturate(.75) brightness(.88);
 }
 
-.school-workspace[data-school-chapter="6"] .theory-card { overflow-y: auto; }
-.school-workspace[data-school-chapter="6"] .theory-card > #concept-text {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .theory-card { overflow-y: auto; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .theory-card > #concept-text {
   flex: 0 0 auto;
   min-height: 0;
 }
-.school-workspace[data-school-chapter="6"] #concept-commands {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) #concept-commands {
   flex: 0 0 auto;
   margin-bottom: 0;
 }
-.school-workspace[data-school-chapter="6"] #concept-text:not([hidden]) + #concept-commands:not([hidden]) {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) #concept-text:not([hidden]) + #concept-commands:not([hidden]) {
   margin-top: 10px;
 }
-.school-workspace[data-school-chapter="6"] .worked-example { flex: 0 0 auto; }
-.school-workspace[data-school-chapter="6"] .worked-example strong { overflow-wrap: anywhere; }
-.school-workspace[data-school-chapter="6"] .example-result > span { min-width: 0; }
-.school-workspace[data-school-chapter="6"] .elena-tip { display: block; }
-.school-workspace[data-school-chapter="6"] .worked-example[hidden] + .elena-tip {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .worked-example { flex: 0 0 auto; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .worked-example strong { overflow-wrap: anywhere; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .example-result > span { min-width: 0; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .elena-tip { display: block; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .worked-example[hidden] + .elena-tip {
   margin-top: auto;
   padding-top: 12px;
 }
@@ -2964,17 +2977,23 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   border-bottom: 0;
   pointer-events: none;
 }
-.transfer-topology [data-transfer-node="switch"] { position: relative; }
+.transfer-topology [aria-expanded] { position: relative; }
 .transfer-topology .routing-router-ports > .transfer-port-top {
-  inset: 2px auto auto 50%;
+  inset: 1px auto auto 50%;
   transform: translateX(-50%);
 }
 .transfer-topology .routing-router-ports > .transfer-port-left { left: 2px; }
 .transfer-topology .routing-router-ports > .transfer-port-right { right: 2px; }
 .transfer-topology li:has(button[aria-expanded="true"] .routing-router-ports:not([hidden])) img { max-width: 100%; }
 
+@media (hover: hover) {
+  .transfer-topology button[aria-expanded="true"]:hover .transfer-port-top { translate: 0 1px; }
+  .transfer-topology button[aria-expanded="true"]:hover .transfer-port-left { translate: 1px 1px; }
+  .transfer-topology button[aria-expanded="true"]:hover .transfer-port-right { translate: -1px 1px; }
+}
+
 @container (max-width: 420px) {
-  .routing-school-practice .transfer-topology li > [data-transfer-node="switch"] {
+  .routing-school-practice .transfer-topology li > [aria-expanded] {
     padding-top: calc(var(--routing-link-y) + 7px);
   }
   .transfer-topology .routing-router-ports > :is(.transfer-port-left, .transfer-port-right) {
@@ -2982,7 +3001,7 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   }
 }
 @container (max-width: 300px) {
-  .routing-school-practice .transfer-topology li > [data-transfer-node="switch"] {
+  .routing-school-practice .transfer-topology li > [aria-expanded] {
     width: calc(100% + 6px);
     margin-inline: -3px;
   }
@@ -2993,24 +3012,24 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   [data-school-chapter="6"] .routing-school-practice { flex: 1 0 auto; }
 }
 
-.transfer-field-topology .routing-node { overflow-wrap: anywhere; }
-.transfer-field-topology ol { --lan-endpoint-height: 84px; }
-.mission-screen .transfer-field-mission .mission-steps { padding-bottom: 8px; }
-.routing-intervention .transfer-field-topology .routing-node:is([aria-pressed="true"], [aria-expanded="true"]) {
+:is(.transfer-field-topology, .acl-topology) .routing-node { overflow-wrap: anywhere; }
+:is(.transfer-field-topology, .acl-topology) ol { --lan-endpoint-height: 84px; }
+.mission-screen :is(.transfer-field-mission, .acl-field-mission) .mission-steps { padding-bottom: 8px; }
+.routing-intervention :is(.transfer-field-topology, .acl-topology) .routing-node:is([aria-pressed="true"], [aria-expanded="true"]) {
   border-color: var(--mint);
   background: #203d3a;
 }
-.transfer-field-mission .field-console { grid-template-rows: minmax(0, 1fr); }
-.mission-screen .transfer-field-mission .mission-device-fields {
+:is(.transfer-field-mission, .acl-field-mission) .field-console { grid-template-rows: minmax(0, 1fr); }
+.mission-screen :is(.transfer-field-mission, .acl-field-mission) .mission-device-fields {
   grid-template-rows: repeat(3, minmax(calc(var(--label-line-height) + var(--label-gap) + var(--field-input-min-height)), auto));
 }
-.mission-screen .transfer-field-mission .mission-actions {
+.mission-screen :is(.transfer-field-mission, .acl-field-mission) .mission-actions {
   align-items: stretch;
   column-gap: 16px;
 }
-.transfer-field-mission .mission-terminal-output { overflow-wrap: anywhere; }
+:is(.transfer-field-mission, .acl-field-mission) .mission-terminal-output { overflow-wrap: anywhere; }
 @media (max-width: 999px) {
-  .transfer-field-mission .mission-terminal-output { height: 148px; }
+  :is(.transfer-field-mission, .acl-field-mission) .mission-terminal-output { height: 148px; }
 }
 
 .transfer-dialog {
@@ -3460,4 +3479,31 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   .transfer-grid { grid-template-columns: 1fr; }
   .routing-school-practice .transfer-topology li > .routing-device-node { font-size: 9px; }
   .transfer-topology .routing-router-ports > span { font-size: 8px; }
+}
+
+/* Controllo degli accessi */
+@media (min-width: 901px) and (min-height: 591px) {
+  .school-workspace[data-school-chapter="7"] .worked-example .example-result {
+    flex-wrap: nowrap;
+  }
+}
+.school-workspace[data-school-chapter="7"] .concept-reference-table :is(th, td) {
+  padding-block: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .acl-topology .routing-router-ports > span { transition: translate 160ms ease-out; }
+  .acl-topology .ports-hovered .routing-router-ports > span:nth-child(-n+2) { translate: 1px 0; }
+  .acl-topology .ports-hovered .routing-router-ports > span:nth-child(3) { translate: -1px 0; }
+}
+#cli-acl-commands code { white-space: normal; overflow-wrap: anywhere; }
+.acl-original-rules {
+  margin: 4px 0 0;
+  padding-inline-start: 25px;
+}
+.acl-original-rules li + li { margin-top: 5px; }
+.acl-original-rules code { white-space: normal; }
+#acl-cli-output p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 900px), (max-height: 590px) {
+  .school-screen [data-school-chapter="7"] .practice { overflow-y: auto; }
+  [data-school-chapter="7"] .routing-school-practice { flex: 1 0 auto; }
 }

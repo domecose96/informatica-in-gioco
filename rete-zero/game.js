@@ -2,14 +2,18 @@
 (() => {
   const {missions,lessons,buildings,practice,isLessonUnlocked,canEnterMission,isBuildingDiscovered}=RZData;
   const $=id=>document.getElementById(id),curriculumVersion=3;
+  const schoolPassedMessage='Prova superata.';
+  const schoolReviewInstruction='Puoi consultare la configurazione.';
   const localParams=location.protocol==='file:'?new URLSearchParams(location.search):null;
   const startChapterFour=localParams?.get('capitolo')==='4';
   const dhcpPreview=startChapterFour||localParams?.get('anteprima')==='dhcp';
   const startChapterFive=localParams?.get('capitolo')==='5';
   const startChapterSix=localParams?.get('capitolo')==='6';
+  const aclPreview=localParams?.get('capitolo')==='7'||localParams?.get('anteprima')==='acl';
+  const acl=RZAcl;
   const transferPreview=startChapterSix||localParams?.get('anteprima')==='posta-ftp';
   const appPreview=!dhcpPreview&&(startChapterFive||localParams?.get('anteprima')==='applicativi');
-  const storageKey=transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
+  const storageKey=aclPreview?'rete-zero-acl-preview-v1':transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
   const avatars={
     uomo:{file:'avatar-tecnico.png',role:'Tecnico'},
     donna:{file:'avatar-tecnica.png',role:'Tecnica'},
@@ -49,11 +53,12 @@
         state.appField=RZAppServices.restoreField(raw.appField);
       }
       if(raw.transferSchool)state.transferSchool=RZTransferServices.restoreCourse(raw.transferSchool);
+      if(Array.isArray(raw.acl?.passed)&&Array.isArray(raw.acl?.labs)&&Array.isArray(raw.acl?.field))state.acl=raw.acl;
       if(Array.isArray(raw.transferField))state.transferField=raw.transferField.map((field,index)=>
         (index===0?field?.mail&&Array.isArray(field.dns?.records):index===1&&field?.ftp?.users&&Array.isArray(field.ftp.localFiles))&&field.verified
           ?(index===1?RZTransferServices.restoreFieldFtpPasswords(field):field):null).slice(0,2);
       if(raw.routing&&typeof raw.routing==='object')state.routing=raw.routing;
-      state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=6
+      state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=7
         ?raw.highestChapter:raw.chapterSelectionUnlocked===true?2:1;
       if(raw.restartCheckpoint&&typeof raw.restartCheckpoint==='object')state.restartCheckpoint=raw.restartCheckpoint;
       if(raw.lessonDrafts&&typeof raw.lessonDrafts==='object'&&!Array.isArray(raw.lessonDrafts))state.lessonDrafts=raw.lessonDrafts;
@@ -116,7 +121,7 @@
     history.replaceState(null,'',restoredUrl);
   }
   function highestChapter(){
-    const reached=state.appField?.sportsComplete?6:state.dhcp?.marketComplete?5:state.vlan?.complete?4:state.routing?.municipalComplete?3
+    const reached=state.transferField?.[1]?.complete?7:state.appField?.sportsComplete?6:state.dhcp?.marketComplete?5:state.vlan?.complete?4:state.routing?.municipalComplete?3
       :state.completed===missions.length&&state.studied.length===lessons.length?2:1;
     return Math.max(state.highestChapter??1,reached);
   }
@@ -128,6 +133,10 @@
     if(state.routing?.municipalComplete)checkpoint.routing=structuredClone(state.routing);
     if(state.vlan?.complete)checkpoint.vlan=structuredClone(state.vlan);
     if(state.dhcp?.marketComplete)checkpoint.dhcp=structuredClone(state.dhcp);
+    if(state.transferField?.[1]?.complete){
+      checkpoint.transferField=structuredClone(state.transferField);
+      checkpoint.transferSchool=structuredClone(state.transferSchool);
+    }
     if(state.appField?.sportsComplete){
       checkpoint.appField=structuredClone(state.appField);
       if(state.appSchool)checkpoint.appSchool=structuredClone(state.appSchool);
@@ -175,9 +184,20 @@
       });
       delete state.appField.medalPending;
     }
+    if(chapter>=7){
+      state.transferSchool=structuredClone(checkpoint?.transferSchool??state.transferSchool??RZTransferServices.createCourse());
+      state.transferSchool.passed=RZTransferServices.lessons.map((_,index)=>index);
+      state.transferField=structuredClone(checkpoint?.transferField??state.transferField??[]);
+      for(const index of [0,1]){
+        state.transferField[index]??=RZTransferServices.createFieldMission(index);
+        state.transferField[index].complete=true;
+        delete state.transferField[index].medalPending;
+      }
+    }
   }
   const restoreChapterFour=dhcpPreview&&!hasSavedCampaign;
-  if(startChapterSix||(transferPreview&&!hasSavedCampaign))restoreChapterPrerequisites(6);
+  if(aclPreview&&!hasSavedCampaign)restoreChapterPrerequisites(7);
+  else if(startChapterSix||(transferPreview&&!hasSavedCampaign))restoreChapterPrerequisites(6);
   else if(startChapterFive||(appPreview&&!hasSavedCampaign))restoreChapterPrerequisites(5);
   else if(startChapterFour||restoreChapterFour)restoreChapterPrerequisites(4);
   if(startChapterFour||startChapterFive||startChapterSix){
@@ -268,7 +288,7 @@
   }
   let activeBuilding=null,activeLesson=0,returnFocus=null;
   const graduated=()=>state.studied.length===lessons.length;
-  const xp=()=>transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
+  const xp=()=>aclPassed()*25+chapterMissionCounts(7)[0]*100+transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
   function save(){
     if(previewSchoolEnding||previewVlsmEnding||previewRoutingEnding)return;
     state.highestChapter=highestChapter();
@@ -480,6 +500,17 @@
     :nextTransferField()===0?'Aiuta il Centro sportivo a inviare l’avviso al Municipio.'
     :nextTransferField()===1?'Raggiungi la Protezione civile e pubblica il nuovo piano dei turni.'
     :'I due interventi di posta e FTP sono conclusi.';
+  const aclAvailable=()=>transferFieldComplete(1)&&!state.transferField[1].medalPending;
+  const aclPassed=()=>state.acl?.passed.length??0;
+  const aclTrained=()=>aclPassed()===acl.lessons.length;
+  const aclFieldOpen=()=>aclTrained()&&!state.acl.westBriefing;
+  const aclDone=index=>Boolean(state.acl?.field[index]?.complete);
+  const nextAclMission=()=>aclDone(1)?null:acl.missions[Number(aclDone(0))];
+  const aclInstruction=()=>!aclTrained()?'Vai al Galilei per la formazione sulle ACL.'
+    :!aclFieldOpen()?'Leggi il messaggio di Elena per raggiungere Borgo Ovest.'
+    :!aclDone(0)?'Raggiungi il Centro civico di Borgo Ovest e collauda gli accessi.'
+    :!aclDone(1)?'Raggiungi il Centro sportivo e ripristina l’invio della posta.'
+    :'I collaudi delle ACL sono conclusi.';
   function appAssignmentInstruction(){
     if(!appSchoolTrained())return 'Vai al Galilei per la formazione DNS e HTTP.';
     if(!state.appField?.published)return 'Vai al Mercato di Borgo Est e pubblica il suo sito.';
@@ -487,6 +518,10 @@
     return 'Il sito del Mercato è online e il Centro sportivo naviga di nuovo.';
   }
   function pendingAppBriefing(){
+    if(aclAvailable()){
+      const message=!aclTrained()?acl.intro:nextAclMission()?.notice;
+      return message&&(state.acl?.westBriefing||!readMessages.has(messageKey(message)))?message:null;
+    }
     if(transferSchoolAvailable()){
       const message=transferSchoolTrained()?transferSchoolDoneMessage:transferSchoolMessage;
       if(!readMessages.has(messageKey(message)))return message;
@@ -504,11 +539,26 @@
     if(!message)return;
     appBriefingTimer=window.setTimeout(()=>{
       appBriefingTimer=undefined;
-      if(pendingAppBriefing()!==message||document.querySelector('dialog[open]'))return;
+      if(document.querySelector('dialog[open]'))return;
+      if(pendingAppBriefing()!==message){
+        scheduleAppBriefing();
+        return;
+      }
       openPhone(message,{withHistory:true});
     },650);
   }
   document.addEventListener('close',scheduleAppBriefing,true);
+  function highlightFirstAclMission(){
+    city.locateBorgoOvest();
+    state.acl.westLocated=true;
+    save();
+  }
+  $('phone-dialog').addEventListener('close',()=>{
+    if(!state.acl?.westBriefing||!readMessages.has(messageKey(acl.missions[0].notice)))return;
+    state.acl.westBriefing=false;
+    renderShell();
+    highlightFirstAclMission();
+  });
   function showAppFieldCompletion(){
     const chapter=state.appField;
     $('phone-dialog').addEventListener('close',()=>{
@@ -532,6 +582,7 @@
         delete field.medalPending;
         save();
         renderShell();
+        scheduleAppBriefing();
       });
     },{once:true});
     openPhone(RZTransferServices.fieldDoneMessage,{withHistory:true});
@@ -626,6 +677,10 @@
             messages.push(transferSchoolDoneMessage,RZTransferServices.fieldMissions[0].notice);
             if(transferFieldComplete(0))messages.push(RZTransferServices.fieldMissions[1].notice);
             if(transferFieldComplete(1))messages.push(RZTransferServices.fieldDoneMessage);
+            if(aclAvailable())messages.push(acl.intro);
+            if(aclTrained())messages.push(acl.missions[0].notice);
+            if(aclDone(0))messages.push(acl.missions[1].notice);
+            if(aclDone(1))messages.push(acl.completion);
           }
         }
       }
@@ -747,6 +802,7 @@
   $('phone-open').addEventListener('click', ()=>openPhone());
   const missionBuildings=['hospital','rescue','townhall','rescue'];
   function chapterSchoolCounts(chapter){
+    if(chapter===7)return [aclPassed(),acl.lessons.length];
     if(chapter===6)return [transferSchoolPassed(),RZTransferServices.lessons.length];
     if(chapter===5)return [appSchoolPassed(),RZAppServices.lessons.length];
     if(chapter===4)return [dhcpPassed(),dhcpLessons.length];
@@ -756,7 +812,7 @@
   }
   function totalChapterCounts(counts){
     const total=[0,0];
-    for(const chapter of [1,2,3,4,5,6]){
+    for(const chapter of [1,2,3,4,5,6,7]){
       const [passed,available]=counts(chapter);
       total[0]+=passed;
       total[1]+=available;
@@ -764,6 +820,7 @@
     return total;
   }
   function chapterMissionCounts(chapter){
+    if(chapter===7)return [acl.missions.filter((_,index)=>aclDone(index)).length,acl.missions.length];
     if(chapter===6)return [RZTransferServices.fieldMissions.filter((_,index)=>transferFieldComplete(index)).length,RZTransferServices.fieldMissions.length];
     if(chapter===5)return [Number(Boolean(state.appField?.published))+Number(Boolean(state.appField?.sportsComplete)),2];
     if(chapter===4)return [Number(Boolean(state.dhcp?.complete))+Number(Boolean(state.dhcp?.marketComplete)),2];
@@ -801,16 +858,16 @@
       document.createTextNode(weather.label),
       Object.assign(document.createElement('small'), {textContent:`${day.toUpperCase()} · ${time} · VALLE NORD`})
     );
-    const rank=state.appField?.sportsComplete?'Tecnico dei servizi applicativi':state.dhcp?.marketComplete?'Tecnico dei servizi di rete':state.vlan?.complete?'Tecnico di distretto':state.routing?.municipalComplete?'Tecnico specialista':graduated()?(districtRestored()?'Tecnico di distretto':'Tecnico di rete'):'In formazione';
+    const rank=aclDone(1)?'Tecnico del controllo degli accessi':state.appField?.sportsComplete?'Tecnico dei servizi applicativi':state.dhcp?.marketComplete?'Tecnico dei servizi di rete':state.vlan?.complete?'Tecnico di distretto':state.routing?.municipalComplete?'Tecnico specialista':graduated()?(districtRestored()?'Tecnico di distretto':'Tecnico di rete'):'In formazione';
     $('phone-open').hidden=false;
     document.querySelector('.profile-chip').hidden=!graduated();
     $('profile-rank').replaceChildren(document.createTextNode('Il tuo tesserino'),Object.assign(document.createElement('small'),{textContent:graduated()?(hasBadgeProfile()?`${rank} · ${xp()} XP`:'Da configurare'):`Da ottenere · ${state.studied.length}/${lessons.length} prove`}));
     document.querySelector('.profile-chip').setAttribute('aria-label',graduated()?'Apri il tuo tesserino da tecnico':`Il tuo tesserino: completa le ${lessons.length} prove della scuola`);
-    $('progress-label').textContent=transferSchoolAvailable()?(transferSchoolTrained()?'INTERVENTI':'PROVE SCUOLA'):appFieldAvailable()?'INTERVENTI':appSchoolAvailable()?'PROVE SCUOLA':'PERCORSO';
-    $('progress-count').textContent=(transferSchoolAvailable()?(transferSchoolTrained()?chapterMissionCounts(6):chapterSchoolCounts(6)):appFieldAvailable()?chapterMissionCounts(5):appSchoolAvailable()?chapterSchoolCounts(5)
-      :chapterMissionCounts(dhcpAvailable()?4:vlanAvailable?3:dayThree?2:1)).join(' / ');
+    $('progress-label').textContent=aclAvailable()?(aclTrained()?'INTERVENTI':'PROVE SCUOLA'):transferSchoolAvailable()?(transferSchoolTrained()?'INTERVENTI':'PROVE SCUOLA'):appFieldAvailable()?'INTERVENTI':appSchoolAvailable()?'PROVE SCUOLA':'PERCORSO';
+    $('progress-count').textContent=(aclAvailable()?(aclTrained()?chapterMissionCounts(7):chapterSchoolCounts(7)):transferSchoolAvailable()?(transferSchoolTrained()?chapterMissionCounts(6):chapterSchoolCounts(6)):appFieldAvailable()?chapterMissionCounts(5):appSchoolAvailable()?chapterSchoolCounts(5)
+      :chapterMissionCounts(dhcpAvailable()?4:vlanAvailable?3:dayThree?2:1)).join('/');
     $('journey').replaceChildren();
-    const stages=[{id:'school',title:'Scuola di reti',info:`${state.studied.length}/${lessons.length} prove`,done:graduated(),active:!graduated()},...missions.map((mission,index)=>({id:missionBuildings[index],missionIndex:index,title:index===3?mission.title:mission.site,info:!graduated()?'Richiede tesserino':index===state.completed?(index===3?'Protezione civile · VLSM':mission.title):'In attesa',done:index<state.completed,active:graduated()&&index===state.completed}))];
+    const stages=[{id:'school',title:'Scuola di reti',info:`${chapterSchoolCounts(1).join('/')} prove`,done:graduated(),active:!graduated()},...missions.map((mission,index)=>({id:missionBuildings[index],missionIndex:index,title:index===3?mission.title:mission.site,info:!graduated()?'Richiede tesserino':index===state.completed?(index===3?'Protezione civile · VLSM':mission.title):'In attesa',done:index<state.completed,active:graduated()&&index===state.completed}))];
     if(dayThree&&!vlanAvailable){
       const trained=Boolean(state.routing?.ripComplete);
       stages.splice(0,stages.length,{id:'school',title:schoolUpdateTitle,info:'Routing statico e RIP',active:!trained,done:trained});
@@ -832,7 +889,7 @@
     }
     if(dhcpAvailable()){
       const trained=dhcpTrained();
-      stages.splice(0,stages.length,{id:'school',title:'Formazione DHCP',info:`${dhcpPassed()} / ${dhcpLessons.length} prove`,active:!trained,done:trained});
+      stages.splice(0,stages.length,{id:'school',title:'Formazione DHCP',info:`${chapterSchoolCounts(4).join('/')} prove`,active:!trained,done:trained});
       if(dhcpFieldAvailable())stages.push({id:'library',title:dhcpMissionMessage[0],info:'Biblioteca e Amministrazione · DHCP',active:!state.dhcp?.complete,done:state.dhcp?.complete});
       if(state.dhcp?.complete)stages.push({
         id:state.dhcp.marketPoolFixed?'market':'network-centre',
@@ -846,7 +903,7 @@
       const published=Boolean(state.appField?.published);
       const restored=Boolean(state.appField?.sportsComplete);
       stages.splice(0,stages.length,
-        {id:'school',title:appSchoolMessage[0],info:`${appSchoolPassed()} / ${RZAppServices.lessons.length} prove`,active:!trained,done:trained},
+        {id:'school',title:appSchoolMessage[0],info:`${chapterSchoolCounts(5).join('/')} prove`,active:!trained,done:trained},
         {id:'market',title:marketWebRequest[0],info:trained?'Mercato · Pubblicazione del sito':'Dopo la formazione',
           active:trained&&!published,done:published,locked:!trained},
         {id:'sports-centre',title:sportsRequest[0],info:published?'Centro sportivo · DNS della segreteria':'Dopo il Mercato',
@@ -855,15 +912,24 @@
     }
     if(transferSchoolAvailable()){
       const trained=transferSchoolTrained();
-      stages.splice(0,stages.length,{id:'school',title:transferSchoolMessage[0],info:`${transferSchoolPassed()} / ${RZTransferServices.lessons.length} prove`,active:!trained,done:trained},
+      stages.splice(0,stages.length,{id:'school',title:transferSchoolMessage[0],info:`${chapterSchoolCounts(6).join('/')} prove`,active:!trained,done:trained},
         ...RZTransferServices.fieldMissions.map(({site,title},index)=>({
           id:site,title,info:index===0?'Centro sportivo · Posta e DNS':'Protezione civile · Trasferimento FTP',
           active:trained&&nextTransferField()===index,done:transferFieldComplete(index),
           locked:!trained||(index===1&&!transferFieldComplete(0))
         })));
     }
+    if(aclAvailable()){
+      stages.splice(0,stages.length,
+        {id:'school',title:acl.title,info:`${chapterSchoolCounts(7).join('/')} prove`,active:!aclTrained(),done:aclTrained()},
+        ...acl.missions.map((mission,index)=>({
+          id:mission.site,title:mission.title,info:index?'Centro sportivo · Posta e ACL':'Borgo Ovest · Centro civico',
+          active:aclFieldOpen()&&nextAclMission()===mission,done:aclDone(index),
+          locked:!aclFieldOpen()||(index>0&&!aclDone(index-1))
+        })));
+    }
     stages.filter(stage=>(!awaitingDispatch()||stage.id==='school')&&!(stage.active&&awaitingFieldDispatch())&&
-      (stage.missionIndex!==3||state.completed>=3)&&(['services','library','network-centre','market','sports-centre'].includes(stage.id)||
+      (stage.missionIndex!==3||state.completed>=3)&&(['services','library','network-centre','market','sports-centre','civic-centre'].includes(stage.id)||
         isBuildingDiscovered(stage.id,state.completed,state.studied))).forEach((stage,i)=>{
       const button=makeButton('',()=>openBuilding(stage.id,false,stage.missionIndex),
         'journey-step'+(stage.active?' current':'')+(stage.done?' done':''));
@@ -898,13 +964,12 @@
       $('brief-instruction').textContent=instruction;
     }
     if(dhcpAvailable()){
-      const instruction=transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()
+      const instruction=aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()
         ?appAssignmentInstruction()
         :dhcpAssignmentInstruction();
       $('world-status').textContent=instruction;
       $('brief-instruction').textContent=instruction;
     }
-    document.querySelectorAll('[data-routing-command]').forEach(row=>row.hidden=!dayThree);
     const activeRouterFilter=$('cli-router-panel').querySelector('button[aria-pressed="true"]');
     (activeRouterFilter.hidden?$('cli-router-panel').querySelector('.cli-mode-picker button'):activeRouterFilter).click();
     const dayThreeMarkers=dayThree
@@ -954,11 +1019,38 @@
         activityProgress.set(site,complete?100:verified&&Object.values(verified).some(Boolean)?50:0);
       });
     }
-    city.update(state,awaitingDispatch(),visibleMarkers,schoolProgress,dhcpAvailable()&&dhcpMapOpen(),activityProgress);
+    if(aclAvailable()){
+      schoolProgress=Math.round(aclPassed()/acl.lessons.length*100);
+      visibleMarkers=new Map([['school',aclTrained()?'Formazione ACL completata ✓':acl.title]]);
+      activityProgress=new Map();
+      if(aclFieldOpen())acl.missions.forEach((mission,index)=>{
+        if(index>0&&!aclDone(index-1))return;
+        visibleMarkers.set(mission.site,mission.title);
+        const lab=state.acl.field[index];
+        const started=lab&&(lab.started||Object.keys(lab.observed).length>0);
+        activityProgress.set(mission.site,aclDone(index)?100:started?50:0);
+      });
+    }
+    city.update(state,awaitingDispatch(),visibleMarkers,schoolProgress,dhcpAvailable()&&dhcpMapOpen(),activityProgress,aclTrained());
 
   }
   function openBuilding(id,showBadge=false,missionIndex){
     const site=buildings.find(b=>b.id===id);if(!site)return;
+    const aclMission=acl.missions.findIndex(mission=>mission.site===id);
+    if(aclAvailable()&&aclMission>=0){
+      if(!aclFieldOpen()||(aclMission>0&&!aclDone(aclMission-1)))return;
+      activeBuilding=site;
+      returnFocus=document.activeElement;
+      city.focus(id);
+      const dialog=$('building-dialog');
+      dialog.classList.remove('school-screen');
+      dialog.classList.add('mission-screen');
+      $('building-badge').textContent='CAPITOLO 07 / '+site.name;
+      renderAcl(aclMission,true);
+      if(!dialog.open)dialog.showModal();
+      return;
+    }
+    if(id==='civic-centre')return;
     const transferMission=transferSchoolTrained()?RZTransferServices.fieldMissions.findIndex(mission=>mission.site===id):-1;
     if(transferMission>=0){
       if(transferMission===1&&!transferFieldComplete(0))return;
@@ -994,7 +1086,9 @@
     const routingLab=nextDayStarted()&&id==='school';
     const routingField=nextDayStarted()&&state.routing?.ripComplete&&routingSite>=0&&!showBadge;
     const municipalField=nextDayStarted()&&state.routing?.ripComplete&&state.routing.complete&&id==='townhall';
-    if(id==='school'&&transferSchoolAvailable()){
+    if(id==='school'&&aclAvailable()){
+      renderAcl();
+    }else if(id==='school'&&transferSchoolAvailable()){
       renderTransferSchool();
     }else if(id==='school'&&appSchoolAvailable()){
       renderAppSchool();
@@ -1030,7 +1124,10 @@
   }
   function closeBuilding(){$('building-dialog').close();activeBuilding=null;if(returnFocus?.isConnected)returnFocus.focus();}
   $('back-city').addEventListener('click',closeBuilding);$('close-building').addEventListener('click',closeBuilding);
-  $('building-dialog').addEventListener('close',()=>activeBuilding=null);
+  $('building-dialog').addEventListener('close',()=>{
+    activeBuilding=null;
+    if(document.querySelector('.acl-field-mission'))renderShell();
+  });
   document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>b.dataset.action==='calculator'?openCalculator():openBuilding(b.dataset.action,b.dataset.action==='hq')));
   function renderConceptBody(body, intro=''){
     const paragraph=$('concept-text'),list=$('concept-commands');
@@ -1073,7 +1170,7 @@
       title:lesson.short,
       score:`${state.studied.length} / ${lessons.length}`,
       status:state.studied.includes(lesson.id)?'SUPERATA ✓':`PROVA ${activeLesson+1} / ${lessons.length}`,
-      question:lesson.question,
+      question:state.studied.includes(lesson.id)?lesson.explanation:lesson.question,
       practiceContent:`<form id="practice-form"><div class="fields" id="practice-fields"></div><div class="practice-actions"><button class="primary" type="submit">Verifica →</button><button class="secondary" type="button" id="practice-calculator">Calcolatore</button></div></form><div id="practice-feedback" class="feedback" role="status">Nessuna penalità: puoi riprovare.</div><div id="practice-next"></div>`
     });
     if(lesson.id==='vlsm')$('practice-fields').classList.add('vlsm-practice-fields');
@@ -1177,6 +1274,17 @@
       badgeButton.disabled=Boolean(state.graduationPending);
       $('practice-next').replaceChildren(badgeButton);
     }
+    function lockPracticeAnswers(){
+      if(lesson.terminal)return;
+      for(const field of $('practice-fields').querySelectorAll('input:not([type="hidden"]), select, button'))field.disabled=true;
+      practiceSubmit.disabled=true;
+    }
+    function showCompletedPractice(){
+      $('practice-question').textContent=lesson.terminal?schoolReviewInstruction:lesson.explanation;
+      const feedback=$('practice-feedback');
+      feedback.className='feedback';
+      feedback.textContent=schoolPassedMessage;
+    }
     function completeLesson(){
       const wasGraduated=graduated();
       if(!state.studied.includes(lesson.id))state.studied.push(lesson.id);
@@ -1195,6 +1303,8 @@
         next.removeAttribute('aria-label');
         next.removeAttribute('title');
       }
+      lockPracticeAnswers();
+      showCompletedPractice();
       updateSchoolAction();
       if(justGraduated)celebrateSchoolCompletion();
     }
@@ -1202,7 +1312,20 @@
     if(lesson.terminal){renderTrainingTerminal(lesson,completeLesson);}else{
       appendFields($('practice-fields'),lesson.fields,state.lessonDrafts[lesson.id]);
       const calculator=$('practice-calculator');calculator.hidden=!lesson.calculatorExample;calculator.addEventListener('click',()=>openCalculator(lesson.calculatorExample));
-      $('practice-form').addEventListener('submit',event=>{event.preventDefault();rememberLesson();const result=practice(activeLesson,state.lessonDrafts[lesson.id]);const feedback=$('practice-feedback');feedback.className='feedback '+(result.ok?'success':'error');feedback.textContent=result.message;if(result.ok)completeLesson();});
+      if(state.studied.includes(lesson.id)){
+        lockPracticeAnswers();
+        showCompletedPractice();
+      }
+      $('practice-form').addEventListener('submit',event=>{
+        event.preventDefault();
+        if(state.studied.includes(lesson.id))return;
+        rememberLesson();
+        const result=practice(activeLesson,state.lessonDrafts[lesson.id]);
+        const feedback=$('practice-feedback');
+        feedback.className='feedback '+(result.ok?'success':'error');
+        feedback.textContent=result.message;
+        if(result.ok)completeLesson();
+      });
     }
   }
   function setupCommandHistory(input, history){
@@ -1234,15 +1357,19 @@
   function renderTrainingTerminal(lesson,onComplete){
     const form=$('practice-form'),fields=$('practice-fields'),calculator=$('practice-calculator'),feedback=$('practice-feedback');calculator.hidden=true;fields.className='training-terminal';fields.replaceChildren();
     const routerLesson=lesson.id==='cli-router';
+    const steps=lesson.terminal.steps;
+    const finalStep=steps.at(-1);
+    const pcReview=routerLesson?lessons.find(item=>item.id==='cli').terminal.steps.at(-1):finalStep;
     const topology=document.createElement('div');
     topology.className='routing-school-network';
     const devices=routerLesson?[['pc','PC della LAN'],['router','Router']]:[['pc','PC della LAN']];
     topology.innerHTML=`<div class="routing-path training-device-view"><ol aria-label="${routerLesson?'PC collegato alla porta Fa0/0 del router':'Dispositivo della prova'}">
       ${devices.map(([icon,label])=>{
         const isRouter=icon==='router';
-        const tag=isRouter?'button':'div';
-        const state=isRouter?' type="button" aria-pressed="true" aria-expanded="false" aria-controls="training-router-ports"':routerLesson?'':' aria-current="true"';
-        return `<li><${tag} class="routing-device-node"${state}>
+        const tag=routerLesson?'button':'div';
+        const state=isRouter?' type="button" aria-pressed="true" aria-expanded="false" aria-controls="training-router-ports"'
+          :routerLesson?' type="button" aria-pressed="false" disabled':' aria-current="true"';
+        return `<li><${tag} class="routing-device-node" data-training-device="${icon}"${state}>
           <img src="assets/icons/${icon}.png" alt=""><span>${label}</span>
           ${isRouter?'<span id="training-router-ports" class="routing-router-ports" hidden><span>Fa0/0</span></span>':''}
         </${tag}></li>`;
@@ -1250,39 +1377,96 @@
     </ol></div>`;
     form.classList.add('routing-school-practice');
     fields.before(topology);
-    const screen=document.createElement('div');screen.className='terminal-screen';screen.setAttribute('aria-live','polite');
+    const screen=document.createElement('div');
+    screen.className='terminal-screen';
+    screen.setAttribute('aria-live','polite');
+    function appendLine(target,textContent,className=''){
+      target.append(Object.assign(document.createElement('p'),{textContent,className}));
+    }
     const terminalRevision=lesson.id==='cli'?4:2;
-    const saved=state.lessonDrafts[lesson.id]&&typeof state.lessonDrafts[lesson.id]==='object'?state.lessonDrafts[lesson.id]:{};let step=saved.terminalRevision===terminalRevision?Math.min(Number(saved.terminalStep)||0,lesson.terminal.steps.length):0;
-    for(let i=0;i<step;i++){const command=document.createElement('p');command.className='terminal-command';command.textContent=lesson.terminal.steps[i].prompt+lesson.terminal.steps[i].command;screen.append(command);if(lesson.terminal.steps[i].response){const response=document.createElement('p');response.textContent=lesson.terminal.steps[i].response;screen.append(response);}}
-    const prompt=document.createElement('label');prompt.className='terminal-prompt';const promptText=document.createElement('span');promptText.setAttribute('aria-hidden','true');promptText.textContent=lesson.terminal.steps[step]?.prompt||lesson.terminal.steps.at(-1).prompt;prompt.append(promptText);const input=document.createElement('input');input.name='command';input.autocomplete='off';input.spellcheck=false;input.placeholder=step<lesson.terminal.steps.length?'Digita un comando':'';input.disabled=step>=lesson.terminal.steps.length;prompt.append(input);fields.append(screen,prompt);
-    topology.querySelector('button')?.addEventListener('click',event=>{
-      setDevicePortsOpen(event.currentTarget,true);
-      input.focus({preventScroll:true});
+    const saved=state.lessonDrafts[lesson.id]??{};
+    let step=saved.terminalRevision===terminalRevision?Math.min(Number(saved.terminalStep)||0,steps.length):0;
+    if(state.studied.includes(lesson.id))step=steps.length;
+    for(const entry of steps.slice(0,step)){
+      appendLine(screen,entry.prompt+entry.command,'terminal-command');
+      if(entry.response)appendLine(screen,entry.response);
+    }
+    const prompt=document.createElement('label');
+    prompt.className='terminal-prompt';
+    const promptText=document.createElement('span');
+    promptText.setAttribute('aria-hidden','true');
+    promptText.textContent=steps[step]?.prompt??finalStep.prompt;
+    const input=Object.assign(document.createElement('input'),{
+      name:'command',autocomplete:'off',spellcheck:false,placeholder:'Digita un comando'
     });
+    prompt.append(promptText,input);
+    fields.append(screen,prompt);
+    const routerButton=topology.querySelector('button[data-training-device="router"]');
+    const pcButton=topology.querySelector('button[data-training-device="pc"]');
+    let activeScreen=screen,review=finalStep;
+    const pcScreen=screen.cloneNode(false);
+    const history=Array.isArray(saved.terminalHistory)&&saved.terminalRevision===terminalRevision
+      ? saved.terminalHistory.filter(command=>typeof command==='string'&&command.trim())
+      : steps.slice(0,step).map(({command})=>command);
+    const deviceHistory=new Map([[screen,[...history]],[pcScreen,[]]]);
+    const rememberCommand=setupCommandHistory(input,history);
+    function selectReview(device){
+      const onRouter=device==='router';
+      const nextScreen=onRouter?screen:pcScreen;
+      if(nextScreen!==activeScreen){
+        deviceHistory.set(activeScreen,[...history]);
+        activeScreen.replaceWith(nextScreen);
+        activeScreen=nextScreen;
+        history.splice(0,history.length,...deviceHistory.get(activeScreen));
+        rememberCommand.reset();
+        input.value='';
+      }
+      review=onRouter?finalStep:pcReview;
+      routerButton.setAttribute('aria-pressed',String(onRouter));
+      pcButton.setAttribute('aria-pressed',String(!onRouter));
+      setDevicePortsOpen(routerButton,onRouter);
+      promptText.textContent=review.prompt;
+      activeScreen.scrollTop=activeScreen.scrollHeight;
+      input.focus({preventScroll:true});
+    }
+    routerButton?.addEventListener('click',()=>{
+      if(step===steps.length)selectReview('router');
+      else{
+        setDevicePortsOpen(routerButton,true);
+        input.focus({preventScroll:true});
+      }
+    });
+    pcButton?.addEventListener('click',()=>selectReview('pc'));
     const question=$('practice-question');
     question.setAttribute('aria-live','polite');
     function updateInstruction(){
-      const current=lesson.terminal.steps[step];
-      const completedTitle=routerLesson?'Configurazione del router completata.':'Configurazione del PC completata.';
-      question.textContent=current?.goal||completedTitle;
-      if(!current)feedback.textContent=lesson.explanation;
-      else feedback.textContent=`Passaggio ${step+1} di ${lesson.terminal.steps.length}`;
+      const current=steps[step];
+      question.textContent=current?.goal??schoolReviewInstruction;
+      if(!current){
+        feedback.textContent=schoolPassedMessage;
+        if(pcButton)pcButton.disabled=false;
+      }
+      else feedback.textContent=`Passaggio ${step+1} di ${steps.length}`;
     }
-    const submit=form.querySelector('[type="submit"]');submit.textContent='Esegui';submit.disabled=input.disabled;updateInstruction();
-    const history=Array.isArray(saved.terminalHistory)&&saved.terminalRevision===terminalRevision
-      ? saved.terminalHistory.filter(command=>typeof command==='string'&&command.trim())
-      : lesson.terminal.steps.slice(0,step).map(({command})=>command);
-    const rememberCommand=setupCommandHistory(input,history);
+    const submit=form.querySelector('[type="submit"]');submit.textContent='Esegui';updateInstruction();
     form.addEventListener('submit',event=>{
       event.preventDefault();
       const raw=input.value.trim();
-      const expected=lesson.terminal.steps[step];
-      if(!expected)return;
-      if(raw)rememberCommand(raw);
+      const expected=steps[step];
+      if(!raw)return;
+      rememberCommand(raw);
       const value=raw.toLowerCase().replace(/\s+/g,' ');
+      if(!expected){
+        const inspect=value===review.command||(review===pcReview&&value==='ipconfig');
+        appendLine(activeScreen,review.prompt+raw,'terminal-command');
+        appendLine(activeScreen,inspect?review.response:'Prova superata. Usa '+review.command+' per consultare la configurazione.');
+        input.value='';
+        activeScreen.scrollTop=activeScreen.scrollHeight;
+        return;
+      }
       const accepted=value===expected.command||expected.aliases?.includes(value);
       if(accepted)step++;
-      state.lessonDrafts[lesson.id]={terminalStep:step,terminalRevision,terminalHistory:history};
+      state.lessonDrafts[lesson.id]={terminalStep:step,terminalRevision,terminalHistory:[...history]};
       save();
       if(!accepted){
         feedback.className='feedback error';
@@ -1290,25 +1474,13 @@
         input.focus({preventScroll:true});
         return;
       }
-      const command=document.createElement('p');
-      command.className='terminal-command';
-      command.textContent=expected.prompt+raw;
-      screen.append(command);
-      if(expected.response){
-        const response=document.createElement('p');
-        response.textContent=expected.response;
-        screen.append(response);
-      }
-      promptText.textContent=lesson.terminal.steps[step]?.prompt||lesson.terminal.steps.at(-1).prompt;
+      appendLine(screen,expected.prompt+raw,'terminal-command');
+      if(expected.response)appendLine(screen,expected.response);
+      promptText.textContent=steps[step]?.prompt||finalStep.prompt;
       input.value='';
       screen.scrollTop=screen.scrollHeight;
       updateInstruction();
-      if(step===lesson.terminal.steps.length){
-        input.disabled=true;
-        submit.disabled=true;
-        input.placeholder='';
-        feedback.className='feedback success';
-        feedback.textContent=lesson.explanation;
+      if(step===steps.length){
         onComplete();
       }else{
         input.placeholder='Digita un comando';
@@ -1317,7 +1489,7 @@
       }
     });
   }
-  function rememberLesson(){const lesson=lessons[activeLesson],form=$('practice-form');if(form&&!lesson.terminal){state.lessonDrafts[lesson.id]=Object.fromEntries(new FormData(form));save();}}
+  function rememberLesson(){const lesson=lessons[activeLesson],form=$('practice-form');if(form&&!lesson.terminal&&!state.studied.includes(lesson.id)){state.lessonDrafts[lesson.id]=Object.fromEntries(new FormData(form));save();}}
   function appendFields(container,fields,draft={}){
     fields.forEach(field=>{const hasChoices=Boolean(field.choices||field.options),saved=typeof draft?.[field.key]==='string'?draft[field.key]:(hasChoices?'':(field.value??''));
       if(hasChoices){
@@ -1839,6 +2011,23 @@
     heading.append(label,badges);
     return heading;
   }
+  function missionCli(prefix){
+    return `<div class="field-console"><div class="mission-cli">
+      <div id="${prefix}-output" class="mission-terminal-output" role="log" aria-label="Risposte del terminale" tabindex="0"></div>
+      <form id="${prefix}-form" class="mission-terminal-form">
+        <label><span id="${prefix}-prompt" aria-hidden="true"></span><input id="${prefix}-command" aria-label="Comando" placeholder="Digita un comando" autocomplete="off" spellcheck="false"></label>
+        <button type="submit">Esegui</button>
+      </form>
+    </div></div>`;
+  }
+  function missionReadOnlyFields(rows){
+    return rows.map(([label,value])=>{
+      const field=document.createElement('label');
+      field.className='routing-readonly-field';
+      field.append(label,Object.assign(document.createElement('input'),{value,readOnly:true,tabIndex:-1}));
+      return field;
+    });
+  }
   function missionLayout({header,extraClass='',hint='',sheet,ticket,terminalTitle,fields,terminal,notice='',footer,actions,afterFeedback=''}){
     return `${missionHeader(header)}
       <div class="intervention-layout ${extraClass}">
@@ -2012,7 +2201,8 @@
     distretto:{label:'Tecnico di distretto',message:'Hai collaudato la rete del Palazzo dei servizi. I quattro piani possono comunicare attraverso VLAN e gateway.'},
     'servizi-rete':{label:'Tecnico dei servizi di rete',message:'Hai collaudato il DHCP della Biblioteca e collegato le postazioni del Mercato al server del Centro reti.'},
     'servizi-applicativi':{label:'Tecnico dei servizi applicativi',message:'Hai pubblicato il sito del Mercato e ripristinato l’accesso ai siti dal Centro sportivo.'},
-    'posta-ftp':{label:'Tecnico di posta e FTP',message:'Hai ripristinato la posta del Centro sportivo e pubblicato il piano dei turni per la Protezione civile.'}
+    'posta-ftp':{label:'Tecnico di posta e FTP',message:'Hai ripristinato la posta del Centro sportivo e pubblicato il piano dei turni per la Protezione civile.'},
+    acl:{label:'Tecnico del controllo degli accessi',message:'Hai collaudato i filtri ACL del Centro civico e ripristinato la posta del Centro sportivo.'}
   };
   function celebrateMedal(image,afterClose){
     const medal=medals[image];
@@ -2032,7 +2222,8 @@
       {image:'distretto', earned:Boolean(state.vlan?.complete), requirement:'Completa il collaudo del Palazzo dei servizi'},
       {image:'servizi-rete', earned:Boolean(state.dhcp?.marketComplete), requirement:'Completa il collaudo del Mercato di Borgo Est'},
       {image:'servizi-applicativi', earned:Boolean(state.appField?.sportsComplete), requirement:'Completa il collaudo del Centro sportivo'},
-      {image:'posta-ftp', earned:transferFieldComplete(1), requirement:'Completa gli interventi del Capitolo 6'}
+      {image:'posta-ftp', earned:transferFieldComplete(1), requirement:'Completa gli interventi del Capitolo 6'},
+      {image:'acl', earned:aclDone(1), requirement:'Completa gli interventi del Capitolo 7'}
     ];
     const reservedCount=9-awards.length;
     const reserved='<li class="badge-award"><span class="badge-award-mark badge-award-placeholder" aria-hidden="true"></span><span class="visually-hidden">Posto riservato per una futura medaglia</span></li>';
@@ -2059,7 +2250,7 @@
     const chapterTwo=nextDayStarted();
     const chapterTwoComplete=chapterTwo&&Boolean(state.routing?.municipalComplete);
     const vlanAvailable=chapterTwoComplete&&!state.vlanMorningPending;
-    const chapter=transferSchoolAvailable()?6:appSchoolAvailable()?5:dhcpAvailable()?4:vlanAvailable?3:chapterTwo?2:1;
+    const chapter=aclAvailable()?7:transferSchoolAvailable()?6:appSchoolAvailable()?5:dhcpAvailable()?4:vlanAvailable?3:chapterTwo?2:1;
     const chapterLabel='Cap. '+String(chapter).padStart(2,'0');
     const chapterSchool=chapterSchoolCounts(chapter).join('/');
     const [missionsDone,missionsTotal]=chapterMissionCounts(chapter);
@@ -2110,12 +2301,12 @@
         <ul class="badge-awards">${renderBadgeAwards()}</ul>
       </section>`}
       ${showSettings?'':`<section class="badge-next">
-        <div><span class="eyebrow">${transferSchoolAvailable()?'CAPITOLO 06 · POSTA E FTP':appSchoolAvailable()?'CAPITOLO 05 · DNS E HTTP':state.dhcp?.marketComplete?'CAPITOLO 04 COMPLETATO':dhcpAvailable()?'CAPITOLO 04 · DHCP':state.vlan?.complete?'CAPITOLO 03 COMPLETATO':chapterTwoComplete?'CAPITOLO 02 COMPLETATO':'IL PROSSIMO PASSO'}</span>
-        <h3>${transferSchoolAvailable()?(transferSchoolTrained()?(nextTransferField()<0?'Interventi completati':RZTransferServices.fieldMissions[nextTransferField()].title):RZTransferServices.title):appSchoolAvailable()?(appFieldAvailable()?(state.appField?.sportsComplete?'Interventi completati':state.appField?.published?sportsRequest[0]:marketWebRequest[0]):appSchoolTitle):state.dhcp?.marketComplete?'Mercato online':state.dhcp?.complete?marketRequest[0]:dhcpAvailable()?'Un indirizzo per tutti':state.vlan?.complete?'Palazzo dei servizi in rete':chapterTwoComplete?'Valle Nord è di nuovo online':!graduated()?'Scuola di reti':awaitingDispatch()?'Mappa di Valle Nord':nextMission?nextMission.site:'Primo distretto completato'}</h3>
-        <p>${transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()?appAssignmentInstruction():state.dhcp?.marketComplete?'Le due postazioni del Mercato ricevono gli indirizzi dal server del Centro reti.':dhcpAvailable()?dhcpAssignmentInstruction():state.vlan?.complete?'I collegamenti tra i piani e il routing tra VLAN sono operativi.':chapterTwoComplete?'Il Municipio è ora collegato all’ospedale e alla Protezione civile.':!graduated()?'Completa la formazione per ottenere l’abilitazione.':awaitingDispatch()?'Torna in città e attendi le indicazioni di Elena.':nextMission?nextMission.title:'Le tre sedi di Valle Nord sono di nuovo collegate.'}</p></div>
+        <div><span class="eyebrow">${aclAvailable()?'CAPITOLO 07 · ACL':transferSchoolAvailable()?'CAPITOLO 06 · POSTA E FTP':appSchoolAvailable()?'CAPITOLO 05 · DNS E HTTP':state.dhcp?.marketComplete?'CAPITOLO 04 COMPLETATO':dhcpAvailable()?'CAPITOLO 04 · DHCP':state.vlan?.complete?'CAPITOLO 03 COMPLETATO':chapterTwoComplete?'CAPITOLO 02 COMPLETATO':'IL PROSSIMO PASSO'}</span>
+        <h3>${aclAvailable()?(aclTrained()?nextAclMission()?.title??'Interventi completati':acl.title):transferSchoolAvailable()?(transferSchoolTrained()?(nextTransferField()<0?'Interventi completati':RZTransferServices.fieldMissions[nextTransferField()].title):RZTransferServices.title):appSchoolAvailable()?(appFieldAvailable()?(state.appField?.sportsComplete?'Interventi completati':state.appField?.published?sportsRequest[0]:marketWebRequest[0]):appSchoolTitle):state.dhcp?.marketComplete?'Mercato online':state.dhcp?.complete?marketRequest[0]:dhcpAvailable()?'Un indirizzo per tutti':state.vlan?.complete?'Palazzo dei servizi in rete':chapterTwoComplete?'Valle Nord è di nuovo online':!graduated()?'Scuola di reti':awaitingDispatch()?'Mappa di Valle Nord':nextMission?nextMission.site:'Primo distretto completato'}</h3>
+        <p>${aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()?appAssignmentInstruction():state.dhcp?.marketComplete?'Le due postazioni del Mercato ricevono gli indirizzi dal server del Centro reti.':dhcpAvailable()?dhcpAssignmentInstruction():state.vlan?.complete?'I collegamenti tra i piani e il routing tra VLAN sono operativi.':chapterTwoComplete?'Il Municipio è ora collegato all’ospedale e alla Protezione civile.':!graduated()?'Completa la formazione per ottenere l’abilitazione.':awaitingDispatch()?'Torna in città e attendi le indicazioni di Elena.':nextMission?nextMission.title:'Le tre sedi di Valle Nord sono di nuovo collegate.'}</p></div>
         <div class="badge-next-actions">
           <div id="hq-action"></div>
-          ${chapter===6&&transferFieldComplete(1)?'<small class="badge-next-notice">Nuovi capitoli in arrivo</small>':''}
+          ${chapter===7&&aclDone(1)?'<small class="badge-next-notice">Nuovi capitoli in arrivo</small>':''}
         </div>
       </section>`}
     </div>`;
@@ -2181,7 +2372,7 @@
     document.querySelectorAll('.badge-replay').forEach(button=>{
       button.addEventListener('click',()=>celebrateMedal(button.dataset.medal));
     });
-    const openSchool=!graduated()||(vlanAvailable&&!vlanTrained())||(dhcpAvailable()&&!dhcpTrained())||(appSchoolAvailable()&&!appSchoolTrained())||(transferSchoolAvailable()&&!transferSchoolTrained());
+    const openSchool=(aclAvailable()&&!aclTrained())||!graduated()||(vlanAvailable&&!vlanTrained())||(dhcpAvailable()&&!dhcpTrained())||(appSchoolAvailable()&&!appSchoolTrained())||(transferSchoolAvailable()&&!transferSchoolTrained());
     $('hq-action').append(makeButton(openSchool?'Entra nella scuola':'Vai alla mappa',
       ()=>openSchool?openBuilding('school'):closeBuilding(),'primary action-triangle'));
   }
@@ -2197,6 +2388,7 @@
     if(dhcpAvailable())titles.push('Un indirizzo per tutti');
     if(appSchoolAvailable())titles.push(appSchoolTitle);
     if(transferSchoolAvailable())titles.push(RZTransferServices.title);
+    if(aclAvailable())titles.push(acl.title);
     titles.forEach((title,index)=>{
       const chapter=index+1;
       const button=makeButton('',()=>{
@@ -2208,6 +2400,8 @@
         if(chapter===1){
           activeLesson=0;
           renderSchool();
+        }else if(chapter===7){
+          renderAcl();
         }else if(chapter===6){
           renderTransferSchool();
         }else if(chapter===5){
@@ -2289,8 +2483,17 @@
         const workedExample=document.querySelector('.worked-example');
         const example=examples[concept];
         workedExample.hidden=!example;
+        if(example?.rows){
+          workedExample.innerHTML=`<table class="app-service-table concept-reference-table" aria-labelledby="concept-title">
+            <thead><tr>${example.headers.map(header=>`<th scope="col">${header}</th>`).join('')}</tr></thead>
+            <tbody>${example.rows.map(([service,protocol,ports])=>`<tr>
+              <th scope="row">${service}</th><td>${protocol}</td><td>${ports}</td>
+            </tr>`).join('')}</tbody>
+          </table>`;
+          return;
+        }
         workedExample.innerHTML=example?`
-          <div><span class="eyebrow">ESEMPIO / ${example[0]}</span><strong>${example[1]}</strong></div>
+          <div><span class="eyebrow">ESEMPIO / ${example[0]}</span>${example[1]?`<strong>${example[1]}</strong>`:''}</div>
           <div class="example-result"><span>${example[5]??'Comando'}<strong>${example[2]}</strong></span><span>${example[3]}<strong>${example[4]}</strong></span></div>`:'';
       }
     }
@@ -2302,6 +2505,14 @@
     $(button.getAttribute('aria-controls')).hidden=!open;
     button.setAttribute('aria-expanded',String(open));
     if(!open)button.classList.remove('ports-hovered');
+  }
+  function bindSchoolCentralDevice(button,centralDevice,getActiveDevice,selectDevice){
+    let previous=getActiveDevice();
+    button.onclick=()=>{
+      const active=getActiveDevice();
+      if(active!==centralDevice)previous=active;
+      selectDevice(active===centralDevice?previous:centralDevice);
+    };
   }
   function bindFieldPortHover(button){
     if(!button.hasAttribute('aria-expanded'))return;
@@ -2340,6 +2551,17 @@
         :'% Invalid interface type and number';
     }
     return '% Comando non riconosciuto. Digita ? per vedere i comandi disponibili.';
+  }
+  function schoolServerTopology({devices,group,label,active,portsId,ports}){
+    return `<div class="routing-school-network">
+      <div class="routing-path transfer-topology"><ol aria-label="${label}">
+        ${devices.map(({id,name,icon})=>`<li><button data-${group}-node="${id}" type="button" class="routing-node routing-device-node"
+          ${icon==='router'||icon==='switch'?`aria-expanded="${id===active}" aria-controls="${portsId}"`:`aria-pressed="${id===active}"`}>
+          <img src="assets/icons/${icon}.png" width="56" height="56" alt=""><span>${name}</span>
+          ${icon==='router'||icon==='switch'?`<span id="${portsId}" class="routing-router-ports" ${id!==active?'hidden':''}>${ports.map(([port,peer,side])=>`<span class="transfer-port-${side}" aria-label="${port} verso ${peer}">${port}</span>`).join('')}</span>`:''}
+        </button></li>`).join('')}
+      </ol></div>
+    </div>`;
   }
   function schoolLabTerminal(prefix,inputId=prefix+'-command'){
     return `<div class="routing-console training-terminal">
@@ -2715,7 +2937,7 @@
     const content=$('building-content');
     content.innerHTML=schoolLayout({
       chapter:5,title:lesson.title,score:`${chapter.passed.length} / ${lessons.length}`,
-      status:done?'SUPERATA ✓':`PROVA ${index+1} / ${lessons.length}`,question:done?'Prova superata. Puoi consultare la configurazione.':lesson.question,
+      status:done?'SUPERATA ✓':`PROVA ${index+1} / ${lessons.length}`,question:done?schoolReviewInstruction:lesson.question,
       practiceContent:`<div class="routing-school-practice">
         <div class="routing-sheet-anchor dhcp-practice-tools">
           <button id="open-routing-sheet" class="text-button" type="button" aria-expanded="false" aria-controls="routing-sheet">Scheda tecnica</button>
@@ -2780,7 +3002,7 @@
     const terminals={server:{prompt:'Server Galilei>',history:[],lines:[]},pc:{prompt:'C:\\>',history:[],lines:[]},switch:{history:[],lines:[]}};
     const history=[];
     const remember=setupCommandHistory(input,history);
-    let device='server',lastEndpoint=device;
+    let device='server';
     const currentPrompt=()=>device==='switch'?switchPrompt(switchSession):terminals[device].prompt;
     function selectDevice(next,focus=true){
       if(device!==next){
@@ -2792,7 +3014,6 @@
         output.replaceChildren(...terminals[next].lines);
         output.scrollTop=output.scrollHeight;
       }
-      if(next!=='switch')lastEndpoint=next;
       setDevicePortsOpen(switchNode,device==='switch');
       serverNode.setAttribute('aria-pressed',String(device==='server'));
       pcNode.setAttribute('aria-pressed',String(device==='pc'));
@@ -2802,7 +3023,7 @@
     }
     serverNode.onclick=()=>selectDevice('server');
     pcNode.onclick=()=>selectDevice('pc');
-    switchNode.onclick=()=>selectDevice(device==='switch'?lastEndpoint:'switch');
+    bindSchoolCentralDevice(switchNode,'switch',()=>device,selectDevice);
     selectDevice('server',false);
     $('app-cli-form').onsubmit=event=>{
       event.preventDefault();
@@ -2852,7 +3073,7 @@
       worldHops.forEach((hop,i)=>{hop.dataset.ready=String(next<0||i<next);});
       verify.disabled=!done&&next>=0;
       if(hierarchy&&!done)$('practice-question').textContent=next<0?'Configurazione verificata.':delegationTasks[next];
-      $('app-practice-feedback').textContent=done?'Completato':next<0?'Obiettivo raggiunto':`Passaggio ${next+1} di ${checks.length}`;
+      $('app-practice-feedback').textContent=done?schoolPassedMessage:next<0?'Obiettivo raggiunto':`Passaggio ${next+1} di ${checks.length}`;
     };
     verify.textContent=done?(appSchoolTrained()?'Vai alla mappa':'Torna in città'):'Verifica';
     verify.onclick=()=>{
@@ -2869,6 +3090,307 @@
     const runAppCommand=RZAppServices.mount(content,lab,{files,readonly:done,target:lesson.target,autoOpenHome:index===httpLesson,menu,save,refresh});
     refresh();
   }
+  function renderAcl(index,field=false){
+    const chapter=state.acl??={passed:[],labs:[],field:[]};
+    const scenarios=field?acl.missions:acl.lessons;
+    const pending=chapter.passed.length;
+    index??=Math.min(pending,scenarios.length-1);
+    const scenario=scenarios[index];
+    const records=field?chapter.field:chapter.labs;
+    const done=field?aclDone(index):chapter.passed.includes(index);
+    const saved=records[index]=acl.prepareLab(scenario,records[index],records[index-1],done);
+    const lab=done?structuredClone(saved):saved;
+    const readOnly=done;
+    const [guest,staff,server]=scenario.devices;
+    const router={id:'router',name:'Router R-ACL'};
+    const nodes=[guest,staff,router,server];
+    const content=$('building-content');
+    const transfer=RZTransferServices;
+    const services=[
+      ['server-service-dhcp','DHCP','server-dhcp-dialog',true],
+      ['app-menu-dns','DNS','app-service-dialog',true],
+      ['app-menu-http','HTTP','app-service-dialog',true],
+      ['transfer-open-email','EMAIL','transfer-server',true],
+      ['transfer-open-ftp','FTP','transfer-server',true]
+    ];
+    const pcServices=[
+      ['app-open-browser','Browser','app-service-dialog'],
+      ['transfer-open-mail','MAIL','transfer-mail'],
+      ['transfer-open-text','Editor di testo','transfer-text',undefined,'text']
+    ];
+    const serviceMenu=serverServiceMenu(server.name,[...services,...pcServices]);
+    const serviceDialogs=appServiceDialog(RZAppServices.recordTypes)+serverDhcpDialog(server.name,true)
+      +'<div id="acl-transfer-panel"></div>'+transfer.mailDialog()+transfer.textDialog();
+    const topology=field?`<div class="routing-path municipal-lan-path acl-topology"><ol aria-label="Due LAN e il server collegati al router">
+      ${nodes.map(node=>`<li><button type="button" class="routing-node routing-local-node" data-acl-node="${node.id}" ${node===router?'aria-expanded="false" aria-controls="acl-router-ports"':'aria-pressed="false"'}>
+        <span class="routing-router-diagram"><img src="assets/icons/${node===router?'router':node===server?'server':'pc'}.png" width="56" height="56" alt=""></span>
+        <span>${node.name}</span>
+        ${node===router?`<span id="acl-router-ports" class="routing-router-ports" hidden>${scenario.devices.map(device=>`<span aria-label="${device.port.toUpperCase()} verso ${device.name}">${device.port.toUpperCase()}</span>`).join('')}</span>`:''}
+      </button></li>`).join('')}
+    </ol></div>`:schoolServerTopology({
+      devices:nodes.map(node=>({...node,icon:node===router?'router':node===server?'server':'pc'})),
+      group:'acl',label:'Due PC e il server collegati al router del Galilei',active:server.id,portsId:'acl-router-ports',
+      ports:scenario.devices.map((node,index)=>[node.port.toUpperCase(),node.name,['top','left','right'][index]])
+    });
+    const sheet=scenario.devices.map(node=>technicalSheetSection(node.name,[
+      ['Indirizzo IPv4',node.ip],['Subnet mask','255.255.255.0'],['Rete',node.ip.replace(/\.\d+$/,'.0')+'/24'],
+      [node===server?'Interfaccia verso il server':'Interfaccia verso la LAN',node.port.toUpperCase()],
+      ['Gateway',node.gateway]
+    ]));
+    if(!field&&scenario.repair){
+      const section=Object.assign(document.createElement('section'),{className:'technical-sheet-section'});
+      const heading=Object.assign(document.createElement('strong'),{textContent:'Regole originali della ACL 110'});
+      const rules=Object.assign(document.createElement('ol'),{className:'acl-original-rules'});
+      acl.seedRules(scenario).forEach((rule,index)=>{
+        const item=Object.assign(document.createElement('li'),{value:(index+1)*10});
+        item.append(Object.assign(document.createElement('code'),{textContent:'access-list 110 '+rule}));
+        rules.append(item);
+      });
+      section.append(heading,rules);
+      sheet.unshift(section);
+    }
+    const mail=field&&index===1;
+    const {http,ftp,smtp,pop3}=acl.servicePorts;
+    sheet.push(technicalSheetSection('Servizi di collaudo',mail?[
+      ['SMTP','smtp.'+server.host+' · TCP '+smtp],['POP3','pop3.'+server.host+' · TCP '+pop3]
+    ]:[['HTTP',server.host+' · TCP '+http],['FTP',server.ip+' · TCP '+ftp]]));
+    const actions=`<button id="acl-tools" type="button" class="secondary">Strumenti</button>
+      <button id="acl-verify" type="button" class="primary action-triangle">${done?'Torna in città':field?'Conferma il collaudo':'Verifica'}</button>`;
+    if(field){
+      content.innerHTML=missionLayout({
+        header:{eyebrow:'GIORNO 08 · CONTROLLO DEGLI ACCESSI',title:scenario.title,story:scenario.story,reference:'CAPITOLO 07 · ACL',done,doneLabel:'ACCESSI VERIFICATI'},
+        extraClass:'routing-intervention acl-field-mission',
+        sheet:sheet.map(section=>section.outerHTML).join(''),
+        hint:mail?'<p>Controlla sul router quali regole sono applicate verso il server. Confronta la regola di SMTP con quella di POP3. Ripeti il collaudo dalle due reti dopo la correzione.</p>'
+          :'<p>Per il Server Centro civico, usa TCP 80 per HTTP e TCP 21 per FTP. Il blocco implicito copre il traffico che nessuna regola consente. Segui nello schema il percorso delle richieste dalle due reti al server per scegliere dove applicare la lista.</p>',
+        ticket:topology+'<ul id="acl-checklist" class="mission-steps" aria-label="Passaggi dell’intervento"></ul>',
+        terminalTitle:'Terminale / '+router.name,
+        fields:`<div class="dhcp-centre-config"><div id="acl-device-details" class="fields mission-device-fields"></div>
+          <div class="dhcp-centre-tools">${serviceMenu}</div></div>`,
+        terminal:missionCli('acl-cli'),
+        footer:'<div id="acl-feedback" class="feedback" role="status"></div>',actions
+      })+serviceDialogs;
+      $('mission-phone').onclick=()=>openPhone();
+      setupMissionHint();
+    }else{
+      content.innerHTML=schoolLayout({chapter:7,title:scenario.title,score:pending+' / '+scenarios.length,
+        status:done?'SUPERATA ✓':`PROVA ${index+1} / ${scenarios.length}`,
+        question:done?schoolReviewInstruction:scenario.question,
+        tip:'Usa la scheda tecnica per individuare reti, interfacce e porte. In Strumenti trovi i comandi da usare.',
+        practiceContent:`<div class="routing-school-practice">
+          <div class="routing-sheet-anchor dhcp-practice-tools">
+            <button id="open-routing-sheet" class="text-button" type="button" aria-controls="routing-sheet" aria-expanded="false">Scheda tecnica</button>
+            ${serviceMenu}
+            <div id="routing-sheet" role="region" aria-labelledby="open-routing-sheet" hidden></div>
+          </div>
+          ${topology}
+          ${schoolLabTerminal('acl-cli')}
+        </div><footer class="practice-footer"><div id="acl-feedback" class="feedback" role="status"></div>
+          <div class="practice-actions routing-actions">${actions}</div></footer>`
+      })+serviceDialogs;
+      const nav=content.querySelector('.course-nav');
+      addSchoolChapterNavigation(nav,7);
+      scenarios.forEach((lesson,number)=>{
+        const passed=chapter.passed.includes(number);
+        const button=makeButton('',()=>renderAcl(number),'course-button'+(index===number?' active':''));
+        button.disabled=number>pending&&!passed;
+        button.classList.toggle('locked',button.disabled);
+        if(index===number)button.setAttribute('aria-current','step');
+        button.append(
+          Object.assign(document.createElement('span'),{textContent:passed?'✓':String(number+1).padStart(2,'0')}),
+          Object.assign(document.createElement('span'),{textContent:lesson.title})
+        );
+        nav.append(button);
+      });
+      bindSchoolConcepts(scenario.concepts,scenario.examples);
+      bindSchoolViews();
+      $('practice-question').setAttribute('aria-live','polite');
+      $('routing-sheet').replaceChildren(...sheet);
+      bindSchoolSheet();
+    }
+    const input=$('acl-cli-command'),output=$('acl-cli-output'),prompt=$('acl-cli-prompt'),verify=$('acl-verify');
+    const sessions=new Map(nodes.map(node=>[node.id,{mode:'user',history:[],lines:[]}]));
+    const history=[],remember=setupCommandHistory(input,history);
+    let active=field?router:server;
+    const menu=bindServerServiceMenu(field?[['mission-sheet','mission-sheet-content'],['mission-hint','mission-hint-text']]
+      :[['open-routing-sheet','routing-sheet']]);
+    bindServerDhcp({lab:{serverDhcp:{enabled:true,pools:[]}},serverReadOnly:true,menu,
+      notice:'I dispositivi di questa attività usano indirizzi statici.'});
+    const serviceState=transfer.createCourse();
+    const dns=serviceState.dns;
+    dns.dns=true;
+    dns.records=[server.host,'smtp.'+server.host,'pop3.'+server.host].map(name=>({name,type:'A',value:server.ip}));
+    const mailService=serviceState.mail[0];
+    Object.assign(mailService,{smtp:true,pop3:true,domain:server.host});
+    serviceState.ftp.enabled=true;
+    serviceState.ftp.files={'avvisi.txt':'Avvisi di '+server.name+'.'};
+    const files={'index.html':`<main><h1>${server.name}</h1><p>Pagina informativa del server.</p></main>`};
+    const changed=()=>{if(!done)save();refresh();};
+    RZAppServices.mount(content,dns,{
+      files,readonly:true,webReadOnly:true,browserReadOnly:true,autoOpenHome:false,prefillAddress:false,resetBrowserOnOpen:true,target:server.host,
+      menu,save,refresh,network:{school:{ip:server.ip,label:server.name}},
+      webServer:{ip:server.ip,label:server.name},webServices:{http:true,https:false},
+      browserDevice:()=>active.name,
+      canLoadPage({protocol,verifyVisit}){
+        if(protocol!=='http:')return true;
+        const allowed=acl.probeService(lab,active,server,'http',verifyVisit&&!done);
+        if(verifyVisit&&!done)changed();
+        return allowed;
+      }
+    });
+    const endpoints={incoming:'pop3.'+server.host,outgoing:'smtp.'+server.host};
+    const resolve=name=>RZAppServices.resolveRecords(dns.records,name);
+    const devices=[guest,staff].map(device=>({...device,user:device.id}));
+    const openMail=transfer.mountMail(content,mailService,{endpoints,readonly:true,resolve,changed,trigger:menu.trigger,devices});
+    const openText=transfer.mountTextEditor(content,serviceState.ftp,{readonly:true,changed,trigger:menu.trigger,devices});
+    for(const [id,open] of [['transfer-open-mail',openMail],['transfer-open-text',openText]]){
+      $(id).onclick=()=>{menu.close();open(active===guest?0:1);};
+    }
+    function openTransferService(ftp){
+      menu.close();
+      const panel=$('acl-transfer-panel');
+      panel.innerHTML=transfer.serverDialog(ftp);
+      transfer.mountServer(panel,ftp?serviceState.ftp:mailService,{
+        ftp,readonly:true,changed,trigger:menu.trigger,server:server.name
+      })();
+    }
+    $('transfer-open-email').onclick=()=>openTransferService(false);
+    $('transfer-open-ftp').onclick=()=>openTransferService(true);
+    function promptText(){
+      return active===router?acl.routerPrompt(sessions.get(active.id)):active===server?'Server>':'C:\\>';
+    }
+    function select(node,focus=true){
+      active=node;
+      menu.close();
+      menu.selectDevice(node===router?null:node.name,node===server?services:pcServices);
+      for(const button of content.querySelectorAll('[data-acl-node]')){
+        const selected=button.dataset.aclNode===node.id;
+        if(button.hasAttribute('aria-expanded'))setDevicePortsOpen(button,selected);
+        else button.setAttribute('aria-pressed',String(selected));
+      }
+      const session=sessions.get(node.id);
+      history.splice(0,history.length,...session.history);
+      remember.reset();
+      input.value='';
+      output.replaceChildren(...session.lines);
+      output.scrollTop=output.scrollHeight;
+      prompt.textContent=promptText();
+      if(field){
+        $('mission-terminal-title').textContent='Terminale / '+node.name;
+        const rows=node===router
+          ?scenario.devices.map(device=>[portStatusLabel('Indirizzo IP',device.port.toUpperCase()),device.gateway+'/24'])
+          :[['Indirizzo IP',node.ip],['Subnet mask','255.255.255.0'],['Gateway',node.gateway]];
+        $('acl-device-details').replaceChildren(...missionReadOnlyFields(rows));
+      }
+      if(focus)input.focus({preventScroll:true});
+    }
+    function refresh(){
+      const checks=acl.results(lab,scenario);
+      const next=checks.findIndex(([ok])=>!ok);
+      verify.disabled=!done&&next>=0;
+      if(field){
+        if(!done&&!saved.started&&checks.some(([passed])=>passed)){
+          saved.started=true;
+          save();
+        }
+        $('acl-feedback').textContent=done?'Intervento completato.'
+          :next<0?'Collaudo riuscito. Conferma per concludere l’intervento.':(checks[next][2]??checks[next][1]);
+      }else{
+        const question=done?schoolReviewInstruction:next<0?'Configurazione verificata. Premi «Verifica» per proseguire.'
+          :next===0?scenario.question:(checks[next][2]??checks[next][1]);
+        const instruction=$('practice-question');
+        if(instruction.textContent!==question)instruction.textContent=question;
+        $('acl-feedback').textContent=done?schoolPassedMessage
+          :next<0?'Obiettivo raggiunto':`Passaggio ${next+1} di ${checks.length}`;
+      }
+      if(field)$('acl-checklist').replaceChildren(...checks.map(([ok,label])=>{
+        const item=Object.assign(document.createElement('li'),{className:ok||done?'is-complete':''});
+        const mark=Object.assign(document.createElement('span'),{className:'mission-step-status',textContent:ok||done?'✓':''});
+        mark.setAttribute('aria-label',ok||done?'Completato':'Da completare');
+        item.append(mark,document.createTextNode(label));
+        return item;
+      }));
+      return next===-1;
+    }
+    for(const node of nodes){
+      const button=content.querySelector(`[data-acl-node="${node.id}"]`);
+      if(node===router&&!field)bindSchoolCentralDevice(button,router,()=>active,select);
+      else button.onclick=()=>select(node);
+      if(field)bindFieldPortHover(button);
+    }
+    $('acl-cli-form').onsubmit=async event=>{
+      event.preventDefault();
+      const command=input.value.trim();
+      if(!command||input.readOnly)return;
+      input.value='';
+      const source=active;
+      const session=sessions.get(source.id);
+      session.history.push(command);
+      remember(command);
+      function print(message,className=''){
+        const line=Object.assign(document.createElement('p'),{textContent:message,className});
+        session.lines.push(line);
+        if(active===source){
+          output.append(line);
+          output.scrollTop=output.scrollHeight;
+        }
+      }
+      print(promptText()+' '+command,'terminal-command');
+      const result=source===router?acl.runRouter(lab,scenario,session,command,readOnly)
+        :source===server&&!/^ipconfig(?:\s+\/all)?$/i.test(command)?'Esegui il collaudo dai PC delle due reti.':acl.runPc(lab,scenario,source,command);
+      prompt.textContent=promptText();
+      if(result?.destination){
+        await runPcPing(result.destination,result.ttl,input,print);
+        if(!input.isConnected||!$('building-dialog').open)return;
+        result.record();
+      }else if(result)print(result);
+      if(!done)save();
+      refresh();
+    };
+    $('acl-tools').onclick=()=>{
+      openCalculator();
+      showCalculatorReference(true);
+      $('cli-acl-tab').click();
+    };
+    verify.onclick=()=>{
+      if(done){closeBuilding();return;}
+      if(!refresh())return;
+      if(field){
+        saved.complete=true;
+        if(index===acl.missions.length-1)saved.medalPending=true;
+      }else{
+        chapter.passed.push(index);
+        if(aclTrained())chapter.westBriefing=true;
+      }
+      save();
+      if(field||aclTrained()){
+        closeBuilding();
+        renderShell();
+        if(field&&aclDone(1))showAclCompletion();
+        else scheduleAppBriefing();
+      }else{
+        renderShell();
+        renderAcl();
+        $('show-practice').click();
+      }
+    };
+    select(active,false);
+    refresh();
+  }
+  function showAclCompletion(){
+    const field=state.acl.field[1];
+    $('phone-dialog').addEventListener('close',()=>{
+      if(state.acl?.field[1]!==field||!field.medalPending)return;
+      celebrateMedal('acl',()=>{
+        if(state.acl?.field[1]!==field)return;
+        delete field.medalPending;
+        save();
+        renderShell();
+      });
+    },{once:true});
+    openPhone(acl.completion,{withHistory:true});
+  }
+
   function renderTransferSchool(index){
     const transfer=RZTransferServices;
     const course=state.transferSchool??=transfer.createCourse();
@@ -2911,18 +3433,12 @@
           ${serverServiceMenu(serverName,[...services,...pcServices])}
           <div id="routing-sheet" role="region" aria-labelledby="open-routing-sheet" hidden></div>
         </div>
-        <div class="routing-school-network">
-          <div class="routing-path transfer-topology"><ol aria-label="Due PC e il server collegati allo switch del Galilei">
-            ${transfer.pcs.map(({name},i)=>`<li><button data-transfer-node="${i}" type="button" class="routing-node routing-device-node" aria-pressed="false">
-              <img src="assets/icons/pc.png" width="56" height="56" alt=""><span>${name}</span></button></li>`).join('')}
-            <li><button data-transfer-node="switch" type="button" class="routing-node routing-device-node" aria-expanded="false" aria-controls="transfer-switch-ports">
-              <img src="assets/icons/switch.png" width="56" height="56" alt=""><span>SW Galilei</span>
-              <span id="transfer-switch-ports" class="routing-router-ports" hidden>${switchPorts.map(([port,name,side])=>`<span class="transfer-port-${side}" aria-label="${port} verso ${name}">${port}</span>`).join('')}</span>
-            </button></li>
-            <li><button data-transfer-node="server" type="button" class="routing-node routing-device-node" aria-pressed="true">
-              <img src="assets/icons/server.png" width="56" height="56" alt=""><span>${serverName}</span></button></li>
-          </ol></div>
-        </div>
+        ${schoolServerTopology({
+          devices:[...transfer.pcs.map(({name},id)=>({id,name,icon:'pc'})),
+            {id:'switch',name:'SW Galilei',icon:'switch'},{id:'server',name:serverName,icon:'server'}],
+          group:'transfer',label:'Due PC e il server collegati allo switch del Galilei',active:'server',
+          portsId:'transfer-switch-ports',ports:switchPorts
+        })}
         ${schoolLabTerminal('transfer-cli')}
       </div>
       <footer class="practice-footer"><div id="transfer-feedback" class="feedback" role="status"></div>
@@ -2978,9 +3494,9 @@
       const next=issues.findIndex(Boolean);
       verify.disabled=!done&&next>=0;
       verify.textContent=done?(transferSchoolTrained()?'Vai alla mappa':'Torna in città'):'Verifica';
-      $('practice-question').textContent=done?'Prova superata. Puoi consultare la configurazione.'
+      $('practice-question').textContent=done?schoolReviewInstruction
         :next<0?'Obiettivo raggiunto. Premi Verifica per proseguire.':lesson.tasks[next];
-      $('transfer-feedback').textContent=done?'Completato':next<0?'Configurazione verificata':`Passaggio ${next+1} di ${lesson.tasks.length} · ${issues[next]}`;
+      $('transfer-feedback').textContent=done?schoolPassedMessage:next<0?'Configurazione verificata':`Passaggio ${next+1} di ${lesson.tasks.length} · ${issues[next]}`;
       $('transfer-open-email').querySelector('.mission-port-state').textContent=emailEnabled()?'ON':'OFF';
       $('transfer-open-ftp').querySelector('.mission-port-state').textContent=lab.ftp.enabled?'ON':'OFF';
     }
@@ -2990,7 +3506,7 @@
     }
     const input=$('transfer-cli-command'),output=$('transfer-cli-output'),prompt=$('transfer-cli-prompt');
     const nodes=[...content.querySelectorAll('[data-transfer-node]')];
-    const terminals=Object.fromEntries(nodes.map(node=>[node.dataset.transferNode,{lines:[],history:[],ftp:{mode:'idle'}}]));
+    const terminals=Object.fromEntries(nodes.map(node=>[node.dataset.transferNode,{lines:[],history:[],ftp:{mode:'idle',readonly:done}}]));
     const switchSession={hostname:'SW-GALILEI',ports:switchPorts};
     const history=[],remember=setupCommandHistory(input,history);
     let device='server';
@@ -3006,15 +3522,7 @@
       menu.close();
       openMail(Number(device));
     };
-    const openText=transfer.mountTextEditor(content,lab.ftp,{
-      trigger:menu.trigger,
-      changed(pc,name){
-        if(!done){changed();return;}
-        course.ftp.localFiles[pc][name]=lab.ftp.localFiles[pc][name];
-        if(lab.ftp.verified.written)course.ftp.verified.written=true;
-        save();
-      }
-    });
+    const openText=transfer.mountTextEditor(content,lab.ftp,{trigger:menu.trigger,readonly:done,changed});
     $('transfer-open-text').onclick=()=>{
       menu.close();
       openText(Number(device));
@@ -3024,14 +3532,10 @@
       menu.close();
       serverPanel.innerHTML=transfer.serverDialog(showFtp);
       const open=transfer.mountServer(serverPanel,showFtp?lab.ftp:emailService,{
-        ftp:showFtp,readonly:!showFtp&&(done||ftp),
+        ftp:showFtp,readonly:done||(!showFtp&&ftp),
         serviceReadOnly:showFtp?(done||index!==2):(done||ftp),trigger:menu.trigger,changed(){
           if(showFtp){
             for(const terminal of Object.values(terminals))transfer.resetFtpSession(terminal.ftp);
-            if(done){
-              course.ftp.users=structuredClone(lab.ftp.users);
-              save();
-            }
             updatePrompt();
           }
           changed();
@@ -3067,7 +3571,11 @@
       updatePrompt();
       if(focus)input.focus({preventScroll:true});
     }
-    for(const node of nodes)node.onclick=()=>selectDevice(node.dataset.transferNode);
+    for(const node of nodes){
+      const id=node.dataset.transferNode;
+      if(id==='switch')bindSchoolCentralDevice(node,id,()=>device,selectDevice);
+      else node.onclick=()=>selectDevice(id);
+    }
     function print(message,isCommand=false){
       if(!message)return;
       const line=Object.assign(document.createElement('p'),{textContent:message,className:isCommand?'terminal-command':''});
@@ -3198,13 +3706,7 @@
         <div id="transfer-field-details" class="fields mission-device-fields"></div>
         <div class="dhcp-centre-tools">${serverServiceMenu(server,[...serverServices,...pcServices])}</div>
       </div>`,
-      terminal:`<div class="field-console"><div class="mission-cli">
-        <div id="transfer-field-output" class="mission-terminal-output" role="log" aria-label="Risposte del terminale" tabindex="0"></div>
-        <form id="transfer-field-form" class="mission-terminal-form">
-          <label><span id="transfer-field-prompt" aria-hidden="true"></span><input id="transfer-field-command" aria-label="Comando" placeholder="Digita un comando" autocomplete="off" spellcheck="false"></label>
-          <button type="submit">Esegui</button>
-        </form>
-      </div></div>`,
+      terminal:missionCli('transfer-field'),
       footer:'<div id="transfer-field-feedback" class="feedback" role="status"></div>',
       actions:`<button id="transfer-field-tools" type="button" class="secondary">Strumenti</button>
         <button id="transfer-field-finish" type="button" class="primary action-triangle">${done?'Torna in città':'Conferma il collaudo'}</button>`
@@ -3312,14 +3814,9 @@
         else button.setAttribute('aria-pressed',String(selected));
       }
       $('mission-terminal-title').textContent='Terminale / '+node.name;
-      $('transfer-field-details').replaceChildren(...(node.icon==='switch'?switchPorts:[
+      $('transfer-field-details').replaceChildren(...missionReadOnlyFields(node.icon==='switch'?switchPorts:[
         ['Indirizzo IP',node.ip],['Subnet mask','255.255.255.0'],['DNS',ip]
-      ]).map(([label,value])=>{
-        const field=document.createElement('label');
-        field.className='routing-readonly-field';
-        field.append(label,Object.assign(document.createElement('input'),{value,readOnly:true,tabIndex:-1}));
-        return field;
-      }));
+      ]));
       updatePrompt();
       if(focus)input.focus({preventScroll:true});
     }
@@ -3967,8 +4464,8 @@
           :atCentre?(finish.disabled?'Controllo del pool in corso.':'Pool corretto. Conferma la correzione.')
             :finish.disabled?'Completa la configurazione e verifica i collegamenti indicati.':'Collegamenti verificati. Conferma il collaudo.';
       }else{
-        $('practice-question').textContent=done?'Prova superata. Puoi consultare la configurazione.':current<0?'Configurazione verificata.':checks[current][1];
-        $('dhcp-feedback').textContent=done?'Completato':current<0?'Obiettivo raggiunto':`Passaggio ${current+1} di ${checks.length}`;
+        $('practice-question').textContent=done?schoolReviewInstruction:current<0?'Configurazione verificata.':checks[current][1];
+        $('dhcp-feedback').textContent=done?schoolPassedMessage:current<0?'Obiettivo raggiunto':`Passaggio ${current+1} di ${checks.length}`;
       }
     }
     function selectDevice(selected){
@@ -4080,7 +4577,7 @@
     $('building-content').innerHTML=schoolLayout({
       chapter:3,title,score:`${vlanPassed()} / ${vlanSchoolCount}`,
       status:done?'SUPERATA ✓':`PROVA ${vlanSchoolCount} / ${vlanSchoolCount}`,
-      question:done?'Prova superata. Puoi consultare la configurazione dal terminale.':tasks[0],
+      question:done?schoolReviewInstruction:tasks[0],
       practiceContent:markup()+`
         <footer class="practice-footer">
           <div id="stp-progress" class="feedback" role="status"></div>
@@ -4119,8 +4616,8 @@
     function refresh(){
       save();
       if(done){
-        $('practice-question').textContent='Prova superata. Puoi consultare la configurazione dal terminale.';
-        $('stp-progress').textContent='Prova completata';
+        $('practice-question').textContent=schoolReviewInstruction;
+        $('stp-progress').textContent=schoolPassedMessage;
         return;
       }
       const position=step(lab);
@@ -4169,7 +4666,7 @@
       $('building-content').innerHTML=schoolLayout({
         chapter:3,title:lesson.title,score:`${vlanPassed()} / ${vlanSchoolCount}`,
         status:done?'SUPERATA ✓':`PROVA ${index+1} / ${vlanSchoolCount}`,
-        question:done?'Prova superata. Puoi consultare la configurazione dal terminale.':lesson.steps?.[practiceStep()]??lesson.task,practiceContent:labPanel()+`
+        question:done?schoolReviewInstruction:lesson.steps?.[practiceStep()]??lesson.task,practiceContent:labPanel()+`
           <footer class="practice-footer">
             <div id="vlan-progress" class="feedback" role="status"></div>
             <div class="practice-actions routing-actions"><button type="button" id="vlan-tools" class="secondary">Strumenti</button>${action}</div>
@@ -4203,7 +4700,7 @@
           const step=practiceStep();
           $('practice-question').textContent=lesson.steps[step];
           $('vlan-progress').textContent=finish.disabled?`Passaggio ${step+1} di ${lesson.steps.length}`:'Obiettivo raggiunto';
-        }else $('vlan-progress').textContent=done?'Prova completata':finish.disabled?'Passaggio '+(index+1)+' di '+course.length:'Obiettivo raggiunto';
+        }else $('vlan-progress').textContent=done?schoolPassedMessage:finish.disabled?'Passaggio '+(index+1)+' di '+course.length:'Obiettivo raggiunto';
       }
       if(field){
         $('vlan-field-feedback').textContent=done?'Intervento completato. Puoi consultare la configurazione.':finish.disabled?'Completa la configurazione e verifica i collegamenti indicati.':'Collegamenti verificati. Conferma il collaudo.';
@@ -4506,8 +5003,8 @@
     function updateRoutingInstruction(){
       if(!question)return;
       if(done()){
-        progress.textContent='Prova completata';
-        question.textContent=rip?'Collegamento verificato con RIP. Puoi tornare alla mappa.':diagnosis?'Guasto risolto. Puoi passare alla lezione RIP.':'Collegamento verificato. Puoi passare alla diagnosi.';
+        progress.textContent=schoolPassedMessage;
+        question.textContent=schoolReviewInstruction;
         return;
       }
       const reaches=(from,to)=>trace(topology,routers,from,topology.hosts[to],true).forward.ok;
@@ -4846,7 +5343,7 @@
         return;
       }
       if(!pc||index!==0||destination!==topology.hosts[last])return;
-      if(diagnosis&&!ping&&!result.ok&&returnStop===1&&hasWrongRoute()){
+      if(!done()&&diagnosis&&!ping&&!result.ok&&returnStop===1&&hasWrongRoute()){
         diagnosisProgress.traced=true;
         chapter.diagnosisProgress=diagnosisProgress;
         save();
@@ -4875,6 +5372,8 @@
       const portMatch=!isLab&&!pc&&/^(?:interface|int) (?:gi|gigabitethernet) ?0\/(\d+)$/.exec([command,...parts].join(' '));
       const mode=modes[index];
       const exec=mode==='user'||mode==='privileged';
+      const readOnly=isLab&&done();
+      const lockedMessage='% Prova già superata. Puoi consultare la configurazione ed eseguire le verifiche.';
       let changed=false;
       if(pc){
         if((command==='tracert'||((isLab||municipal)&&command==='ping'))&&parts.length===1)await runTrace(args,command==='ping');
@@ -4908,13 +5407,17 @@
         print(['Interface             IP-Address       Status                 Protocol',...rows].join('\n'));
       }
       else if(rip&&mode==='global'&&command==='router'&&args==='rip'){
-        routers[index].rip??={networks:[]};
-        modes[index]='rip';
+        if(readOnly)print(lockedMessage);
+        else{
+          routers[index].rip??={networks:[]};
+          modes[index]='rip';
+        }
       }
       else if(mode==='rip'){
         const config=routers[index].rip;
         if(command==='end'&&!args)modes[index]='privileged';
         else if(command==='exit'&&!args)modes[index]='global';
+        else if(readOnly)print(lockedMessage);
         else if(command==='version'&&args==='2'){config.version=2;changed=true;}
         else if(command==='no'&&args==='auto-summary'){config.noSummary=true;changed=true;}
         else if(command==='network'&&parts.length===1&&ripNetworks(index).includes(args)){
@@ -4926,20 +5429,23 @@
       }
       else if(command==='show'&&args==='ip route'&&mode==='privileged'){
         print(routeTable(topology,routers,index));
-        if(rip&&index===0&&routers.every((_,routerIndex)=>ripConfigured(routerIndex))
+        if(!readOnly&&rip&&index===0&&routers.every((_,routerIndex)=>ripConfigured(routerIndex))
           &&ripRoutes(topology,routers,index).some(route=>route.network===topology.lans[last]))ripInspected=true;
-        if(diagnosis&&index===1&&diagnosisProgress.traced&&hasWrongRoute()){
+        if(!readOnly&&diagnosis&&index===1&&diagnosisProgress.traced&&hasWrongRoute()){
           diagnosisProgress.inspected=true;
           save();
         }
       }
       else if(command==='hostname'&&mode==='global'&&/^[a-z][a-z0-9-]{0,31}$/i.test(args)){
-        routers[index].name=raw.split(/\s+/)[1];
-        renderDevice();
-        if(isLab&&!diagnosis&&index===0&&!done())connectionChecked=false;
-        save();
+        if(readOnly)print(lockedMessage);
+        else{
+          routers[index].name=raw.split(/\s+/)[1];
+          renderDevice();
+          if(isLab&&!diagnosis&&index===0)connectionChecked=false;
+          save();
+        }
       }else if(!rip&&mode==='global'&&((command==='ip'&&parts[0]==='route')||(command==='no'&&parts[0]==='ip'&&parts[1]==='route'))){
-        const error=diagnosis&&!done()&&!diagnosisProgress.inspected
+        const error=readOnly?lockedMessage:diagnosis&&!done()&&!diagnosisProgress.inspected
           ?'% Prima traccia il guasto dal PC A e consulta la tabella del router indicato.'
           :changeRoute(topology,routers,index,parts.slice(command==='ip'?1:2),command==='no');
         if(error)print(error);
@@ -5036,23 +5542,27 @@
     toggle.firstChild.textContent=show?'Banco di calcolo ':'Comandi CLI ';
     $('calculator-dialog').scrollTop=0;
   }
-  function dhcpReferenceAvailable(){
-    const building=$('building-dialog');
-    return dhcpAvailable()&&(!building.open||['library','network-centre','market'].includes(activeBuilding?.id)||
-      Boolean(building.querySelector('[data-school-chapter="4"].school-workspace')));
+  const cliReferenceAvailability={
+    'data-routing-command':nextDayStarted,
+    'data-dhcp-command':dhcpAvailable,
+    'data-app-command':appSchoolAvailable,
+    'data-transfer-command':transferSchoolAvailable,
+    'data-acl-command':aclAvailable
+  };
+  function cliReferenceUnlocked(entry){
+    return Object.entries(cliReferenceAvailability).every(([attribute,available])=>!entry.hasAttribute(attribute)||available());
   }
   function openCalculator(example){
-    const showDhcp=dhcpReferenceAvailable();
-    for(const entry of $('calc-cli-reference').querySelectorAll('[data-dhcp-command]'))entry.hidden=!showDhcp;
-    const building=$('building-dialog');
-    const showApp=appSchoolAvailable()&&(!building.open||
-      Boolean(building.querySelector('.school-workspace:is([data-school-chapter="5"], [data-school-chapter="6"]), .app-field-topology')));
-    const showTransfer=transferSchoolAvailable()&&(!building.open||Boolean(building.querySelector('.school-workspace[data-school-chapter="6"], .transfer-field-mission')));
-    for(const entry of $('calc-cli-reference').querySelectorAll('[data-transfer-command]'))entry.hidden=!showTransfer;
-    for(const entry of $('calc-cli-reference').querySelectorAll('[data-app-command]'))entry.hidden=!showApp;
-    const modes=$('cli-router-panel').querySelector('.cli-mode-picker');
-    const current=modes.querySelector('[aria-pressed="true"]');
-    (current.hidden?modes.querySelector('button'):current).click();
+    const aclTab=$('cli-acl-tab');
+    aclTab.hidden=!aclAvailable();
+    if(aclTab.hidden&&aclTab.getAttribute('aria-selected')==='true')$('cli-pc-tab').click();
+    const reference=$('calc-cli-reference');
+    const chapterEntries=Object.keys(cliReferenceAvailability).map(attribute=>'['+attribute+']').join(',');
+    for(const entry of reference.querySelectorAll(chapterEntries))entry.hidden=!cliReferenceUnlocked(entry);
+    for(const picker of reference.querySelectorAll('.cli-mode-picker')){
+      const current=picker.querySelector('[aria-pressed="true"]');
+      (current.hidden?picker.querySelector('button'):current).click();
+    }
     if(example){$('calc-ip').value=example.ip;$('calc-prefix').value=String(example.prefix);}
     showCalculatorReference(false);
     calculate();
@@ -5069,18 +5579,20 @@
       $(tab.getAttribute('aria-controls')).inert=!active;
     }
   }
-  cliTabs.forEach((tab,index)=>{
+  cliTabs.forEach(tab=>{
     tab.addEventListener('click',()=>selectCliTab(tab));
     tab.addEventListener('keydown',event=>{
+      const visible=cliTabs.filter(tab=>!tab.hidden);
+      const index=visible.indexOf(tab);
       const destinations={
-        ArrowLeft:(index+cliTabs.length-1)%cliTabs.length,
-        ArrowRight:(index+1)%cliTabs.length,
+        ArrowLeft:(index+visible.length-1)%visible.length,
+        ArrowRight:(index+1)%visible.length,
         Home:0,
-        End:cliTabs.length-1
+        End:visible.length-1
       };
       if(!Object.hasOwn(destinations,event.key))return;
       event.preventDefault();
-      const next=cliTabs[destinations[event.key]];
+      const next=visible[destinations[event.key]];
       selectCliTab(next);
       next.focus();
     });
@@ -5092,9 +5604,7 @@
       filter.addEventListener('click',()=>{
         const targets=filter.getAttribute('aria-controls').split(/\s+/);
         for(const section of list.children){
-          section.hidden=(section.hasAttribute('data-routing-command')&&!nextDayStarted())
-            ||(section.hasAttribute('data-dhcp-command')&&!dhcpReferenceAvailable())
-            ||(!targets.includes(list.id)&&!targets.includes(section.id));
+          section.hidden=!cliReferenceUnlocked(section)||(!targets.includes(list.id)&&!targets.includes(section.id));
         }
         for(const button of filters){
           button.setAttribute('aria-pressed',String(button===filter));
@@ -5102,6 +5612,13 @@
       });
     }
   }
+  $('cli-acl-open-pc')?.addEventListener('click',()=>{
+    selectCliTab($('cli-pc-tab'));
+    const list=$('cli-pc-commands');
+    $('cli-pc-panel').querySelector('[aria-controls="cli-pc-commands"]').click();
+    list.focus({preventScroll:true});
+    list.scrollTop+=$('cli-pc-verify').getBoundingClientRect().top-list.getBoundingClientRect().top;
+  });
   $('calculator-form').addEventListener('submit',event=>{event.preventDefault();calculate();});
   $('calc-prefix').addEventListener('change',calculate);
   function calculate(){
@@ -5150,7 +5667,7 @@
   }
   const restartDialog=$('restart-dialog'),restartForm=$('restart-form');
   const confirmRestart=$('confirm-restart');
-  const canRestartChapter=chapter=>['1','2','3','4','5','6'].includes(chapter)&&Number(chapter)<=highestChapter();
+  const canRestartChapter=chapter=>['1','2','3','4','5','6','7'].includes(chapter)&&Number(chapter)<=highestChapter();
   $('reset-progress').addEventListener('click',()=>{
     restartForm.reset();
     confirmRestart.disabled=true;
@@ -5176,6 +5693,15 @@
     phoneHasFinalReport=phoneHasGraduation=false;
     deliveredMessages.clear();
     if(chapter!=='1')restoreChapterPrerequisites(Number(chapter));
+    delete state.acl;
+    if(chapter==='7'){
+      resetPhoneRead(acl.intro);
+      save();
+      restartDialog.close();
+      renderShell();
+      openPhone(acl.intro,{withHistory:true});
+      return;
+    }
     delete state.transferSchool;
     delete state.transferField;
     if(chapter==='6'){
@@ -5257,6 +5783,7 @@
       appMedalPending()&&appFieldDoneMessage,
       transferSchoolAvailable()&&!transferSchoolTrained()&&transferSchoolMessage,
       transferSchoolTrained()&&transferNextMessage(),
+      aclAvailable()&&!aclTrained()&&acl.intro,
       state.dhcp?.complete&&!state.dhcp?.marketPoolFixed&&marketRequest,
       resumeDayThree&&!resumeAfterSchool&&schoolUpdate
     ]);
@@ -5265,7 +5792,8 @@
     save();
   }
   renderShell();
-  if(startChapterFive||startChapterSix){
+  if(aclAvailable()&&aclFieldOpen()&&!aclDone(0)&&!state.acl.westLocated)highlightFirstAclMission();
+  if(startChapterFive||startChapterSix||(aclPreview&&!hasSavedCampaign)){
     save();
     openBuilding('school');
   }else if(startChapterFour){
@@ -5289,7 +5817,8 @@
   scheduleFieldDispatch();
   scheduleNextDay();
   if(appMedalPending())showAppFieldCompletion();
-  if(transferSchoolTrained()&&state.transferField?.[1]?.medalPending)showTransferFieldCompletion();
+  if(aclDone(1)&&state.acl.field[1].medalPending)showAclCompletion();
+  else if(transferSchoolTrained()&&state.transferField?.[1]?.medalPending)showTransferFieldCompletion();
   else if(dhcpMedalPending())showMarketCompletion();
   else if(vlanMedalPending())showVlanCompletion();
   else if(municipalMedalPending())showMunicipalCompletion();
