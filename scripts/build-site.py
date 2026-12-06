@@ -11,7 +11,7 @@ def build():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     OUTPUT.mkdir()
-    for name in ("index.html", "domecose.svg"):
+    for name in ("index.html", "domecose.svg", "privacy.html", "cookie.html", "termini.html"):
         shutil.copy2(ROOT / name, OUTPUT / name)
     for name in ("home-assets", "lezioni", "exam-lab"):
         shutil.copytree(ROOT / name, OUTPUT / name,
