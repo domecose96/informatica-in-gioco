@@ -373,30 +373,37 @@
     }
     return null;
   }
+  function formatIpconfig(address,mask,gateway,dnsServer){
+    const lines=[
+      'FastEthernet0 Connection: (default port)',
+      '',
+      '  IPv4 Address....................: '+address,
+      '  Subnet Mask.....................: '+mask,
+      '  Default Gateway.................: '+gateway
+    ];
+    if(dnsServer)lines.push('  DNS Servers.....................: '+dnsServer);
+    return lines.join('\n');
+  }
+  function formatNslookup(name,answer,serverIp,enabled=true){
+    const server='['+serverIp+']';
+    const header='Server:  '+server+'\nAddress: '+serverIp;
+    const result=answer.address
+      ?(answer.recursive?'Non-authoritative answer:\n':'')+'Name:    '+name+'\nAddress: '+answer.address
+      :enabled?"*** "+server+" can't find "+name+': '+(answer.error??'Non-existent domain'):'DNS request timed out.';
+    return header+'\n\n'+result;
+  }
   function cli(lab,device,command,lookup,network,hierarchy,endpoint,webAddresses){
     const [verb,argument,...extra]=command.toLowerCase().split(/\s+/);
     if(verb==='ipconfig'&&(!argument||argument==='/all')&&!extra.length){
       const address=endpoint?.ip??(device==='server'?ip:clientIp);
-      const lines=[
-        'FastEthernet0 Connection: (default port)',
-        '',
-        '  IPv4 Address....................: '+address,
-        '  Subnet Mask.....................: 255.255.255.0',
-        '  Default Gateway.................: '+(endpoint?.gateway??'0.0.0.0')
-      ];
-      if(argument==='/all')lines.push('  DNS Servers.....................: '+network.school.ip);
-      return {message:lines.join('\n')};
+      const dnsServer=argument==='/all'?network.school.ip:undefined;
+      return {message:formatIpconfig(address,'255.255.255.0',endpoint?.gateway??'0.0.0.0',dnsServer)};
     }
     if(verb==='nslookup'&&argument&&!extra.length){
       const name=normalizeName(argument);
       const answer=lookup(name);
-      const server='['+network.school.ip+']';
-      const header='Server:  '+server+'\nAddress: '+network.school.ip;
-      const result=answer.address
-        ?(answer.recursive?'Non-authoritative answer:\n':'')+'Name:    '+name+'\nAddress: '+answer.address
-        :lab.dns?"*** "+server+" can't find "+name+': '+(answer.error??'Non-existent domain'):'DNS request timed out.';
       return {
-        message:header+'\n\n'+result,
+        message:formatNslookup(name,answer,network.school.ip,Boolean(lab.dns)),
         trace:answer.lines,
         cached:answer.cached,
         query:{name,address:answer.address},
@@ -438,7 +445,7 @@
   function mount(container,lab,{
     files,readonly,target,autoOpenHome,prefillAddress=true,menu,save,refresh,network=dnsNetwork,hierarchy=lab.hierarchy,
     webServer={ip,label:network.school.label},webServices=lab,webReadOnly=readonly,browserReadOnly=readonly,
-    browserDevice,editableZones,remoteSites,onVisit,onDnsChange
+    browserDevice,editableZones,remoteSites,onVisit,onDnsChange,canLoadPage,resetBrowserOnOpen=false
   }){
     const $=id=>container.querySelector('#'+id);
     const dialog=$('app-service-dialog');
@@ -523,14 +530,23 @@
     }
     if(browserButton)browserButton.onclick=()=>{
       const nextDevice=browserDevice?.();
-      if(nextDevice&&nextDevice!==activeBrowserDevice){
+      if(resetBrowserOnOpen){
+        activeBrowserDevice=nextDevice;
+        lastRequest=null;
+        browserNeedsReload=false;
+        address.value='';
+        iframe.hidden=true;
+        iframe.removeAttribute('srcdoc');
+        browserResult.className='visually-hidden';
+        browserResult.replaceChildren();
+      }else if(nextDevice&&nextDevice!==activeBrowserDevice){
         if(activeBrowserDevice)browserRequests.set(activeBrowserDevice,lastRequest);
         activeBrowserDevice=nextDevice;
         lastRequest=browserRequests.get(nextDevice)??home;
         browserNeedsReload=true;
       }
       openView('browser',browserButton.closest('#server-services')?menu.trigger:browserButton);
-      if(browserNeedsReload&&lastRequest!==null)loadPage(lastRequest,autoOpenHome);
+      if((browserNeedsReload||canLoadPage)&&lastRequest!==null)loadPage(lastRequest,autoOpenHome);
     };
     $('app-service-close').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>dialogTrigger?.focus({preventScroll:true}));
@@ -812,7 +828,7 @@
       }
       address.value=url.href;
       const site=webAddresses.includes(resolved)?{files,http:webServices.http,https:webServices.https}:hosts.get(resolved);
-      if(!site){
+      if(!site||canLoadPage?.({address:resolved,protocol:url.protocol,verifyVisit})===false){
         showBrowserError('Request Timeout','Il server web all’indirizzo '+resolved+' non risponde.');
         return;
       }
@@ -850,5 +866,5 @@
     };
   }
 
-  root.RZAppServices={ip,clientIp,domain,alias,nameserver,recordTypes,preconfiguredDhcp,lessons,hierarchyLesson,httpLesson,dnsNetwork,delegationTasks,restoreCourse,courseFiles,prepareLab,steps,mount,fieldMarket,fieldControl,sportsDns,controlFiles,createField,restoreField,fieldHierarchy,fieldSteps,resolveRecords};
+  root.RZAppServices={ip,clientIp,domain,alias,nameserver,recordTypes,preconfiguredDhcp,lessons,hierarchyLesson,httpLesson,dnsNetwork,delegationTasks,restoreCourse,courseFiles,prepareLab,steps,mount,fieldMarket,fieldControl,sportsDns,controlFiles,createField,restoreField,fieldHierarchy,fieldSteps,resolveRecords,formatIpconfig,formatNslookup};
 })(globalThis);

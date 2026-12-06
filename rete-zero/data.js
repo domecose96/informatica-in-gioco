@@ -65,6 +65,7 @@ const lessons = [
   ]},fields:[],solution:{},explanation:'FastEthernet0/0 è attiva con l’indirizzo 192.168.10.254/24.'}
 ];
 const buildings = [
+ {id:'civic-centre',name:'Centro civico di Borgo Ovest',kind:'civico',badge:'CAPITOLO 07',label:'Centro civico',position:[-68,3],color:'#a6cbbb',description:'Il Centro civico ospita il sito informativo e l’archivio del personale.'},
  {id:'network-centre',name:'Centro reti di Borgo Est',kind:'centrale',badge:'CAPITOLO 04',label:'Centro reti',position:[47,-19],color:'#a8d5c0',description:'Edificio del quartiere di Borgo Est.'},
  {id:'market',name:'Mercato di Borgo Est',kind:'mercato',badge:'CAPITOLO 04',label:'Mercato',position:[69,3],color:'#a6cbbb',description:'Due postazioni ricevono gli indirizzi dal server DHCP del Centro reti.'},
  {id:'library',name:'Biblioteca di Borgo Est',kind:'biblioteca',badge:'CAPITOLO 04',label:'Biblioteca',position:[69,23],color:'#a6cbbb',description:'Ospita il router DHCP e le postazioni della Biblioteca e dell’Amministrazione.'},

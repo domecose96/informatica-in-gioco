@@ -396,6 +396,7 @@
     };
     if(!owns(actions,verb))return 'Comandi FTP: dir, get <file>, put <file>, rename <file> <nuovo-nome>, delete <file>, quit.';
     const [permission,count]=actions[verb];
+    if(session.readonly&&permission!=='list')return '550 Prova già superata. Puoi consultare l’elenco dei file.';
     if(args.length!==count||args.some(file=>!validFile.test(file)))return '501 Controlla gli argomenti del comando.';
     const [file,destination]=args;
     const user=service.users[session.user];
@@ -407,7 +408,7 @@
       return '550 Permesso negato.';
     }
     if(permission==='list'){
-      if(office)service.verified.list=true;
+      if(office&&!session.readonly)service.verified.list=true;
       report(true);
       return '150 Elenco dei file.\n'+(Object.keys(service.files).sort().join('\n')||'Nessun file remoto.')+'\n226 Elenco completato.';
     }
@@ -635,7 +636,7 @@
     </div>`);
   }
 
-  function mountTextEditor(container,service,{changed,trigger,devices=pcs}){
+  function mountTextEditor(container,service,{changed,trigger,devices=pcs,readonly=false}){
     const dialog=container.querySelector('#transfer-text');
     const form=dialog.querySelector('form');
     const {filename,body}=form.elements;
@@ -645,10 +646,13 @@
     const options=picker.querySelector('ul');
     const status=form.querySelector('[role="status"]');
     let pc=0,selected='';
+    filename.readOnly=body.readOnly=readonly;
+    form.querySelector('[type="submit"]').disabled=readonly;
+    const fileNames=()=>Object.keys(service.localFiles[pc]).filter(name=>name.toLowerCase().endsWith('.txt')).sort();
     function renderOptions(){
-      const files=Object.keys(service.localFiles[pc]).filter(name=>name.toLowerCase().endsWith('.txt')).sort();
-      current.textContent=selected||'Nuovo file';
-      options.replaceChildren(...['',...files].map(name=>{
+      const files=fileNames();
+      current.textContent=selected||(readonly?'Nessun file':'Nuovo file');
+      options.replaceChildren(...(readonly?files:['',...files]).map(name=>{
         const item=document.createElement('li');
         const button=Object.assign(document.createElement('button'),{type:'button',textContent:name||'Nuovo file'});
         if(name===selected)button.setAttribute('aria-current','true');
@@ -682,6 +686,7 @@
     });
     form.onsubmit=event=>{
       event.preventDefault();
+      if(readonly)return;
       const name=filename.value.trim();
       const files=service.localFiles[pc];
       if(!/^[a-z0-9][a-z0-9_-]*\.txt$/i.test(name)){
@@ -704,7 +709,7 @@
     };
     return index=>{
       pc=index;
-      selectFile('');
+      selectFile(readonly?(fileNames()[0]??''):'');
       openDialog(dialog,devices[pc].name+' · Editor di testo',trigger);
     };
   }
