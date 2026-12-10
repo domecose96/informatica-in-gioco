@@ -281,3 +281,24 @@ footer a{border-radius:8px;padding:7px 12px;line-height:1.35;white-space:nowrap;
 @media (prefers-reduced-motion: reduce){
  .art > .card-preview-video {display:none}
 }
+
+.footer-legal { display: inline; }
+
+@media (max-width: 650px) {
+  .site-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .footer-info { display: grid; gap: 10px; }
+  .footer-divider { display: none; }
+  .footer-legal {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .footer-legal a {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    min-height: 44px;
+    padding-inline: 5px;
+  }
+  .footer-top { justify-self: start; }
+}
