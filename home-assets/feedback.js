@@ -87,10 +87,13 @@
       const response = await fetch(`https://domecose.goatcounter.com/counter/${encodeURIComponent(path)}.json`, {
         signal: AbortSignal.timeout(8000)
       });
-      if (!response.ok) return;
+      if (!response.ok && response.status !== 404) return;
       const { count } = await response.json();
       if (typeof count !== 'string' || !/^\d[\d.,\s]*$/.test(count)) return;
-      element.textContent = formatter.format(Number(count.replace(/\D/g, '')));
+      const views = Number(count.replace(/\D/g, ''));
+      // GoatCounter returns a JSON count of zero with 404 for unrecorded paths.
+      if (response.status === 404 && views !== 0) return;
+      element.textContent = formatter.format(views);
       element.parentElement.title = 'Visualizzazioni registrate da GoatCounter';
     } catch { /* Leave the unavailable indicator visible. */ }
   }
