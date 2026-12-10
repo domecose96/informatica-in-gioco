@@ -1,0 +1,44 @@
+name: Aggiorna le visualizzazioni pubbliche
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/view-counts.yml
+      - scripts/fetch-view-counts.py
+      - home-assets/feedback.js
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-view-counts
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leggi e pubblica i totali di GoatCounter
+        shell: bash
+        run: |
+          python3 scripts/fetch-view-counts.py > "$RUNNER_TEMP/views.json"
+          branch=public-view-counts
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch"; then
+            git fetch --depth=1 origin "$branch"
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan "$branch"
+          fi
+          cp "$RUNNER_TEMP/views.json" views.json
+          git add views.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Aggiorna i conteggi pubblici'
+          git push origin "HEAD:refs/heads/$branch"
