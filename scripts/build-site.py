@@ -2,50 +2,65 @@
 """Prepara dist/ con la home, il corso e i giochi; esclude test e strumenti locali."""
 from pathlib import Path
 import shutil
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from site_seo import LEGACY_REDIRECTS, ORIGIN, nonpublic_path, optimize
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist"
-GAMES = ("archivio-ombra", "programma-il-robot", "rete-zero", "atelier-java")
 GOATCOUNTER_SNIPPET = '<script data-goatcounter="https://domecose.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
+STANDARD_SECTIONS = {"home-assets", "lezioni", "exam-lab"}
+IGNORED = shutil.ignore_patterns(
+    ".DS_Store", ".*", "__pycache__", "tests", "test", "scripts", "docs",
+    "node_modules", "*.md", "*.sql",
+)
+
+
+def public_sections():
+    return sorted(
+        folder for folder in ROOT.iterdir()
+        if folder.is_dir() and folder.name not in (*STANDARD_SECTIONS, OUTPUT.name, "dist")
+        and (folder / "index.html").is_file()
+        and not nonpublic_path(f"{folder.name}/index.html")
+    )
 
 def build():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     OUTPUT.mkdir()
-    for name in ("index.html", "domecose.svg", "privacy.html", "cookie.html", "termini.html"):
-        shutil.copy2(ROOT / name, OUTPUT / name)
-    for name in ("home-assets", "lezioni", "exam-lab"):
-        shutil.copytree(ROOT / name, OUTPUT / name,
-                        ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
-    for name in GAMES:
-        source, target = ROOT / name, OUTPUT / name
+    shutil.copy2(ROOT / "domecose.svg", OUTPUT / "domecose.svg")
+    for page in sorted(ROOT.glob("*.html")):
+        if not page.name.startswith((".", "_")):
+            shutil.copy2(page, OUTPUT / page.name)
+    for name in sorted(STANDARD_SECTIONS):
+        shutil.copytree(ROOT / name, OUTPUT / name, ignore=IGNORED)
+    for source in public_sections():
+        target = OUTPUT / source.name
         target.mkdir()
         for file in source.iterdir():
             if file.is_file() and file.suffix in (".html", ".css", ".js"):
                 shutil.copy2(file, target / file.name)
-        for folder in ("assets", "vendor"):
-            if (source / folder).is_dir():
-                shutil.copytree(source / folder, target / folder,
-                                ignore=shutil.ignore_patterns(".DS_Store", "__pycache__"))
+            if file.is_dir() and (file.name in {"assets", "vendor"} or (
+                not nonpublic_path(f"{source.name}/{file.name}/index.html")
+                and any(file.rglob("*.html"))
+            )):
+                shutil.copytree(file, target / file.name, ignore=IGNORED)
     (OUTPUT / ".nojekyll").touch()
+    (OUTPUT / "CNAME").write_text(ORIGIN.removeprefix("https://") + "\n", encoding="utf-8")
     # Preserve shared/bookmarked old URLs, including exercise IDs and anchors.
-    redirects = {
-        "archivio-ombra.html": "archivio-ombra/index.html",
-        "programma-il-robot.html": "programma-il-robot/index.html",
-        "robot-livello.html": "programma-il-robot/robot-livello.html",
-    }
-    for name, destination in redirects.items():
+    for name, destination in LEGACY_REDIRECTS.items():
         (OUTPUT / name).write_text(f'''<!doctype html>
-<html lang="it"><meta charset="utf-8"><title>Informatica in gioco</title>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>location.replace("{destination}" + location.search + location.hash);</script>
-<p><a href="{destination}">Apri il gioco</a></p></html>
+</head><body><p><a href="{destination}">Apri il gioco</a></p></body></html>
 ''')
+    optimize(OUTPUT)
     for page in OUTPUT.rglob("*.html"):
         html = page.read_text(encoding="utf-8")
-        if page.name == "cookie.html" and "GoatCounter" not in html:
-            html = html.replace("<h2>Analytics e marketing</h2>", "<h2>Statistiche aggregate</h2><p>Il sito usa GoatCounter per contare le visite in forma aggregata. GoatCounter dichiara di non usare cookie, localStorage, identificatori persistenti o indirizzi IP per il conteggio.</p><h2>Analytics e marketing</h2>")
-        if "data-goatcounter=\"https://domecose.goatcounter.com/count\"" not in html and "</head>" in html:
-            page.write_text(html.replace("</head>", GOATCOUNTER_SNIPPET + "</head>", 1), encoding="utf-8")
+        if page.relative_to(OUTPUT).as_posix() not in LEGACY_REDIRECTS:
+            if "data-goatcounter=\"https://domecose.goatcounter.com/count\"" not in html and "</head>" in html:
+                page.write_text(html.replace("</head>", GOATCOUNTER_SNIPPET + "</head>", 1), encoding="utf-8")
     return OUTPUT
 
 if __name__ == "__main__":

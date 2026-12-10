@@ -67,9 +67,15 @@ La simulazione dell’interfaccia robot esegue anche i controlli del motore.
 python3 scripts/build-site.py
 ```
 
-La cartella generata `dist/` contiene esclusivamente i file web. Il ramo GitHub Pages `gh-pages` pubblica questi file alla radice; `main` conserva sorgenti, documentazione e test. Tre piccole pagine di reindirizzamento nella sola distribuzione mantengono validi i vecchi link dei giochi e dei livelli.
+La cartella generata `dist/` contiene i file web e la configurazione per GitHub Pages. Il ramo `gh-pages` pubblica questi file alla radice; `main` conserva sorgenti, documentazione e test. Tre piccole pagine di reindirizzamento nella sola distribuzione mantengono validi i vecchi link dei giochi e dei livelli.
 
-Sito: https://domecose96.github.io/informatica-in-gioco/
+La build genera metadati SEO, `sitemap.xml` e `robots.txt` dai file pubblicati. Una nuova cartella pubblica con un `index.html` viene rilevata automaticamente. Per assegnarle titolo, descrizione e immagine specifici, aggiungi la sua scheda in `scripts/site_seo.py`; altrimenti si usano i metadati o il testo della pagina. Le pagine tecniche e quelle con `noindex` restano fuori dalla sitemap.
+
+```bash
+python3 scripts/validate-seo.py
+```
+
+Sito: https://www.domecose.it/
 
 Progressi e preferenze restano nel browser del visitatore. Il corso mantiene i salvataggi della versione precedente quando viene aperto dallo stesso indirizzo. Non occorre un server applicativo.
 
