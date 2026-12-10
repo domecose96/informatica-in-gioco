@@ -105,9 +105,17 @@ body {
 .legal-page strong { color: var(--fg); }
 .legal-page ul { padding-inline-start: 1.3rem; }
 .legal-page li { padding-inline-start: .2rem; margin-block: .35rem; }
-@media (max-width: 650px) {
+@media (max-width: 760px) {
   .legal-page { width: calc(100% - 24px); margin: 18px auto 36px; padding: 22px; border-radius: 22px; }
-  .legal-page nav { position:static; width:100%; min-height:56px; justify-content:flex-start; margin:0 0 28px; border-radius:12px; }
-  .legal-page nav a { padding: 8px 10px; }
+  .legal-page nav {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    height: auto;
+    align-items: stretch;
+    margin: 0 0 28px;
+  }
+  .legal-page nav a { justify-content: center; min-height: 44px; padding: 4px; }
   .legal-page>footer{flex-direction:column}
 }
