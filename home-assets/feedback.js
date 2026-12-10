@@ -11,15 +11,6 @@
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl || '')
     && Boolean(config.publishableKey && config.turnstileSiteKey);
   const formatter = new Intl.NumberFormat('it-IT');
-  // Public GoatCounter counts checked on 10 December 2026.
-  const savedViews = new Map([
-    ['archivio-ombra', 0],
-    ['programma-il-robot', 5],
-    ['rete-zero', 0],
-    ['atelier-java', 1],
-    ['sql', 2],
-    ['exam-lab', 3]
-  ]);
   const controls = new Map();
   let captchaScript;
   let sessionRequest;
@@ -91,32 +82,41 @@
     control.button.setAttribute('aria-label', `Mi piace · ${control.title} · ${formatter.format(row.likes)}`);
   }
 
-  function showSavedViews(id, element) {
-    const recorded = savedViews.get(id);
-    if (recorded === undefined) return;
-    const label = 'Ultimo conteggio disponibile, rilevato il 10 dicembre 2026';
-    element.textContent = formatter.format(recorded);
-    element.parentElement.title = label;
-    element.setAttribute('aria-label', formatter.format(recorded) + '. ' + label);
+  let publicCounts;
+
+  async function fetchCounts(url, allowMissing = false) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', cache: 'no-store' });
+      if (!response.ok && !(allowMissing && response.status === 404)) return null;
+      const data = await response.json();
+      return response.ok || data?.count === '0' ? data : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
-  async function readViews(path, element, id) {
-    const deadline = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-      ? { signal: AbortSignal.timeout(8000) }
-      : {};
-    try {
-      const response = await fetch(`https://domecose.goatcounter.com/counter/${encodeURIComponent(path)}.json`, deadline);
-      if (!response.ok && response.status !== 404) return showSavedViews(id, element);
-      const { count } = await response.json();
-      if (typeof count !== 'string' || !/^\d[\d.,\s]*$/.test(count)) return showSavedViews(id, element);
-      const views = Number(count.replace(/\D/g, ''));
-      // GoatCounter returns a JSON count of zero with 404 for unrecorded paths.
-      if (response.status === 404 && views !== 0) return showSavedViews(id, element);
-      element.textContent = formatter.format(views);
-      element.parentElement.title = 'Visualizzazioni registrate da GoatCounter';
-    } catch {
-      showSavedViews(id, element);
+  async function readViews(path, element) {
+    const endpoint = 'https://domecose.goatcounter.com/counter/';
+    const data = await fetchCounts(endpoint + encodeURIComponent(path) + '.json', true);
+    const count = data?.count;
+    let views = typeof count === 'string' && /^\d[\d.,\s]*$/.test(count)
+      ? Number(count.replace(/\D/g, ''))
+      : null;
+
+    // A cached 404 can still contain zero after GoatCounter has recorded visits.
+    if (!Number.isSafeInteger(views) || views === 0) {
+      publicCounts ||= fetchCounts('https://raw.githubusercontent.com/domecose96/informatica-in-gioco/public-view-counts/views.json');
+      const published = (await publicCounts)?.[path];
+      if (Number.isSafeInteger(published) && published >= 0) views = published;
     }
+
+    if (!Number.isSafeInteger(views)) return;
+    element.textContent = formatter.format(views);
+    element.parentElement.title = 'Visualizzazioni registrate da GoatCounter';
   }
 
   for (const card of document.querySelectorAll('a.entry[href]')) {
@@ -139,9 +139,7 @@
     controls.set(id, { button, title, status: stats.querySelector('[role=status]') });
     const viewCount = stats.querySelector('.view-count');
     if (location.protocol.startsWith('http')) {
-      void readViews(new URL(card.href).pathname, viewCount, id);
-    } else {
-      showSavedViews(id, viewCount);
+      void readViews(new URL(card.href).pathname, viewCount);
     }
   }
 
