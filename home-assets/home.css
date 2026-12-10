@@ -300,5 +300,5 @@ footer a{border-radius:8px;padding:7px 12px;line-height:1.35;white-space:nowrap;
     min-height: 44px;
     padding-inline: 5px;
   }
-  .footer-top { justify-self: start; }
+  .footer-top { justify-self: center; }
 }
