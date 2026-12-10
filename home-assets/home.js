@@ -16,6 +16,7 @@ renderStudent();window.addEventListener('pageshow',renderStudent);window.addEven
 })();
 
 
+
 const reducePreviewMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const hasHoverPointer=matchMedia('(hover: hover) and (pointer: fine)');
 let stopActiveCardPreview;
