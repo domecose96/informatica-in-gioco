@@ -143,33 +143,50 @@
     }
   }
 
+  let likeRefresh;
+  let likeRevision = 0;
+
+  async function refreshLikes() {
+    if (likeRefresh || [...controls.values()].some(({ button }) => button.getAttribute('aria-busy') === 'true')) return;
+    const revision = likeRevision;
+    likeRefresh = client.rpc('arcade_feedback');
+    try {
+      const { data, error } = await likeRefresh;
+      if (error || revision !== likeRevision) return;
+      for (const row of data) {
+        const control = controls.get(row.card_id);
+        if (!control) continue;
+        renderLike(control, row);
+        control.button.disabled = false;
+        control.button.title = 'Aggiungi o rimuovi il tuo mi piace';
+      }
+    } finally {
+      likeRefresh = null;
+    }
+  }
+
   async function startLikes() {
     if (!configured || !location.protocol.startsWith('http')) return;
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
     client = createClient(config.supabaseUrl, config.publishableKey, {
       auth: { storageKey: 'domecose-arcade-feedback', detectSessionInUrl: false }
     });
-    const { data, error } = await client.rpc('arcade_feedback');
-    if (error) throw error;
-    for (const row of data) {
-      const control = controls.get(row.card_id);
-      if (!control) continue;
-      renderLike(control, row);
-      control.button.disabled = false;
-      control.button.title = 'Aggiungi o rimuovi il tuo mi piace';
-      control.button.addEventListener('click', async () => {
-        const { button, status } = control;
+
+    for (const [id, { button, status, title }] of controls) {
+      button.addEventListener('click', async () => {
         if (button.getAttribute('aria-busy') === 'true') return;
+        likeRevision++;
         button.setAttribute('aria-busy', 'true');
         status.textContent = '';
         try {
           await ensureSession();
           const result = await client.rpc('arcade_set_like', {
-            p_card_id: row.card_id,
+            p_card_id: id,
             p_liked: button.getAttribute('aria-pressed') !== 'true'
           });
           if (result.error || !result.data?.[0]) throw result.error || new Error('Risposta mancante');
-          renderLike(control, result.data[0]);
+          renderLike({ button, title }, result.data[0]);
+          button.title = 'Aggiungi o rimuovi il tuo mi piace';
           status.textContent = result.data[0].liked ? 'Mi piace aggiunto.' : 'Mi piace rimosso.';
         } catch {
           status.textContent = 'Salvataggio non riuscito. Riprova.';
@@ -179,6 +196,15 @@
         }
       });
     }
+
+    const updateLikes = () => {
+      if (!document.hidden) void refreshLikes().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', updateLikes);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) updateLikes();
+    });
+    updateLikes();
   }
 
   startLikes().catch(() => { /* Keep unavailable controls disabled. */ });
