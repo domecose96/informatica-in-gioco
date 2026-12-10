@@ -1,0 +1,349 @@
+"""Generate search and sharing metadata in the published HTML."""
+
+import argparse
+from dataclasses import dataclass
+from html import escape, unescape
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+from urllib.parse import quote
+from xml.etree import ElementTree as ET
+
+ORIGIN = "https://www.domecose.it"
+SITE_NAME = "DomeCose · Informatica in Gioco"
+SHARE_IMAGE = "home-assets/og-domecose.png"
+NONPUBLIC_PARTS = {
+    "admin", "area-riservata", "assets", "auth", "callback", "debug", "dev",
+    "docs", "error", "home-assets", "internal", "login", "preview", "private",
+    "riservato", "scripts", "session", "sessions", "sql-editor", "technical",
+    "test", "tests", "tmp", "tools", "vendor",
+}
+NONPUBLIC_HTML = {
+    "404.html", "exam-lab/index.html", "programma-il-robot/robot-livello.html",
+}
+DUPLICATE_PAGES = {"lezioni/sql/index 2.html": "lezioni/sql/index.html"}
+LEGACY_REDIRECTS = {
+    "archivio-ombra.html": "archivio-ombra/index.html",
+    "programma-il-robot.html": "programma-il-robot/index.html",
+    "robot-livello.html": "programma-il-robot/robot-livello.html",
+}
+HEAD = re.compile(r"(<head\b[^>]*>)(.*?)(</head\s*>)", re.IGNORECASE | re.DOTALL)
+TITLE = re.compile(r"<title\b[^>]*>(.*?)</title\s*>", re.IGNORECASE | re.DOTALL)
+VERIFICATION_FILE = re.compile(r"google[0-9a-f]+\.html", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class Metadata:
+    title: str
+    description: str
+    kind: str = "WebPage"
+    image: str = SHARE_IMAGE
+    image_alt: str = "DomeCose · Informatica in Gioco"
+    topic: str = ""
+
+
+PAGES = {
+    "index.html": Metadata(
+        "Informatica in Gioco · Lezioni e giochi didattici | DomeCose",
+        "Impara l’informatica con esercizi guidati e giochi interattivi in italiano: "
+        "basi di dati SQL, programmazione in C++ e Java, reti e subnetting.",
+    ),
+    "archivio-ombra/index.html": Metadata(
+        "Archivio Ombra · Gioco investigativo SQL | DomeCose",
+        "Risolvi misteri con vere query SQL. Interroga i registri, confronta documenti "
+        "e ricostruisci i fatti nei fascicoli di Archivio Ombra.",
+        "VideoGame", "archivio-ombra/assets/caso01-fascicolo-scomparso-sfondo.webp",
+        "L’ufficio dell’investigatore in Archivio Ombra", "Basi di dati e SQL",
+    ),
+    "programma-il-robot/index.html": Metadata(
+        "Programma il robot · Gioco didattico C++ | DomeCose",
+        "Programma un robot in C++ e guidalo nei labirinti. Allena la logica con "
+        "funzioni, cicli, sensori e gestione della batteria.",
+        "VideoGame", "programma-il-robot/assets/robot-officina.webp",
+        "Il robot didattico nell’officina", "Programmazione in C++",
+    ),
+    "rete-zero/index.html": Metadata(
+        "Rete Zero · Simulatore di reti e subnetting | DomeCose",
+        "Riconnetti la città di Valle Nord in un simulatore didattico 3D. "
+        "Sperimenta indirizzamento IPv4, subnetting e diagnosi di rete.",
+        "VideoGame", "home-assets/rete-zero-anteprima.jpg",
+        "Mappa originale di Valle Nord in Rete Zero", "Reti informatiche",
+    ),
+    "atelier-java/index.html": Metadata(
+        "Atelier Java · Gioco di programmazione Java Swing | DomeCose",
+        "Ricostruisci i quadri di un museo con sfide di programmazione. "
+        "Impara a disegnare forme, usare coordinate e comporre immagini con Java Swing.",
+        "VideoGame", "atelier-java/assets/museo.webp",
+        "Il museo di Atelier Java", "Grafica e programmazione Java Swing",
+    ),
+    "lezioni/sql/index.html": Metadata(
+        "Corso SQL interattivo · Query, JOIN e sottoquery | DomeCose",
+        "Impara SQL passo dopo passo: crea tabelle, filtra i dati, usa JOIN e sottoquery "
+        "e prova gli esercizi nell’editor direttamente nel browser.",
+        "Course", "home-assets/sql-preview.webp",
+        "Anteprima del corso SQL con editor e tabella dei risultati", "Basi di dati e SQL",
+    ),
+    "privacy.html": Metadata(
+        "Informativa privacy · Dati e servizi di DomeCose",
+        "Informazioni sul trattamento dei dati in Informatica in Gioco, sui servizi "
+        "esterni, sulle verifiche di Exam Lab e sui diritti degli interessati.",
+    ),
+    "cookie.html": Metadata(
+        "Cookie e archiviazione locale · DomeCose",
+        "Come DomeCose usa la memoria del browser per progressi, sessioni e mi piace, "
+        "e come vengono rilevate le statistiche aggregate delle visite.",
+    ),
+    "termini.html": Metadata(
+        "Termini d’uso · Informatica in Gioco | DomeCose",
+        "Condizioni d’uso dei giochi, delle lezioni e di Exam Lab, indicazioni per "
+        "le verifiche scolastiche e contatti del progetto DomeCose.",
+    ),
+    "exam-lab/index.html": Metadata(
+        "Exam Lab · Laboratorio C e C++ | DomeCose",
+        "Ambiente di programmazione per esercitazioni e verifiche in C e C++, "
+        "con accessi e sessioni per studenti e docenti.",
+    ),
+    "programma-il-robot/robot-livello.html": Metadata(
+        "Livello di Programma il robot · C++ | DomeCose",
+        "Area di gioco in cui eseguire il codice C++ e guidare il robot nella missione selezionata.",
+    ),
+    "archivio-ombra.html": Metadata(
+        "Archivio Ombra · Nuovo indirizzo del gioco SQL",
+        "Reindirizzamento alla pagina del gioco investigativo Archivio Ombra.",
+    ),
+    "programma-il-robot.html": Metadata(
+        "Programma il robot · Nuovo indirizzo del gioco C++",
+        "Reindirizzamento alla pagina del gioco didattico Programma il robot.",
+    ),
+    "robot-livello.html": Metadata(
+        "Programma il robot · Nuovo indirizzo dei livelli",
+        "Reindirizzamento al livello selezionato di Programma il robot.",
+    ),
+    "lezioni/sql/index 2.html": Metadata(
+        "Corso SQL DomeCose · Copia del percorso didattico",
+        "Copia del corso interattivo di basi di dati SQL, con collegamento alla versione principale.",
+    ),
+}
+
+
+class HeadTags(HTMLParser):
+    """Find metadata spans without reserializing script or stylesheet contents."""
+
+    def __init__(self, source):
+        super().__init__(convert_charrefs=False)
+        self.source = source
+        self.lines = [0, *(m.end() for m in re.finditer("\n", source))]
+        self.remove = []
+        self.description = ""
+        self.exclude = False
+        self.title_start = None
+        self.feed(source)
+
+    def char_offset(self):
+        line, column = self.getpos()
+        return self.lines[line - 1] + column
+
+    def handle_starttag(self, tag, attrs):
+        values = {key: value or "" for key, value in attrs}
+        name = values.get("name", "").lower()
+        prop = values.get("property", "").lower()
+        rel = values.get("rel", "").lower().split()
+        if tag == "title":
+            self.title_start = self.char_offset()
+        if tag == "meta":
+            if name == "description":
+                self.description = values.get("content", "")
+            if name in {"robots", "googlebot"}:
+                self.exclude |= bool(re.search(r"\b(?:noindex|none)\b", values.get("content", ""), re.I))
+            self.exclude |= values.get("http-equiv", "").lower() == "refresh"
+        managed = (
+            tag == "meta" and (name in {"description", "robots"} or prop.startswith("og:"))
+            or tag == "link" and "canonical" in rel
+        )
+        if managed:
+            start = self.char_offset()
+            self.remove.append((start, start + len(self.get_starttag_text())))
+
+    def handle_endtag(self, tag):
+        if tag == "title" and self.title_start is not None:
+            end = self.source.index(">", self.char_offset()) + 1
+            self.remove.append((self.title_start, end))
+            self.title_start = None
+
+    def cleaned(self):
+        head = self.source
+        for start, end in sorted(self.remove, reverse=True):
+            line_start = self.source.rfind("\n", 0, start) + 1
+            line_end = self.source.find("\n", end)
+            if line_end != -1 and not self.source[line_start:start].strip() and not self.source[end:line_end].strip():
+                start, end = line_start, line_end + 1
+            head = head[:start] + head[end:]
+        return head.rstrip()
+
+
+def nonpublic_path(path):
+    relative = Path(path)
+    if path in NONPUBLIC_HTML or path in LEGACY_REDIRECTS or path in DUPLICATE_PAGES:
+        return True
+    if relative.parts[0] == "exam-lab" and relative.name != "presentazione.html":
+        return True
+    if re.match(r"^(?:sessione?|login|callback|anteprima|preview|debug|test)[-_]", relative.stem, re.I):
+        return True
+    return any(
+        part.startswith((".", "_")) or part.lower() in NONPUBLIC_PARTS
+        for part in (*relative.parts[:-1], relative.stem)
+    )
+
+
+def canonical(path):
+    return ORIGIN + "/" + ("" if path == "index.html" else quote(path, safe="/"))
+
+
+def plain_text(markup):
+    return " ".join(unescape(re.sub(r"<[^>]*>", " ", markup)).split())
+
+
+def metadata_for(path, html, head):
+    if path in PAGES:
+        return PAGES[path]
+    original = TITLE.search(head.source)
+    heading = re.search(r"<h1\b[^>]*>(.*?)</h1\s*>", html, re.I | re.S)
+    label = plain_text(original[1]) if original else ""
+    if not label and heading:
+        label = plain_text(heading[1])
+    if not label:
+        location = Path(path)
+        slug = location.parent.name if location.stem == "index" else location.stem
+        label = slug.replace("-", " ").replace("_", " ").capitalize()
+    description = head.description
+    if not description:
+        paragraphs = re.findall(r"<p\b[^>]*>(.*?)</p\s*>", html, re.I | re.S)
+        description = next((text for p in paragraphs if len(text := plain_text(p)) >= 70), "")
+    if not description:
+        description = f"Scopri {label} sul sito didattico Informatica in Gioco di DomeCose."
+    words = description.split()
+    while len(" ".join(words)) > 165 and len(words) > 1:
+        words.pop()
+    title = label if "domecose" in label.lower() else f"{label} | DomeCose"
+    if path.startswith("lezioni/"):
+        return Metadata(title, " ".join(words), "LearningResource", topic=label)
+    return Metadata(title, " ".join(words))
+
+
+def structured_data(path, data, image):
+    url = canonical(path)
+    site_id = ORIGIN + "/#website"
+    publisher = {"@type": "Organization", "@id": ORIGIN + "/#publisher", "name": "DomeCose", "url": ORIGIN + "/"}
+    page = {
+        "@type": "WebPage", "@id": url + "#webpage", "url": url, "name": data.title,
+        "description": data.description, "inLanguage": "it", "isPartOf": {"@id": site_id},
+        "primaryImageOfPage": {"@type": "ImageObject", "url": image},
+    }
+    if path == "index.html":
+        website = {
+            "@type": "WebSite", "@id": site_id, "url": ORIGIN + "/", "name": SITE_NAME,
+            "alternateName": "Informatica in Gioco", "inLanguage": "it", "publisher": {"@id": publisher["@id"]},
+        }
+        return {"@context": "https://schema.org", "@graph": [website, publisher, page]}
+    if data.kind == "WebPage":
+        return {"@context": "https://schema.org", **page}
+    entity = {
+        "@type": data.kind, "@id": url + "#content", "url": url,
+        "name": data.title.split(" | ")[0], "description": data.description,
+        "inLanguage": "it", "image": image, "isAccessibleForFree": True,
+        "about": {"@type": "Thing", "name": data.topic},
+    }
+    if data.kind == "Course":
+        entity["provider"] = publisher
+    if data.kind == "LearningResource":
+        entity["learningResourceType"] = "Lezione interattiva"
+    if data.kind == "VideoGame":
+        entity.update(gamePlatform="Browser web", genre="Didattico", publisher=publisher)
+    page["mainEntity"] = {"@id": entity["@id"]}
+    return {"@context": "https://schema.org", "@graph": [page, entity]}
+
+
+def seo_head(path, data, image, excluded):
+    tags = [
+        f"<title>{escape(data.title)}</title>",
+        f'<meta name="description" content="{escape(data.description, quote=True)}">',
+    ]
+    if excluded:
+        tags.append('<meta name="robots" content="noindex, follow">')
+        destination = LEGACY_REDIRECTS.get(path) or DUPLICATE_PAGES.get(path)
+        if destination:
+            tags.append(f'<link rel="canonical" href="{canonical(destination)}">')
+        return "\n".join(tags)
+    tags.extend([
+        f'<link rel="canonical" href="{canonical(path)}">',
+        '<meta name="robots" content="index, follow, max-image-preview:large">',
+    ])
+    for prop, value in {
+        "type": "website", "locale": "it_IT", "site_name": SITE_NAME,
+        "url": canonical(path), "title": data.title, "description": data.description,
+        "image": image, "image:alt": data.image_alt,
+    }.items():
+        tags.append(f'<meta property="og:{prop}" content="{escape(value, quote=True)}">')
+    if image == canonical(SHARE_IMAGE):
+        tags.extend([
+            '<meta property="og:image:type" content="image/png">',
+            '<meta property="og:image:width" content="1200">',
+            '<meta property="og:image:height" content="630">',
+        ])
+    payload = json.dumps(structured_data(path, data, image), ensure_ascii=False).replace("<", "\\u003c")
+    tags.append(f'<script id="domecose-json-ld" type="application/ld+json">{payload}</script>')
+    return "\n".join(tags)
+
+
+def optimize(output):
+    urls = []
+    for page in sorted(output.rglob("*.html")):
+        path = page.relative_to(output).as_posix()
+        if VERIFICATION_FILE.fullmatch(path):
+            continue
+        html = page.read_text(encoding="utf-8")
+        # Replace the two legacy absolute logo references in Exam Lab.
+        if path == "exam-lab/index.html":
+            html = html.replace("https://domecose96.github.io/informatica-in-gioco/domecose.svg", "../domecose.svg")
+        # The course fills this title with the selected lesson on initialization.
+        if path == "lezioni/sql/index.html":
+            html = html.replace('<h1 id="title"></h1>', '<h1 id="title">Corso interattivo SQL</h1>')
+        match = HEAD.search(html)
+        if not match:
+            # Legacy Pages redirects can contain an implied head.
+            if path in LEGACY_REDIRECTS:
+                html = re.sub(r'(<html\b[^>]*>)(.*?)(<p\b)', r'\1<head>\2</head><body>\3', html, count=1, flags=re.I | re.S)
+                match = HEAD.search(html)
+            if not match:
+                raise ValueError(f"{path}: manca un elemento head utilizzabile")
+        head = HeadTags(re.sub(r'\s*<script id="domecose-json-ld"[^>]*>.*?</script>', "", match[2], flags=re.S))
+        excluded = head.exclude or nonpublic_path(path)
+        data = metadata_for(path, html, head)
+        if not (output / data.image).is_file():
+            data = Metadata(data.title, data.description, data.kind, topic=data.topic)
+        if not excluded and not (output / data.image).is_file():
+            raise FileNotFoundError(f"Immagine social assente: {data.image}")
+        insert = seo_head(path, data, canonical(data.image), excluded)
+        merged = match[1] + head.cleaned() + "\n" + insert + "\n" + match[3]
+        page.write_text(html[:match.start()] + merged + html[match.end():], encoding="utf-8")
+        if not excluded:
+            urls.append(canonical(path))
+
+    namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    ET.register_namespace("", namespace)
+    sitemap = ET.Element(f"{{{namespace}}}urlset")
+    for url in sorted(urls):
+        entry = ET.SubElement(sitemap, f"{{{namespace}}}url")
+        ET.SubElement(entry, f"{{{namespace}}}loc").text = url
+    ET.indent(sitemap)
+    ET.ElementTree(sitemap).write(output / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+    (output / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n", encoding="utf-8")
+    return urls
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="directory di distribuzione già costruita")
+    args = parser.parse_args()
+    print(f"{len(optimize(args.output))} URL indicizzabili")

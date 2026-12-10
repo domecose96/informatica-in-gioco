@@ -1,0 +1,82 @@
+.entry-feedback-card { position: relative; }
+.entry-feedback-card .entry-label { max-width: calc(100% - 130px); }
+.entry-stats {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--soft);
+  font: 11px var(--mono);
+}
+.entry-views, .entry-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.entry-views svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.entry-like {
+  min-height: 34px;
+  color: var(--muted);
+  padding: 4px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--track);
+}
+.entry-like:disabled { cursor: default; }
+.entry-like[aria-busy="true"] { cursor: progress; }
+.like-icon { font: 17px/1 system-ui, sans-serif; }
+.entry-like[aria-pressed="true"] {
+  color: var(--orange);
+  border-color: #ffb36b99;
+  background: linear-gradient(145deg, #ffffff42, #ff9b4438 55%, #ff6a2224);
+  box-shadow: inset 0 1px 1px #ffffff9e, inset 0 -1px 2px #ff7b3b44, 0 4px 12px #ff71352e;
+  backdrop-filter: blur(12px) saturate(170%);
+}
+.feedback-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.feedback-verification {
+  width: min(390px, calc(100% - 28px));
+  padding: 20px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.feedback-verification div { margin-block: 12px; }
+.feedback-verification button {
+  background: var(--active);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 5px 12px;
+}
+.feedback-verification::backdrop { background: #0008; }
+@media (max-width: 760px) {
+  .entry-feedback-card .entry-label { max-width: none; }
+  .entry-stats {
+    top: 17px;
+    right: 17px;
+    z-index: 4;
+    padding: 4px 5px 4px 9px;
+    color: #e7f1ff;
+    background: #0b1730eb;
+    border-radius: 9px;
+  }
+  .entry-like { color: inherit; }
+  .entry-like[aria-pressed="true"] { color: #ffaf73; }
+}

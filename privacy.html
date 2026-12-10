@@ -1,17 +1,15 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="home-assets/home.css?v=card-hover-3"><link rel="stylesheet" href="home-assets/legal.css?v=3"><script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')||'dark'}catch(e){}</script>
   <title>Privacy · DomeCose</title>
-  <style>
-    :root{color-scheme:dark;--bg:#0b111c;--panel:#141e2b;--line:#34465b;--text:#e8eef6;--muted:#a9b8ca;--accent:#ff963e}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#452719,var(--bg) 42%);color:var(--text);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{width:min(900px,calc(100% - 32px));margin:40px auto 70px;background:#121b28e8;border:1px solid var(--line);border-radius:20px;padding:clamp(22px,5vw,54px);box-shadow:0 20px 70px #0005}a{color:#ffb16d}h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:0 0 8px}h2{font-size:21px;margin:32px 0 8px;color:#ffb16d}p,li{color:var(--muted)}.meta{font-size:13px;color:#8294a9;border-bottom:1px solid var(--line);padding-bottom:18px}nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:28px}strong{color:var(--text)}.notice{border:1px solid #8e633f;background:#2c241d;border-radius:10px;padding:13px 15px;color:#f0c69e;margin:20px 0}
-  </style>
+
 </head>
-<body><main>
-  <nav><a href="index.html">← DomeCose</a><a href="cookie.html">Cookie</a><a href="termini.html">Termini</a></nav>
+<body><main class="wrap legal-page glass"><header class="legal-brand"><a class="brand-mark" href="index.html" aria-label="Torna alla home"><img src="domecose.svg" alt=""></a><div><strong><b>D</b>OME<b>C</b>OSE</strong><small>Informatica in gioco · informazioni legali</small></div></header>
+  <nav><a class="current" href="privacy.html">Privacy</a><a href="cookie.html">Cookie</a><a href="termini.html">Termini</a></nav>
   <h1>Informativa privacy</h1>
-  <p class="meta">Ultimo aggiornamento: 6 dicembre 2026 · versione 1.0</p>
+  <p class="meta">Ultimo aggiornamento: 10 dicembre 2026 · versione 1.1</p>
   <div class="notice"><strong>Nota sul progetto scolastico.</strong> DomeCose è un progetto didattico indipendente. Prima di usare Exam Lab con dati reali di una classe, la scuola deve verificare il proprio ruolo, le configurazioni del servizio e l’eventuale accordo con il fornitore.</div>
   <h2>1. Titolare e contatti</h2>
   <p><strong>Titolare:</strong> Domenico Cosentino · progetto DomeCose<br><strong>Contatto:</strong> <a href="mailto:info@domecose.it">info@domecose.it</a></p>
@@ -20,7 +18,13 @@
   <h2>3. Finalità e basi giuridiche</h2>
   <p>I dati sono trattati per rendere disponibili il sito e gli strumenti richiesti, salvare le preferenze, autenticare il docente e gestire le verifiche. La base giuridica dipende dal contesto: esecuzione del servizio per l’account del docente, obblighi o compiti istituzionali della scuola quando la piattaforma è adottata dalla scuola, oppure consenso quando richiesto per servizi non necessari.</p>
   <h2>4. Servizi esterni</h2>
-  <p>Il sito è pubblicato tramite GitHub Pages. Exam Lab può usare Supabase per autenticazione e archivio cloud del docente e può caricare il compilatore WebAssembly da CDN quando l’utente esegue il codice. Il sito usa inoltre GoatCounter per statistiche aggregate sulle visite: il servizio dichiara di non usare cookie, identificatori persistenti o indirizzi IP per il conteggio. Questi servizi ricevono solo le richieste necessarie alla funzione attivata; le loro condizioni e informative si applicano ai rispettivi trattamenti.</p>
+  <p>Il sito è pubblicato tramite GitHub Pages. Exam Lab può usare Supabase per autenticazione e archivio cloud del docente e può caricare il compilatore WebAssembly da CDN quando l’utente esegue il codice.</p>
+  <h3>Statistiche delle visite</h3>
+  <p>GoatCounter misura l’uso delle pagine per aiutarci a capire quali contenuti vengono consultati. Secondo il fornitore, l’indirizzo IP e le informazioni del browser sono usati in memoria per riconoscere le visite ripetute, fino a otto ore. GoatCounter pubblica statistiche aggregate e il suo contatore non scrive cookie o dati nel browser. Quando disponibili, sulle schede compaiono solo i totali. Consulta l’<a href="https://www.goatcounter.com/help/privacy">informativa GoatCounter</a>.</p>
+  <h3 id="mi-piace">Mi piace e verifica antispam</h3>
+  <p>Il voto è facoltativo. Quando metti il primo mi piace, Turnstile di Cloudflare usa segnali tecnici, come l’indirizzo IP e le informazioni del browser, per proteggere il voto da invii automatici. Supabase crea una sessione con un identificativo assegnato dal servizio, senza chiedere email o password. I voti sono salvati in un progetto separato da Exam Lab. Al pubblico è mostrato il totale per scheda.</p>
+  <p>Usiamo l’identificativo della sessione per associare il voto alla scheda, evitare duplicati nella stessa sessione e permetterti di rimuoverlo. I trattamenti per le statistiche aggregate, il funzionamento dei voti e la protezione antispam si basano sul legittimo interesse a misurare l’uso del sito e a mantenere affidabili i conteggi. Per i fornitori consulta le informative di <a href="https://supabase.com/privacy">Supabase</a> e <a href="https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/">Cloudflare Turnstile</a>.</p>
+  <p>Un voto resta nel conteggio finché lo rimuovi, finché viene cancellata l’identità associata o finché è disponibile la funzione. Puoi togliere il voto cliccando di nuovo il cuore dallo stesso browser mentre la sessione è disponibile. Cancellare i dati del browser rimuove la sessione locale e può impedirti di accedere al voto già salvato. Per richieste sui tuoi dati puoi scrivere a <a href="mailto:info@domecose.it">info@domecose.it</a>.</p>
   <h2>5. Verifiche scolastiche</h2>
   <p>La modalità cloud non deve essere usata per dati sanitari, categorie particolari o informazioni eccedenti. La scuola deve definire autorizzazioni, tempi di conservazione, esportazione e cancellazione dei risultati e verificare le garanzie del fornitore. Per un’adozione stabile può essere necessario un accordo sul trattamento ai sensi dell’art. 28 GDPR e la valutazione del RPD/DPO della scuola.</p>
   <h2>6. Conservazione e sicurezza</h2>
