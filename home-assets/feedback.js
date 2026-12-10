@@ -95,7 +95,7 @@
     const recorded = savedViews.get(id);
     if (recorded === undefined) return;
     const label = 'Ultimo conteggio disponibile, rilevato il 10 dicembre 2026';
-    element.textContent = '≈' + formatter.format(recorded);
+    element.textContent = formatter.format(recorded);
     element.parentElement.title = label;
     element.setAttribute('aria-label', formatter.format(recorded) + '. ' + label);
   }
