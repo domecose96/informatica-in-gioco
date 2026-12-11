@@ -6,7 +6,7 @@ Quattro giochi didattici autonomi e un corso interattivo di SQL, accessibili da 
 GIOCHI INFORMATICA/
 ├── index.html                 Home comune
 ├── home-assets/               Stili, script e anteprima della home
-├── lezioni/sql/               Corso SQL: 14 lezioni e 28 attività
+├── lezioni/sql/               Corso SQL: 21 lezioni e 42 attività
 ├── archivio-ombra/            SQL: gioco, immagini, audio e SQLite
 │   ├── index.html
 │   ├── assets/
@@ -51,6 +51,7 @@ Apri http://127.0.0.1:8082/. Archivio Ombra richiede HTTP per caricare SQLite/We
 ## Controlli
 
 ```bash
+node lezioni/sql/tests/engine.test.js
 node archivio-ombra/tests/validate-game.cjs
 node archivio-ombra/tests/validate-training.cjs
 node archivio-ombra/tests/validate-case02.cjs
@@ -59,7 +60,7 @@ node programma-il-robot/tests/validate-robot-map.cjs
 python3 scripts/validate-layout.py
 ```
 
-La simulazione dell’interfaccia robot esegue anche i controlli del motore.
+Il test SQL verifica anche che home, contatori e ordine del curriculum siano allineati al corso. La simulazione dell’interfaccia robot esegue anche i controlli del motore.
 
 ## Pubblicazione
 

@@ -20,8 +20,8 @@ const coordinates=new Map([
  [40,{x:300,y:2140}],[41,{x:100,y:2140}],[38,{x:700,y:2140}],[39,{x:700,y:2330}],
  [42,{x:100,y:2330}],[43,{x:500,y:2330}]
 ]);
-document.querySelector('.map-hint-overview').textContent=`27 livelli principali · 18 sfide facoltative`;
 const access=new Map(ROBOT_LEVELS.map(level=>[level.number,robotLevelAccess(level,read)]));
+const progress=document.querySelector('#robot-map-progress');
 function path(from,to,route) {
   const a=coordinates.get(from),b=coordinates.get(to);
   const line=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -80,6 +80,7 @@ for(const level of ROBOT_LEVELS) {
  item.style.left=`${point.x/1000*100}%`;item.style.top=`${point.y}px`;
  if(state.unlocked&&!completed)item.setAttribute('aria-current','step');
  const number=document.createElement(state.unlocked?'a':'button');number.className='level-number';number.textContent=level.displayNumber;
+ if(level.number===5 || level.number===6)number.classList.add('route-junction');
  if(level.number===6 || level.transition || level.coinFinal){
   const badge=document.createElement('span');
   badge.className='transition-badge';
@@ -101,6 +102,11 @@ for(const level of ROBOT_LEVELS) {
  }
  item.append(number,label,detail,progress);canvas.append(item);
 }
+const mainCompleted=ROBOT_MAIN_PATH.filter(level=>access.get(level.number).unlocked&&!!read(level.progressKey)).length;
+const optionalLevels=ROBOT_LEVELS.filter(level=>level.optional);
+const optionalCompleted=optionalLevels.filter(level=>access.get(level.number).unlocked&&!!read(level.progressKey)).length;
+const nextMain=ROBOT_MAIN_PATH.find(level=>!access.get(level.number).unlocked||!read(level.progressKey));
+progress.textContent=`Percorso principale ${mainCompleted}/${ROBOT_MAIN_PATH.length} · Sfide facoltative ${optionalCompleted}/${optionalLevels.length}${nextMain?` · Prossimo: ${nextMain.displayNumber} — ${nextMain.title}`:' · Percorso principale completato!'}`;
 const routeRows=[...new Set([...coordinates.values()].map(point=>point.y))].sort((a,b)=>a-b);
 let rowStops=[];
 const rowTitles = new Map([

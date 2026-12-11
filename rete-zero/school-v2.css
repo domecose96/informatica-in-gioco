@@ -1948,8 +1948,17 @@
   clip-path: inset(0.5% 6% round 14% 14% 12% 12% / 8% 8% 7% 7%);
   overflow: visible;
   border: 0;
-  background: transparent url("assets/telefono.png") center / 100% 100% no-repeat;
+  background: transparent;
   box-shadow: none;
+}
+#phone-dialog.phone-loading { opacity: 0; }
+#phone-dialog.phone-frame-unavailable { background: #25443c; }
+#phone-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   background: #08171e55;
