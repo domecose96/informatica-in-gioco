@@ -26,6 +26,10 @@ assert.ok(!html.includes('data:image/'), 'Le immagini non devono tornare incorpo
 assert.ok(!html.includes('window.EXAMLAB_CLOUD_CONFIG ='), 'La configurazione cloud deve restare separata');
 assert.match(read('assets/exam-lab-icon.svg'), /<svg[\s\S]*<title>Exam Lab<\/title>/, 'Logo Exam Lab non valido');
 assert.ok(read('app.js').includes("new URL('../index.html',location.href)"), 'Il logo deve aprire esplicitamente la Home, anche da file locale');
+assert.ok(read('app.js').includes("retentionSelect.id='launchRetention'"), 'La scelta della conservazione deve essere presente');
+assert.ok(read('app.js').includes("deleteButton.replaceChildren(iconNode('delete'))"), 'La libreria deve mostrare il cestino per eliminare una verifica');
+assert.ok(read('styles.css').includes('#portal .dashboard22 .dashMain #dashActive.listx'), 'Le sessioni della dashboard devono restare allineate in alto');
+assert.ok(read('styles.css').includes('--teacher-row-icon'), 'Le icone dell’area docente devono usare misure coordinate');
 
 const ordered = [
   'cloud-config.js',

@@ -423,6 +423,7 @@ revoke all on function public.examlab_v1_teacher(text, text, jsonb) from public,
 grant execute on function public.examlab_v1_teacher(text, text, jsonb) to authenticated;
 revoke all on function public.examlab_v1_student(text, text, text, text, text, jsonb) from public;
 grant execute on function public.examlab_v1_student(text, text, text, text, text, jsonb) to anon, authenticated;
+revoke all on function public.examlab_now_ms() from public, anon, authenticated;
 revoke all on function public.examlab_teacher_snapshot(uuid) from public, anon, authenticated;
 revoke all on function public.examlab_student_session(jsonb, text) from public, anon, authenticated;
 revoke all on function public.examlab_hash(text) from public, anon, authenticated;
