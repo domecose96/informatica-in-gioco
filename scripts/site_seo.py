@@ -78,9 +78,9 @@ PAGES = {
         "Il museo di Atelier Java", "Grafica e programmazione Java Swing",
     ),
     "lezioni/sql/index.html": Metadata(
-        "Corso SQL interattivo · Query, JOIN e sottoquery | DomeCose",
-        "Impara SQL passo dopo passo: crea tabelle, filtra i dati, usa JOIN e sottoquery "
-        "e prova gli esercizi nell’editor direttamente nel browser.",
+        "Corso SQL interattivo · Dalle tabelle alle transazioni | DomeCose",
+        "Impara SQL passo dopo passo: progetta tabelle, interroga i dati e affronta JOIN, "
+        "sottoquery, viste e transazioni direttamente nel browser.",
         "Course", "home-assets/sql-preview.webp",
         "Anteprima del corso SQL con editor e tabella dei risultati", "Basi di dati e SQL",
     ),

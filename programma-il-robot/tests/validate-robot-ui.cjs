@@ -4,13 +4,14 @@ const {ROBOT_LEVELS:levels,robotLevelAccess}=require(path+'/robot-levels.js');
 const engine=require(path+'/robot-engine.js');
 const {solutions}=require(path+'/tests/validate-robot.cjs');
 class Element {
-  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.events={};this.selectors=new Map();this.attrs={};this.style={setProperty:(k,v)=>this.style[k]=v};this.classList={add(){},remove(){},toggle(){}};}
+  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.events={};this.selectors=new Map();this.attrs={};this.style={setProperty:(k,v)=>this.style[k]=v};this.classes=new Set();this.classList={add:(...names)=>names.forEach(name=>this.classes.add(name)),remove:(...names)=>names.forEach(name=>this.classes.delete(name)),toggle:(name,force)=>{const enabled=force===undefined?!this.classes.has(name):force;if(enabled)this.classes.add(name);else this.classes.delete(name);return enabled;},contains:name=>this.classes.has(name)};}
   append(...nodes){this.children.push(...nodes);}
   prepend(node){this.children.unshift(node);}
   replaceChildren(...nodes){this.children=nodes;}
   querySelector(key){if(!this.selectors.has(key))this.selectors.set(key,new Element(key));return this.selectors.get(key);}
   querySelectorAll(key){return this.children.filter(node=>node.tag===key);}
   setAttribute(k,v){this.attrs[k]=v;}
+  removeAttribute(k){delete this.attrs[k];}
   getAttribute(k){return this.attrs[k];}
   addEventListener(k,fn){this.events[k]=fn;}
   showModal(){this.open=true;}
@@ -23,12 +24,33 @@ assert.match(read('robot-livello.css'), /\.robot-wall\[hidden\][^{]*\{\s*display
 const allSaved=new Map(levels.map(l=>[l.progressKey,solutions[l.number-1]]));
 const failures=[];
 let trialCount=0;
+function mountLevel(level, saved, reducedMotion = true) {
+ const document = new Element();
+ const context = vm.createContext({
+  document,
+  window: { addEventListener() {}, location: { search: '?livello=' + level.number } },
+  Image: Element,
+  URLSearchParams,
+  localStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) },
+  requestAnimationFrame() {},
+  matchMedia: () => ({ matches: reducedMotion }),
+  setTimeout: queueMicrotask
+ });
+ for (const file of ['robot-revision-content.js', 'robot-levels.js', 'robot-engine.js', 'robot-livello.js']) {
+  vm.runInContext(read(file), context);
+ }
+ return key => document.querySelector(key);
+}
+
 async function runLevel(level, saved, expected, source) {
  const shouldOpen=!saved.get('robot-level-one-intro-v3');
- const document=new Element();
- const context=vm.createContext({document, window:{addEventListener(){},location:{search:'?livello='+level.number}}, Image:Element, URLSearchParams, localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},requestAnimationFrame(){},matchMedia:()=>({matches:true}),setTimeout});
- for(const file of ['robot-levels.js','robot-engine.js','robot-livello.js'])vm.runInContext(read(file),context);
- const q=key=>document.querySelector(key);
+ const q = mountLevel(level, saved);
+ if(level.number===8 && source){
+  const coin=q('#robot-board').children.find(node=>node.className==='robot-coin');
+  assert.ok(coin,'2L mostra la moneta sulla mappa');
+  await q('#robot-expected-preview').events.click({preventDefault(){}});
+  assert.equal(coin.classList.contains('collected'),true,'L’anteprima nasconde la moneta quando il robot la raccoglie');
+ }
  if(level.number===1){
   assert.equal(q('#robot-tutorial-open').hidden,false);
   assert.equal(!q('#robot-tutorial').hidden,shouldOpen);
@@ -45,6 +67,10 @@ async function runLevel(level, saved, expected, source) {
   }
  }
  const form=q('#robot-form'), feedback=q('#robot-feedback'), editor=q('#robot-code');
+ const speed=q('#robot-speed-toggle');
+ speed.events.click(); assert.equal(speed.textContent,'x2'); assert.equal(q('#robot-actor').style['--robot-move-duration'],'0.35s');
+ speed.events.click(); assert.equal(speed.textContent,'x0.5'); assert.equal(q('#robot-actor').style['--robot-move-duration'],'1.4s');
+ speed.events.click(); assert.equal(speed.textContent,'x1'); assert.equal(q('#robot-actor').style['--robot-move-duration'],'0.7s');
  if(!expected){assert.equal(editor.disabled,true);return;}
  assert.equal(editor.disabled,undefined);
  if(level.number===39){
@@ -100,7 +126,105 @@ async function runLevel(level, saved, expected, source) {
  }
  return q('#robot-finish').href;
 }
+async function checkGadgetPlayback() {
+ const trials = ['12', '13', '19', '23', '26', '16L', '17L', '18L', '27'];
+ const introByLevel = { '12': 'sensor', '19': 'locator', '23': 'guide', '26': 'magnet' };
+ const event = { preventDefault() {} };
+
+ for (const displayNumber of trials) {
+  const level = levels.find(item => item.displayNumber === displayNumber);
+  const saved = new Map(allSaved);
+  saved.delete(level.progressKey);
+  const q = mountLevel(level, saved, false);
+  const intro = introByLevel[displayNumber];
+  if (intro) {
+   const dialog = q('#robot-' + intro + '-upgrade');
+   assert.equal(dialog.open, true, 'Apertura potenziamento ' + displayNumber);
+   dialog.events.close();
+   assert.equal(saved.get('robot.' + intro + '-intro-seen'), '1');
+  }
+
+  const actor = q('#robot-actor'), goal = q('#robot-goal'), arrow = q('#robot-arrow');
+  const position = () => [actor.style['--x'], actor.style['--y']];
+  const effects = [];
+  for (const [element, effect] of [
+   [actor, 'is-sensor-reading'],
+   [actor, 'is-locator-scanning'],
+   [goal, 'is-locator-reading'],
+   [arrow, 'is-chosen-direction']
+  ]) {
+   const add = element.classList.add;
+   element.classList.add = (...names) => {
+    if (names.includes(effect)) effects.push({ effect, position: position() });
+    add(...names);
+   };
+  }
+  let spriteState = actor.dataset.spriteState;
+  Object.defineProperty(actor.dataset, 'spriteState', {
+   get: () => spriteState,
+   set(value) {
+    spriteState = value;
+    if (value === 'magnet') effects.push({ effect: 'magnet', position: position() });
+   }
+  });
+  const image = actor.querySelector('img');
+  const hasMagnet = ['26', '16L', '17L', '18L', '27'].includes(displayNumber);
+  assert.match(image.src, hasMagnet ? /magnete-v2\.png$/ : /sensore.*\.png$/);
+
+  const controls = q('#robot-directions');
+  const buttons = controls.children.filter(node => node.tag === 'button');
+  const selected = controls.hidden ? buttons.slice(0, 1) : buttons;
+  for (const button of selected) {
+   for (const demo of [true, false]) {
+    button.events.click();
+    const start = position();
+    effects.length = 0;
+    if (demo) {
+     const previousCode = saved.get(level.progressKey);
+     await q('#robot-expected-preview').events.click(event);
+     assert.equal(saved.get(level.progressKey), previousCode, 'L’anteprima non salva');
+     assert.match(q('#robot-feedback').textContent, /^(Esito atteso:|Anteprima completata)/);
+    } else {
+     const source = solutions[level.number - 1];
+     q('#robot-code').value = level.referenceHelpers || level.advanced
+      ? engine.extractFunction(source, level.functionName, level.arity || 0)
+      : source;
+     await q('#robot-form').events.submit(event);
+     assert.equal(q('#robot-feedback').dataset.state, 'success', displayNumber + ': ' + q('#robot-feedback').textContent);
+    }
+    const names = effects.map(item => item.effect);
+    if (displayNumber === '12') {
+     assert.deepEqual(names, ['is-sensor-reading']);
+     assert.deepEqual(position(), start, 'Il sensore controlla da fermo');
+    }
+    if (displayNumber === '13') {
+     assert.deepEqual(effects[0], { effect: 'is-sensor-reading', position: start }, 'La lente si accende prima del passo');
+    }
+    if (displayNumber === '19') {
+     assert.deepEqual(names, ['is-locator-scanning', 'is-locator-reading']);
+     assert.deepEqual(position(), start, 'Il localizzatore controlla da fermo');
+    }
+    if (['23', '27'].includes(displayNumber)) {
+     const pulse = effects.find(item => item.effect === 'is-chosen-direction');
+     assert.equal(Boolean(pulse), demo, 'La freccia lampeggia solo in anteprima');
+     if (displayNumber === '23' && pulse) assert.deepEqual(pulse.position, start, 'Freccia prima del passo');
+    }
+    if (hasMagnet) {
+     const expectedPickups = button.textContent === 'Casella vuota' ? 0 : 3;
+     assert.equal(names.filter(name => name === 'magnet').length, expectedPickups, displayNumber);
+    }
+    if (displayNumber === '27') {
+     assert.ok(names.includes('is-sensor-reading'), 'Il collaudo riusa il sensore');
+     assert.ok(names.includes('is-locator-scanning'), 'Il collaudo riusa il localizzatore');
+    }
+   }
+  }
+ }
+ console.log('Sblocchi e riproduzione dei gadget verificati in anteprima e nel codice.');
+}
+
 (async()=>{
+ await checkGadgetPlayback();
  const required=new Set();
  const active=new Set();
  function visit(l){

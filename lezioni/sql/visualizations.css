@@ -1,0 +1,71 @@
+/* Modulo 02 — stesso laboratorio, evoluzione dei dati e dello schema. */
+
+
+:is(.mutation-lab,.query-lab) .lab-body{display:flex;flex-direction:column;gap:12px;padding:8px 12px 12px}
+:is(.mutation-lab,.query-lab) .lab-body>*{flex:none;min-width:0}
+.mutation-lab .lab-table{width:100%;margin:0}
+:is(.mutation-lab,.query-lab) .lab-data{table-layout:auto;font-size:13px;width:100%}
+:is(.mutation-lab,.query-lab) .lab-data th,:is(.mutation-lab,.query-lab) .lab-data td{padding:7px 10px;box-shadow:none!important;text-align:left;white-space:nowrap}
+:is(.mutation-lab,.query-lab) .lab-data th{font-family:var(--mono);font-size:10px}
+.mutation-lab .lab-data .m2-added td{background:var(--green-soft);color:var(--green);animation:m2Appear .3s ease-out both}
+.mutation-lab .lab-data .m2-added td:first-child{box-shadow:inset 3px 0 var(--green)!important}
+.mutation-lab .lab-data .m2-modified,.mutation-lab .lab-data .m2-new-col{background:var(--accent-soft);color:var(--accent);font-weight:600;animation:m2Appear .3s ease-out both}
+.mutation-lab .lab-data .m2-removed td{background:var(--red-soft);color:var(--red);text-decoration:line-through;opacity:.8}
+.m2-old{text-decoration:line-through;font-weight:400;color:var(--ink-soft);opacity:.85}.m2-arrow{display:inline-block;margin:0 6px;color:var(--accent)}
+.m2-removed-col,.m2-deleted-detail{font:12px var(--mono);padding:10px 12px;color:var(--red);background:var(--red-soft);border-top:1px solid var(--line)}
+.m2-deleted-table{border-color:var(--red)!important}.m2-deleted-table header{background:var(--red-soft)!important;color:var(--red)}
+.m2-error{font:12px/1.45 var(--mono);color:var(--red);background:var(--red-soft);border:1px solid var(--red);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
+.mutation-lab .lab-status.error{color:var(--red)}
+.m2-rename,.m2-relation{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:9px 10px;font:11px var(--mono);flex-wrap:wrap}
+.m2-rename span,.m2-relation span{color:var(--accent);font-weight:700}
+.m2-index-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 14px;font:12px var(--mono);border-bottom:1px solid var(--line)}
+.m2-index-entries{padding:9px 12px;display:grid;gap:5px}.m2-index-entries>div{display:grid;grid-template-columns:1fr 30px 1fr;gap:5px;align-items:center;text-align:center;padding:6px;background:var(--paper2);border-radius:5px;font:12px var(--mono)}
+.m2-index-entries>.m2-index-head{background:transparent;font-size:10px;color:var(--ink-soft);text-transform:uppercase}.m2-index-head span:last-child{grid-column:3}.m2-index-pointer{color:var(--accent)}.m2-index-entries>p,.m2-empty-index{padding:12px;text-align:center;color:var(--ink-soft);font:12px var(--mono)}
+@keyframes m2Appear{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.mutation-lab *{animation:none!important}}
+@media(max-height:790px){:is(.mutation-lab,.query-lab) .lab-body{gap:8px;padding:4px 8px 8px}.mutation-lab .lab-data td,:is(.mutation-lab,.query-lab) .lab-data th{padding:4px 7px}.m2-index-entries>div{padding:4px}}
+@media(max-width:800px){:is(.mutation-lab,.query-lab) .lab-body{gap:7px;padding:2px 6px 6px}:is(.mutation-lab,.query-lab) .lab-data{font-size:10px}:is(.mutation-lab,.query-lab) .lab-data th,:is(.mutation-lab,.query-lab) .lab-data td{padding:4px}.m2-relation,.m2-rename,.m2-error{font-size:9px;padding:6px}:is(.mutation-lab,.query-lab) .lab-status{font-size:9px}}
+.m2-index-layout{display:grid;grid-template-columns: minmax(0, .86fr) minmax(0,1.14fr);gap:12px;align-items:start}.m2-index-layout .lab-table{min-width:0}.m2-index-layout .lab-data td,.m2-index-layout .lab-data th{padding:5px 6px}.m2-index-layout .lab-data-scroll{overflow:auto}.m2-index-layout .m2-index-meta{flex-wrap:wrap;font-size:10px;padding:8px}.m2-index-layout .m2-index-entries{padding:8px}.m2-index-layout .m2-index-head{font-size:9px}.m2-index-layout .m2-index-entries>div{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.m2-index-layout .m2-index-entries code{overflow-wrap:anywhere}.mutation-lab .lab-data .m2-conflict td{background:var(--red-soft);color:var(--red)}.mutation-lab .lab-data .m2-conflict td:first-child{box-shadow:inset 3px 0 var(--red)!important}
+@container (max-width:680px){.m2-index-layout{grid-template-columns:minmax(0,1fr)}}
+.m2-linked-layout{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:12px;align-items:start}.m2-linked-layout .lab-table{min-width:0}.m2-linked-layout .lab-data td,.m2-linked-layout .lab-data th{padding:5px 7px}.m2-linked-layout .lab-data-scroll{overflow:auto}
+@container (max-width:680px){.m2-linked-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Exact SQL constraint used by the guided referential example. */
+.m2-fk-definition{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:8px 10px;display:grid;gap:6px;min-width:0}.m2-fk-definition .m2-relation{border:0;padding:0;justify-content:flex-start;background:none}.m2-fk-definition pre{font:11px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:7px 8px;background:var(--paper2);border-radius:5px}.m2-fk-definition .m2-current-action{background:var(--accent-soft);color:var(--accent);font-weight:bold}.m2-fk-definition .m2-fk-label{font:10px var(--mono);color:var(--ink-soft);text-transform:uppercase}
+@media(max-width:800px){.m2-fk-definition{padding:5px 6px}.m2-fk-definition pre{font-size:9px}}
+
+/* Index lookup and destructive statement comparison — visual-only panels. */
+.m2-demo{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 14px;overflow:auto;container-type:inline-size;font:12px var(--mono)}
+.m2-demo-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.m2-demo-top code{color:var(--accent);font-weight:bold}.m2-demo-top button{font:12px var(--mono)}
+.m2-search-grid,.m2-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-height:0;flex:1}.m2-compare-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.m2-search-card,.m2-compare-card{border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;min-width:0}.m2-search-card header,.m2-compare-card header{padding:10px;border-bottom:1px solid var(--line);background:var(--paper2);display:flex;flex-direction:column;gap:5px}.m2-search-card header strong,.m2-compare-card header strong{font-size:13px;color:var(--ink)}.m2-search-card header small,.m2-compare-card header small{font-size:10px;color:var(--ink-soft)}.m2-search-rows{padding:8px;display:grid;gap:4px;flex:1;align-content:space-evenly}.m2-search-row{padding:5px 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink-soft);transition:background .18s,border-color .18s,color .18s}.m2-search-row b{color:var(--ink);text-align:right}.m2-search-row.visited{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.m2-search-row.found{background:var(--green-soft);border-color:var(--green);color:var(--green)}.m2-search-row.skipped{opacity:.42}.m2-search-card footer{padding:9px;border-top:1px solid var(--line);color:var(--ink-soft);font:11px var(--mono)}.m2-search-card footer b{color:var(--accent)}.m2-demo-note{font:10px/1.35 var(--mono);color:var(--ink-soft);margin-top:auto}.m2-compare-content{display:grid;gap:8px;padding:10px;align-content:start}.m2-compare-content div{border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:5px}.m2-compare-content b{font-size:13px}.m2-compare-content .m2-ok{color:var(--green);background:var(--green-soft)}.m2-compare-content .m2-gone{color:var(--red);background:var(--red-soft)}.m2-metadata{overflow:auto}.m2-metadata table{width:100%;border-collapse:collapse;font:11px var(--mono)}.m2-metadata th,.m2-metadata td{padding:7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.m2-metadata header{padding:10px}.m2-demo .m2-search-row b{overflow-wrap:anywhere}
+@container (max-width:480px){.m2-search-grid,.m2-compare-grid{gap:5px}.m2-demo{padding:6px;gap:6px}.m2-search-card header,.m2-compare-card header{padding:6px}.m2-search-card header strong,.m2-compare-card header strong{font-size:10px}.m2-search-rows{padding:4px;gap:3px}.m2-search-row{padding:4px;font-size:10px}.m2-compare-content{padding:4px;gap:4px}.m2-compare-content div{padding:4px;font-size:9px}.m2-compare-content b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.m2-search-row{transition:none}}
+.m2-search-heading{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px;color:var(--ink-soft);font:10px var(--mono)}.m2-search-heading b{text-align:right;font-weight:normal}.mutation-lab .lab-data td.m2-duplicate-key{background:var(--red-soft);color:var(--red);font-weight:bold}
+
+/* Index lookup: keep both complete cards and counters in view; scroll only
+   the outer laboratory when the viewport is too short to fit all content. */
+.m2-demo:has(.m2-search-grid){height:auto;min-height:100%;overflow:visible;gap:8px;padding:8px 10px}
+.m2-search-grid{flex:1 0 auto;min-height:max-content;gap:10px}
+.m2-search-card{overflow:visible;min-height:max-content}
+.m2-search-card header{flex:none;padding:7px 9px;gap:3px;border-radius:9px 9px 0 0}
+.m2-search-rows{flex:1 0 auto;min-height:max-content;padding:6px;gap:3px;align-content:space-evenly}
+.m2-search-row{padding:3px 7px;min-height:0;line-height:1.2}
+.m2-search-card footer{flex:none;padding:6px 8px;line-height:1.25;overflow-wrap:anywhere}
+.m2-demo:has(.m2-search-grid) .m2-demo-note{margin-top:0}
+@container (max-width:480px){.m2-demo:has(.m2-search-grid){padding:4px;gap:5px}.m2-search-grid{gap:5px}.m2-search-card header{padding:5px;gap:2px}.m2-search-rows{padding:3px;gap:2px}.m2-search-row{padding:3px 4px}.m2-search-card footer{padding:5px;font-size:9px}.m2-search-heading{padding:0 3px;gap:3px;font-size:9px}}
+
+/* Shared query controls; same visual vocabulary as the schema/data lab. */
+.m3-param{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.m3-param select{padding:2px 6px;font:inherit;color:var(--ink);border-color:var(--line);background:var(--paper)}
+.query-lab .lab-data-scroll{overflow:auto;max-width:100%}.query-lab .lab-data tr.removed td{background:var(--red-soft);color:var(--red);text-decoration:line-through}.query-lab .lab-data tr.gold td{background:var(--gold-soft)}.query-lab .lab-table header{flex-wrap:wrap}.query-lab .lab-toolbar{flex-wrap:wrap}.query-lab .lab-status{min-width:0}.query-lab .lab-data td{vertical-align:middle}.query-lab .lab-body>.lab-table+.lab-table{margin-top:10px}
+
+/* Shared compact table menu, aligned to the existing lab toolbar. */
+.lab-table-picker{display:inline-flex;align-items:center;justify-content:space-between;gap:7px;min-width:94px;padding:4px 7px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;line-height:1.35;white-space:nowrap}
+.lab-table-picker[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}.lab-table-picker[aria-expanded=true] svg{transform:rotate(180deg)}
+.lab-table-picker-menu{position:fixed;z-index:1000;display:grid;gap:2px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--paper);box-shadow:0 6px 16px #1c1a161a;max-height:calc(100dvh - 16px);overflow:auto;font:11px var(--mono)}
+.lab-table-picker-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:7px 8px;border:1px solid transparent;border-radius:5px;text-align:left;background:transparent;color:var(--ink);font:inherit}
+.lab-table-picker-menu button:hover,.lab-table-picker-menu button:focus-visible,.lab-table-picker-menu button[aria-selected=true]{background:var(--accent-soft);color:var(--accent)}.lab-picker-check{min-width:12px;text-align:center;color:var(--accent)}
+@media(max-width:800px){.lab-table-picker{min-width:80px;padding:3px 5px;gap:4px}.lab-table-picker-menu{font-size:10px}}
+
+/* Set operations: use the common cards, with three columns where space permits. */
+@container (min-width:580px){.lab-grid.set-comparison{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -36,13 +36,20 @@ def check_folder(folder, boundary):
             refs.extend(re.findall(r"url\(['\"]?([^)'\"]+)", source))
         if file.suffix == ".js":
             refs.extend(re.findall(r"['\"](assets/[^'\"]+)['\"]", source))
+            if file.parent.name == "rete-zero" and file.name == "game.js":
+                refs.extend("assets/" + name for name in re.findall(r"\bfile:'([^']+\.png)'", source))
+                refs.extend(f"assets/medaglia-{name}.png" for name in re.findall(r"\bimage:'([^']+)', earned:", source))
         for ref in refs:
+            if "${" in ref:
+                continue
             url = urlsplit(ref)
             if url.scheme or url.netloc or not url.path:
                 continue
             target = (file.parent / unquote(url.path)).resolve()
             assert target.is_relative_to(boundary), f"Dipendenza esterna: {file}: {ref}"
-            assert target.is_file(), f"File mancante: {file}: {ref}"
+            assert target.is_file() or (url.path.endswith("/") and target.is_dir()), (
+                f"File mancante: {file}: {ref}"
+            )
             used.add(target)
     return used
 
@@ -60,10 +67,16 @@ for name in GAMES:
     # Battery images are selected dynamically at runtime.
     if name == "programma-il-robot":
         used.update((game / "assets" / f"robot-batteria-{charge}.webp").resolve()
-                    for charge in ("2-tacche", "3-tacche", "4-tacche", "scarica", "ricarica"))
+                    for charge in ("2-tacche", "3-tacche", "4-tacche", "scarica"))
+    if name == "rete-zero":
+        # Keep earlier asset URLs available for already cached pages.
+        used.update(game / "assets" / name for name in ("segnali-lontani.wav", "citta-anteprima.jpg"))
     for asset in (game / "assets").iterdir():
         if asset.name != ".DS_Store":
-            assert asset.resolve() in used, f"Risorsa inutilizzata: {asset}"
+            resolved = asset.resolve()
+            assert resolved in used or (asset.is_dir() and any(ref.is_relative_to(resolved) for ref in used)), (
+                f"Risorsa inutilizzata: {asset}"
+            )
     with tempfile.TemporaryDirectory(prefix=f"{name}-indipendente-") as tmp:
         copy = Path(tmp) / name
         shutil.copytree(game, copy)

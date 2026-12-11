@@ -129,7 +129,38 @@ solutions.push(
   `${autonomousHelpers} int main(){ while(davantiLibero()){ avanzaSicuro(); } giraSinistra(); while(davantiLibero()){ avanzaSicuro(); } return 0; }`,
   `${autonomousHelpers} ${arrival} int main(){ if(batteriaScarica()){ ricarica(); } while(!arrivato()){ avanzaSicuro(); } return 0; }`
 );
+// Revised reference solutions from SOLUZIONI-PROGRAMMA-IL-ROBOT-REVISIONATO.md.
+solutions[30] = `${helpers} ${bounds} ${wall} ${freeCell} ${sensor} ${safe} ${base} ${solutions[23]} ${solutions[22]} ${engine.extractFunction(solutions[21], 'ricarica')} ${engine.extractFunction(solutions[9], 'avanza', 1)} ${engine.extractFunction(solutions[10], 'giraIndietro')} ${rightSensor} ${arrival} int main() {
+  while (!destraLibera()) { avanzaSicuro(); }
+  giraDestra();
+  while (!arrivato()) { avanzaSicuro(); }
+  return 0;
+}`;
+solutions[31] = `${helpers} ${bounds} ${wall} ${freeCell} ${sensor} ${safe} ${base} ${solutions[23]} ${solutions[22]} ${engine.extractFunction(solutions[21], 'ricarica')} ${engine.extractFunction(solutions[9], 'avanza', 1)} ${engine.extractFunction(solutions[10], 'giraIndietro')} ${rightSensor} ${leftSensor} ${arrival} int main() {
+  int aperture = 0;
+  bool aperturaPrecedente = false;
+  while (aperture < 2) {
+    bool aperturaAttuale = sinistraLibera();
+    if (aperturaAttuale && !aperturaPrecedente) { aperture++; }
+    if (aperture == 2) { giraSinistra(); }
+    else { aperturaPrecedente = aperturaAttuale; avanzaSicuro(); }
+  }
+  while (!arrivato()) { avanzaSicuro(); }
+  return 0;
+}`;
+solutions[40] = `${helpers} ${base} ${solutions[23]} ${collect}
+  int main() {
+    giraSinistra(); avanza(); raccogliMoneta(); giraDestra(); avanza(); raccogliMoneta(); giraDestra(); avanza(); raccogliMoneta(); giraSinistra();
+    while (!cellaBase(x, y)) {
+      avanza();
+      raccogliMoneta();
+    }
+    return 0;
+  }`;
 const saved = new Map();
+assert.equal(levels[7].coin.x,2);
+assert.deepEqual(engine.previewOptions(levels[7]).coin,{x:2,y:2});
+
 for (const level of levels) {
   const starter = engine.starter(level, levels, key => saved.get(key));
   if (level.number > 2 && !level.referenceHelpers) {
@@ -147,15 +178,15 @@ assert.equal(engine.starter(levels[1],levels,key=>saved.get(key)),solutions[0]);
 assert.throws(()=>engine.validate(levels[1],engine.parse(solutions[0])),/attesi/);
 assert.throws(()=>engine.validate(levels[2],engine.parse(`${forward}\nvoid indietro() { x += dx; y += dy; }`)),/attesi/);
 assert.throws(()=>engine.validate(levels[3],engine.parse(`${forward}\n${backward}\nvoid giraDestra() { dx = -dy; dy = dx; }`)));
-assert.throws(()=>engine.validate(levels[6],engine.parse(route('giraSinistra(); avanza();'))),/Muro/);
-assert.throws(()=>engine.validate(levels[7],engine.parse(route('avanza(); avanza(); giraSinistra(); avanza(); giraDestra(); avanza(); avanza();'))),/batteria/);
+assert.throws(()=>engine.validate(levels[6],engine.parse(route('giraSinistra(); avanza();'))),/Urto/);
+assert.throws(()=>engine.validate(levels[7],engine.parse(route('avanza(); avanza(); giraSinistra(); avanza(); giraDestra(); avanza(); avanza();'))),/moneta/);
 assert.throws(()=>engine.validate(levels[8],engine.parse(route('avanza(); avanza(); avanza(); avanza(); avanza(); avanza(); giraSinistra(); avanza(); avanza(); avanza(); avanza(); avanza(); avanza();'))),/for/);
 assert.throws(() => engine.validate(levels[8], engine.parse(route(
   'int i = 0; while (i < 6) { avanza(); i++; } giraSinistra(); i = 0; while (i < 6) { avanza(); i++; }'
 ))), /due cicli for/);
 assert.throws(() => engine.validate(levels[0], engine.parse('bool avanza() { x++; return true; }')), /firma void avanza/);
 assert.throws(()=>engine.run(engine.parse('void avanza() { avanza(); }'),'avanza',{x:2,y:2},{dx:1,dy:0}),/volte/);
-assert.throws(()=>engine.run(engine.parse('int main() { for (int i=0; i<6; i--) { } return 0; }'),'main',{x:0,y:0},{dx:1,dy:0}),/ciclo/);
+assert.throws(()=>engine.run(engine.parse('int main() { for (int i=0; i<6; i--) { } return 0; }'),'main',{x:0,y:0},{dx:1,dy:0}),/Limite di istruzioni/);
 assert.throws(()=>engine.run(engine.parse('void avanza() { alert(1); }'),'avanza',{x:2,y:2},{dx:1,dy:0}),/Manca la funzione/);
 assert.throws(()=>engine.parse('void avanza() { x += 1 }'),/;/);
 assert.throws(()=>engine.run(engine.parse('void avanza() { x = sconosciuta; }'),'avanza',{x:0,y:0},{dx:1,dy:0}),/non è dichiarata/);
@@ -187,8 +218,8 @@ assert.throws(()=>engine.validate(levels[11],engine.parse('bool dentroGriglia(in
 assert.throws(()=>engine.validate(levels[12],engine.parse(`${bounds} bool davantiLibero() { return true; }`)),/prova non superata|Riusa/);
 assert.throws(()=>engine.validate(levels[15],engine.parse(`${helpers} ${bounds} ${wall} ${freeCell} ${sensor} ${safe} int main(){ for(int i=0;i<6;i++){ avanzaSicuro(); } return 0; }`)),/while/);
 assert.throws(()=>engine.validate(levels[16],engine.parse(`${helpers} ${base} int main(){ while(!cellaBase(x, y)){ avanza(); } return 0; }`)),/do/);
-assert.throws(()=>engine.run(engine.parse('int main(){while(true){} return 0;}'),'main',{x:0,y:0},{dx:1,dy:0}),/ciclo/);
-assert.throws(()=>engine.run(engine.parse('int main(){do {} while(true); return 0;}'),'main',{x:0,y:0},{dx:1,dy:0}),/ciclo/);
+assert.throws(()=>engine.run(engine.parse('int main(){while(true){} return 0;}'),'main',{x:0,y:0},{dx:1,dy:0}),/Limite di istruzioni/);
+assert.throws(()=>engine.run(engine.parse('int main(){do {} while(true); return 0;}'),'main',{x:0,y:0},{dx:1,dy:0}),/Limite di istruzioni/);
 assert.throws(() => engine.validate(levels[17], engine.parse(`${bounds} ${wall} bool casellaLibera(int colonna, int riga) { return !cellaMuro(colonna, riga); }`)), /Indice fuori|Usa dentroGriglia/);
 assert.throws(() => engine.validate(levels[18], engine.parse(wall.replace('[riga][colonna]', '[colonna][riga]'))), /prova non superata/);
 const through11 = [...Array.from({length:12}, (_, i) => i + 1), 18, 19, 20];
@@ -294,7 +325,7 @@ console.log('7L e 8L: base, consumo di passi e svolte, prerequisiti fino al 15 e
 const longRouteSource = 'int main(){ giraSinistra(); while(davantiLibero()){ avanzaSicuro(); } giraDestra(); while(davantiLibero()){ avanzaSicuro(); } giraDestra(); while(!cellaBase(x,y)){ avanzaSicuro(); } return 0; }';
 const longRouteProgram = engine.program(levels[24],longRouteSource,engine.referenceFunctions(levels[24],levels,key=>saved.get(key)));
 assert.throws(()=>engine.run(longRouteProgram,'main',levels[24].start,levels[24].checks[0],levels[24]),error=>{
-  assert.match(error.message,/Batteria scarica.*percorso/);
+  assert.match(error.message,/Batteria esaurita prima di raggiungere la base/);
   assert.equal(error.preview.energia,0);
   assert.deepEqual([error.preview.x,error.preview.y],[0,0]);
   return true;
@@ -460,7 +491,7 @@ for(const l of levels.filter(l=>l.optional)){
  assert.ok(engine.validate(l,engine.program(l,engine.extractFunction(solutions[l.number-1],'main'),refs)).length);
  for(const id of l.requires)assert.equal(robotLevelAccess(l,k=>k===levels[id-1].progressKey?null:mainSaved.get(k)).unlocked,false);
 }
-assert.throws(()=>engine.validate(levels[31],engine.parse(solutions[31].replace('aperture==2','aperture==1'))));
+assert.throws(()=>engine.validate(levels[31],engine.parse(solutions[31].replace(/aperture\s*==\s*2/, 'aperture == 1'))));
 assert.throws(()=>engine.validate(levels[36],engine.parse(solutions[36].replace('while(!arrivato())','do').replace('passoAutomatico(); } return','passoAutomatico(); } while(!arrivato()); return'))));
 console.log('27 livelli principali senza sfide L; 18 sfide indipendenti, strumenti salvati, seconda apertura e arresto anticipato verificati.');
 
@@ -474,6 +505,7 @@ for(const direction of levels[5].checks){
  const result=engine.run(engine.parse(solutions[5]),'collaudo',start,direction,course);
  assert.deepEqual([result.x,result.y],[course.goal.x,course.goal.y]);
  assert.equal(result.calls.filter(name=>['avanza','indietro','giraDestra','giraSinistra'].includes(name))[0],'indietro');
- assert.throws(()=>engine.run(engine.parse(solutions[5].replace('indietro(); giraDestra();','avanza(); giraDestra();')),'collaudo',start,direction,course),/Muro/);
+ assert.throws(()=>engine.run(engine.parse(solutions[5].replace('indietro(); giraDestra();','avanza(); giraDestra();')),'collaudo',start,direction,course),/Urto/);
 }
 console.log('Collaudo 06: vicolo cieco, primo passo indietro, muri e stella verificati in quattro orientamenti.');
+module.exports = { solutions };
