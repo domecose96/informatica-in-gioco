@@ -133,6 +133,24 @@ function downloadBlob(name,blob){const url=URL.createObjectURL(blob),a=document.
 let submissionFolder='';function openFileTab(which){fileTab=which;submissionFolder='';filePage=0;showTab('files');}
 
 const documentBucketName='examlab-documents';
+const documentSizeLimit=20*1024*1024;
+
+function documentObjectName(id,filename){
+ const bytes=new TextEncoder().encode(safeFilename(filename));
+ const encoded=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ return id+'.'+encoded;
+}
+
+function documentDisplayName(objectName){
+ const match=/^[a-z0-9-]+[.~]([a-z0-9_-]+)$/i.exec(objectName);
+ if(!match)return safeFilename(objectName);
+ try{
+  const bytes=Uint8Array.from(atob(match[1].replaceAll('-','+').replaceAll('_','/')),char=>char.charCodeAt(0));
+  return safeFilename(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ }catch{
+  return safeFilename(objectName);
+ }
+}
 
 async function documentBucket(owner,epoch){
  const client=await getCloudClient();
@@ -155,14 +173,7 @@ async function cloudDocuments(){
   checkDocumentAccount(owner,epoch);
   for(const object of data){
    if(!object.id)continue;
-   const encoded=object.name.split('~')[1];
-   let name=object.name;
-   if(encoded){
-    try{
-     const bytes=Uint8Array.from(atob(encoded.replaceAll('-','+').replaceAll('_','/')),char=>char.charCodeAt(0));
-     name=safeFilename(new TextDecoder().decode(bytes));
-    }catch{}
-   }
+   const name=documentDisplayName(object.name);
    const size=Number(object.metadata?.size)||0;
    entries.push({name,owner,epoch,size,objectKey:owner+'/'+object.name,path:object.id+'/'+name,
     detail:new Date(object.created_at).toLocaleDateString('it-IT')+' · '+Math.ceil(size/1024)+' KB'});
@@ -215,6 +226,41 @@ for(const b of document.querySelectorAll('[data-file-tab]'))b.onclick=()=>openFi
 $('quickTraces').onclick=()=>openFileTab('traces');
 $('quickSubmissions').onclick=()=>openFileTab('submissions');
 $('quickUpload').onclick=$('uploadFiles').onclick=()=>$('uploadPicker').click();
+
+function uploadFailureReason(error){
+ const message=String(error?.message||'');
+ const status=Number(error?.statusCode||error?.status);
+ if(/quota|storage size limit/i.test(message))return 'Lo spazio di archiviazione disponibile è esaurito.';
+ if(status===413||/too large|maximum allowed size/i.test(message))return 'Il file supera il limite consentito dall’archivio.';
+ if(status===401)return 'La sessione è scaduta. Accedi di nuovo e riprova.';
+ if(status===403||/row.level security|permission denied|access denied/i.test(message))return 'Il tuo account non ha il permesso di caricare in questo archivio.';
+ if(/bucket not found|NoSuchBucket/i.test(message))return 'L’archivio cloud non è ancora configurato.';
+ if(/invalid key/i.test(message))return 'Supabase ha rifiutato il percorso interno del file.';
+ if(status===415||/mime type/i.test(message))return 'L’archivio non accetta questo tipo di file.';
+ if(/failed to fetch|network|load failed/i.test(message))return 'Connessione interrotta. Controlla la rete e riprova.';
+ return 'L’archivio non ha confermato il caricamento. Controlla l’elenco dei documenti prima di riprovare.';
+}
+
+function showUploadErrors(failures,count){
+ const dialog=el('dialog',undefined,'rcDialog uploadErrorDialog');
+ const heading=el('h2',count?'Caricamento parziale':'Errore nel caricamento');
+ heading.id='uploadErrorHeading';
+ dialog.setAttribute('aria-labelledby',heading.id);
+ const summary=el('p',count+' file caricati. '+failures.length+' non riusciti.');
+ const list=el('ul');
+ for(const {name,reason} of failures){
+  const item=el('li');
+  item.append(el('strong',name),el('span',reason));
+  list.append(item);
+ }
+ const close=button('Chiudi',()=>dialog.close());
+ close.autofocus=true;
+ dialog.append(heading,summary,list,close);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+}
+
 let documentUploadBusy=false;
 $('uploadPicker').onchange=async()=>{
  const picker=$('uploadPicker'),files=[...picker.files];
@@ -229,27 +275,34 @@ $('uploadPicker').onchange=async()=>{
  try{
   for(const file of files){
    if(!teacherAuthenticated||(cloudMode&&(epoch!==cloudLoadEpoch||owner!==cloudUser?.id)))break;
+   if(file.size>documentSizeLimit){
+    failures.push({name:file.name,reason:'Il file supera il limite di 20 MB.'});
+    continue;
+   }
    try{
-    if(file.size>20*1024*1024)throw Error('Limite di 20 MB per file');
     if(cloudMode){
      const bucket=await documentBucket(owner,epoch);
-     const bytes=new TextEncoder().encode(safeFilename(file.name));
-     const encoded=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-     const {error}=await bucket.upload(owner+'/'+uid()+'~'+encoded,file,{upsert:false,cacheControl:'0'});
+     const key=owner+'/'+documentObjectName(uid(),file.name);
+     const {error}=await bucket.upload(key,file,{upsert:false,cacheControl:'0'});
      if(error)throw error;
     }else{
      await fileDBAction('readwrite',store=>store.put({id:uid(),name:file.name,created:Date.now(),blob:file}));
     }
     count++;
-   }catch(error){failures.push(file.name+' ('+error.message+')');}
+   }catch(error){
+    failures.push({name:file.name,reason:cloudMode?uploadFailureReason(error):'Il browser non ha salvato il file nell’archivio locale.'});
+   }
   }
  }finally{
   documentUploadBusy=false;
   $('uploadFiles').disabled=$('quickUpload').disabled=false;
  }
- if(tab==='files'&&fileTab==='uploads'&&epoch===cloudLoadEpoch&&teacherAuthenticated){
-  renderFiles();
-  msg('fileMsg',count+' file caricati.'+(failures.length?' Errori: '+failures.join('; '):''));
+ if(epoch===cloudLoadEpoch&&teacherAuthenticated&&page==='teacher'){
+  if(tab==='files'&&fileTab==='uploads'){
+   renderFiles();
+   msg('fileMsg',count+' file caricati.'+(failures.length?' '+failures.length+' non riusciti.':''));
+  }
+  if(failures.length)showUploadErrors(failures,count);
  }
 };
 // ZIP (STORE), no external dependency.
