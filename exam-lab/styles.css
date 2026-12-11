@@ -904,3 +904,8 @@ span.CodeMirror-selectedtext { background: none; }
 .uploadErrorDialog ul{list-style:none;padding:0;display:grid;gap:8px;max-height:40vh;overflow:auto}
 .uploadErrorDialog li{padding:10px 12px;border:1px solid #6f4a49;border-radius:8px;background:#31252a;overflow-wrap:anywhere}
 .uploadErrorDialog li span{display:block;color:#e3c9c7;margin-top:4px}
+.archivedTraceDialog select{width:100%;margin-bottom:12px}
+@media(max-width:850px){
+  #portal #variants .variant .actionsx{flex-wrap:wrap}
+  #portal #variants .variant-name{flex:1 0 100%}
+}
