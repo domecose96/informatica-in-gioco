@@ -710,14 +710,6 @@
       document.dispatchEvent(new Event('retezero:message'));
     }
   }
-  const phoneFrame=$('phone-frame');
-  if(phoneFrame){
-    const phoneDialog=$('phone-dialog');
-    phoneFrame.decode().catch(()=>{
-      phoneFrame.hidden=true;
-      phoneDialog.classList.add('phone-frame-unavailable');
-    }).finally(()=>phoneDialog.classList.remove('phone-loading'));
-  }
   function openPhone(focusedMessage,{withHistory=false,throughFocused=false}={}){
     const history=!focusedMessage||withHistory||throughFocused?phoneMessages():[focusedMessage];
     if(focusedMessage&&!history.includes(focusedMessage))history.push(focusedMessage);
