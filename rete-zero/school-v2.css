@@ -70,7 +70,7 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
+  background: url("assets/telefono.webp") center / 100% 100% no-repeat;
   box-shadow: none;
 }
 
@@ -1950,15 +1950,6 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-}
-#phone-dialog.phone-loading { opacity: 0; }
-#phone-dialog.phone-frame-unavailable { background: #25443c; }
-#phone-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   background: #08171e55;
