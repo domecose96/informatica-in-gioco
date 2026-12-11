@@ -7,16 +7,16 @@
   <link rel="icon" href="assets/robot-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="base.css?v=1">
   <link rel="stylesheet" href="robot.css?v=43">
-  <link rel="stylesheet" href="robot-livello.css?v=96">
+  <link rel="stylesheet" href="robot-livello.css?v=171">
   <script src="robot-ui.js?v=5" defer></script>
-  <script src="robot-levels.js?v=103" defer></script>
-  <script src="robot-engine.js?v=69" defer></script>
-  <script src="robot-livello.js?v=107" defer></script>
-<script data-goatcounter="https://domecose.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <script src="robot-revision-content.js?v=2" defer></script>
+  <script src="robot-levels.js?v=111" defer></script>
+  <script src="robot-engine.js?v=73" defer></script>
+  <script src="robot-livello.js?v=160" defer></script>
 <title>Livello di Programma il robot · C++ | DomeCose</title>
 <meta name="description" content="Area di gioco in cui eseguire il codice C++ e guidare il robot nella missione selezionata.">
 <meta name="robots" content="noindex, follow">
-</head>
+<script data-goatcounter="https://domecose.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head>
 <body class="robot-home robot-level">
   <header class="site-header robot-header">
     <a class="robot-brand" href="index.html" aria-label="Programma il robot, torna alla mappa">
@@ -62,13 +62,63 @@
   </dialog>
   <dialog class="robot-instructions" id="robot-api" aria-labelledby="robot-api-title">
     <div class="robot-help-heading"><h2 id="robot-api-title">Riferimenti C++</h2><button class="robot-icon-button" id="robot-api-close" type="button" aria-label="Chiudi riferimenti">×</button></div>
-    <p>Il gioco prepara le variabili e le funzioni elencate qui. Nell’editor puoi usarle direttamente nella funzione che stai scrivendo.</p>
-    <pre class="robot-api-code" tabindex="0"><code id="robot-api-code"></code></pre>
-    <div id="robot-function-references" hidden>
-      <h3>Consulta le funzioni</h3>
-      <div id="robot-function-buttons" role="group" aria-label="Consulta le funzioni già costruite"></div>
-      <pre id="robot-function-preview" tabindex="0" hidden><code id="robot-function-code"></code></pre>
+    <div class="robot-api-switch" role="tablist" aria-label="Sezione dei riferimenti">
+      <button id="robot-api-code-tab" type="button" role="tab" aria-selected="true" aria-controls="robot-api-code-screen">Riferimenti</button>
+      <button id="robot-api-functions-tab" type="button" role="tab" aria-selected="false" aria-controls="robot-api-functions-screen">Funzioni</button>
     </div>
+    <section class="robot-api-screen" id="robot-api-code-screen" role="tabpanel" aria-labelledby="robot-api-code-tab">
+      <p class="robot-api-note">Il gioco prepara le variabili e le funzioni elencate qui. Nell’editor puoi usarle direttamente nella funzione che stai scrivendo.</p>
+      <pre class="robot-api-code" tabindex="0"><code id="robot-api-code"></code></pre>
+    </section>
+    <section class="robot-api-screen" id="robot-api-functions-screen" role="tabpanel" aria-labelledby="robot-api-functions-tab" hidden>
+      <div id="robot-function-references" hidden>
+        <div id="robot-available-functions" hidden>
+          <h3>Funzioni disponibili in questo livello</h3>
+          <dl id="robot-available-function-list"></dl>
+        </div>
+        <div id="robot-function-buttons" role="group" aria-label="Consulta le funzioni già costruite"></div>
+        <pre id="robot-function-preview" tabindex="0" hidden><code id="robot-function-code"></code></pre>
+      </div>
+    </section>
+  </dialog>
+  <dialog class="robot-instructions robot-upgrade" id="robot-sensor-upgrade" aria-labelledby="robot-sensor-upgrade-title" aria-describedby="robot-sensor-upgrade-message">
+    <p class="robot-upgrade-label">Potenziamento sbloccato</p>
+    <div class="robot-upgrade-display" aria-hidden="true">
+      <img src="assets/robot-officina-sensore-v2.png" alt="">
+    </div>
+    <h2 id="robot-sensor-upgrade-title">Sensore frontale</h2>
+    <p id="robot-sensor-upgrade-message">Il sensore è montato. Programma <code>davantiLibero()</code> per controllare la casella davanti al robot.</p>
+    <form method="dialog"><button type="submit" autofocus>Continua <span aria-hidden="true">▸</span></button></form>
+  </dialog>
+  <dialog class="robot-instructions robot-upgrade" id="robot-locator-upgrade" aria-labelledby="robot-locator-upgrade-title" aria-describedby="robot-locator-upgrade-message">
+    <p class="robot-upgrade-label">Potenziamento sbloccato</p>
+    <div class="robot-upgrade-display" aria-hidden="true">
+      <img src="assets/robot-officina-sensore-v2.png" alt="">
+      <span class="robot-locator-waves"></span>
+    </div>
+    <h2 id="robot-locator-upgrade-title">Localizzatore</h2>
+    <p id="robot-locator-upgrade-message">L’antenna ora può localizzare la stella. Programma <code>arrivato()</code> per riconoscere quando il robot la raggiunge.</p>
+    <form method="dialog"><button type="submit" autofocus>Continua <span aria-hidden="true">▸</span></button></form>
+  </dialog>
+  <dialog class="robot-instructions robot-upgrade" id="robot-guide-upgrade" aria-labelledby="robot-guide-upgrade-title" aria-describedby="robot-guide-upgrade-message">
+    <p class="robot-upgrade-label">Potenziamento sbloccato</p>
+    <div class="robot-upgrade-display" aria-hidden="true">
+      <img src="assets/robot-officina-sensore-v2.png" alt="">
+      <span class="robot-guide-arrow">→</span>
+    </div>
+    <h2 id="robot-guide-upgrade-title">Guida autonoma</h2>
+    <p id="robot-guide-upgrade-message">Programma <code>passoAutomatico()</code> per far scegliere al robot in quale direzione proseguire.</p>
+    <form method="dialog"><button type="submit" autofocus>Continua <span aria-hidden="true">▸</span></button></form>
+  </dialog>
+  <dialog class="robot-instructions robot-upgrade" id="robot-magnet-upgrade" aria-labelledby="robot-magnet-upgrade-title" aria-describedby="robot-magnet-upgrade-message">
+    <p class="robot-upgrade-label">Potenziamento sbloccato</p>
+    <div class="robot-upgrade-display" aria-hidden="true">
+      <img src="assets/robot-officina-magnete-v2.png" alt="">
+      <span class="robot-magnet-bolts"></span>
+    </div>
+    <h2 id="robot-magnet-upgrade-title">Magnete</h2>
+    <p id="robot-magnet-upgrade-message">Il robot ha un magnete nella mano destra. Programma <code>raccogliMoneta()</code> per raccogliere una moneta nella sua casella.</p>
+    <form method="dialog"><button type="submit" autofocus>Continua <span aria-hidden="true">▸</span></button></form>
   </dialog>
   <audio id="robot-background-music" src="assets/robot-officina-arcade.wav" loop preload="metadata"></audio>
   <main>
@@ -106,16 +156,19 @@
     <section class="robot-map level-simulation" aria-labelledby="simulation-title">
       <div class="map-heading">
         <h2 id="simulation-title">Banco di prova</h2>
-        <span id="robot-charge-indicator" class="robot-charge-indicator" role="img" hidden>
-          <img class="charge-sprite" src="assets/robot-batteria-scarica.webp" alt="" hidden>
-
-        </span>
+        <div class="simulation-controls">
+          <button type="button" id="robot-speed-toggle" aria-label="Velocità del movimento: x1" title="Cambia velocità del robot">x1</button>
+          <button type="button" id="robot-expected-preview" aria-label="Avvia anteprima"><span>Anteprima</span><span class="preview-play" aria-hidden="true">▶</span><span class="preview-spinner" aria-hidden="true"></span></button>
+        </div>
       </div>
       <div class="simulation-stage">
         <div id="robot-directions" role="group" aria-label="Orientamento del robot" hidden></div>
         <div class="robot-status-line">
           <p id="robot-step-values" hidden></p>
           <p id="robot-coin-counter" role="status" hidden></p>
+          <span id="robot-charge-indicator" class="robot-charge-indicator" role="img" hidden>
+            <img class="charge-sprite" src="assets/robot-batteria-scarica.webp" alt="" hidden>
+          </span>
         </div>
         <div class="board-space">
           <div id="robot-board" role="img" aria-label="Griglia del banco di prova">
@@ -128,7 +181,7 @@
               <svg viewBox="0 0 8 24"><path d="M4 1v21m-3-4 3 4 3-4"/></svg>y
             </span>
             <span id="robot-goal" aria-hidden="true">✦</span>
-            <span id="robot-actor" aria-hidden="true"><span id="robot-arrow"></span><img src="assets/robot-officina.webp" alt=""></span>
+            <span id="robot-actor" aria-hidden="true"><span id="robot-arrow"></span><img src="assets/robot-officina.webp" alt=""><span class="robot-locator-waves"></span><span class="robot-magnet-bolts"></span></span>
           </div>
         </div>
         <p class="board-legend"><span>✦ Traguardo</span><span>→ Orientamento</span><span id="robot-collection-sequence" role="group" aria-label="Sequenza del banco: un passo, poi il controllo della moneta" hidden></span></p>

@@ -108,12 +108,18 @@ const RobotEngine = (() => {
     const snapshot = () => ({...globals, ...(coins ? {coins:[...coins]} : {})});
     if (options.collectionSteps) globals.PASSI_PROVA = options.collectionSteps;
     const trace=[snapshot()],calls=[],loops=[];
-    let steps=0,loopIterations=0,collected=false,usedBackAtBattery=false,movementDepth=0;
+    // Visual checks play before the next movement without adding movement frames.
+    const gadgetEvents = new Map();
+    function recordGadget(frameIndex, effect, heading) {
+      if (!gadgetEvents.has(frameIndex)) gadgetEvents.set(frameIndex, {});
+      gadgetEvents.get(frameIndex)[effect] = heading ?? true;
+    }
+    let steps=0,loopIterations=0,collected=false,usedBackAtCoin=false,movementDepth=0;
     const tiles=options.tiles&&new Set(options.tiles.map(([x,y])=>`${x},${y}`));
     const base=new Set((options.baseTiles||[]).map(([x,y])=>`${x},${y}`));
     const inside=(x,y)=>x>=0&&y>=0&&x<globals.LARGHEZZA&&y<globals.ALTEZZA;
     const convert=(value,type)=>{if(type==='bool')return !!value;const n=Math.trunc(Number(value));if(!Number.isSafeInteger(n)||n < -2147483648||n>2147483647)throw new Error('Il calcolo supera i limiti di un intero.');return n;};
-    function budget(){if(++steps>(['sweep','expedition'].includes(options.coinMode) ? 12000 : 4000))throw new Error('Troppe istruzioni: controlla che il ciclo termini.');}
+    function budget(){if(++steps>(['sweep','expedition'].includes(options.coinMode) ? 12000 : 4000))throw new Error('Limite di istruzioni raggiunto.');}
     function lookup(name,scopes){for(let i=scopes.length-1;i>=0;i--)if(Object.hasOwn(scopes[i],name))return scopes[i];if(Object.hasOwn(globals,name))return globals;throw new Error(`La variabile ${name} non è dichiarata.`);}
     function value(node,scopes,depth){
       budget();
@@ -209,13 +215,16 @@ const RobotEngine = (() => {
       const consumesEnergy = options.codeEnergy && primitive && globals.energia !== undefined;
       const outerMovement = movementDepth === 0;
       if (consumesEnergy && outerMovement && globals.energia <= 0) {
-        if (['delivery','sweep','expedition'].includes(options.coinMode)) throw new Error('Batteria scarica prima della consegna. Conta anche le svolte e pianifica il passaggio alla base.');
-        if (options.number === 25) throw new Error('Batteria scarica prima di raggiungere la base. Il percorso scelto richiede troppa energia: riprova contando anche le svolte.');
+        if (['delivery','sweep','expedition'].includes(options.coinMode)) throw new Error('Batteria esaurita prima di completare la consegna.');
+        if (options.number === 25) throw new Error('Batteria esaurita prima di raggiungere la base.');
         return;
       }
       const movement = !args.length && (name === 'avanza' || name === 'indietro');
-      if (movement && !options.codeEnergy && globals.energia <= 0) throw new Error(options.number === 17 ? 'Batteria scarica. Hai al massimo 3 movimenti per raggiungere la base.' : 'Batteria scarica. Usa ricarica() per tornare alla stazione.');
+      if (movement && !options.codeEnergy && globals.energia <= 0) throw new Error('Batteria esaurita prima di completare il percorso.');
       const before={...globals};
+      const nextFrame = trace.length;
+      const coinCell = coins && name === 'raccogliMoneta' ? `${before.x},${before.y}` : null;
+      const hadCoin = coinCell !== null && coins.has(coinCell);
       let result;
       if (consumesEnergy) movementDepth++;
       try { result=execute(fn.body,[scope],depth,name); }
@@ -223,11 +232,16 @@ const RobotEngine = (() => {
       if(primitive && (!consumesEnergy || outerMovement)){
         const {x,y,dx,dy}=globals;
         if(Math.abs(dx)+Math.abs(dy)!==1)throw new Error('La direzione deve essere un passo orizzontale o verticale di una casella.');
-        if(options.size&&!inside(x,y))throw new Error(`Il robot esce dalla griglia in (${x}, ${y}).`);
-        if(tiles&&!tiles.has(`${x},${y}`))throw new Error(`Muro in (${x}, ${y}): cambia percorso.`);
-        if(options.battery&&x===options.battery.x&&y===options.battery.y)collected=true;
-        if(name==='indietro'&&options.battery&&before.x===options.battery.x&&before.y===options.battery.y&&(x!==before.x||y!==before.y))usedBackAtBattery=true;
-        if(trace.length>=65)throw new Error('Troppi movimenti: accorcia il percorso e controlla i cicli.');
+        if(options.size&&!inside(x,y)) {
+          if (options.number === 7) {
+            throw new Error(`Il robot esce dal corridoio in (${x}, ${y}).`);
+          }
+          throw new Error(`Il robot esce dalla griglia in (${x}, ${y}).`);
+        }
+        if(tiles&&!tiles.has(`${x},${y}`))throw new Error(`Urto in (${x}, ${y}): la casella è occupata.`);
+        if(options.coin&&x===options.coin.x&&y===options.coin.y)collected=true;
+        if(name==='indietro'&&options.coin&&before.x===options.coin.x&&before.y===options.coin.y&&(x!==before.x||y!==before.y))usedBackAtCoin=true;
+        if(trace.length>=65)throw new Error('Limite di 65 movimenti raggiunto.');
         if (movement && !options.codeEnergy && options.caricaMassima !== undefined && (x !== before.x || y !== before.y)) globals.energia--;
         if (consumesEnergy) {
           call('consumaEnergia', [], depth + 1);
@@ -238,9 +252,15 @@ const RobotEngine = (() => {
         trace.push({...snapshot(),collected,command:name});
       }
       if (coins && name === 'raccogliMoneta' && (options.coinMode === 'collect' || globals.moneteRaccolte !== before.moneteRaccolte)) {
-        trace.push({...snapshot(), command:name, coinCollected:globals.moneteRaccolte > before.moneteRaccolte});
+        trace.push({...snapshot(), command:name, coinCollected:hadCoin && !coins.has(coinCell) && globals.moneteRaccolte > before.moneteRaccolte});
       }
       if (name === 'ricarica') trace.push({...globals, command:name, teleport:globals.x !== before.x || globals.y !== before.y});
+      if (!args.length && ['davantiLibero', 'destraLibera', 'sinistraLibera'].includes(name)) recordGadget(nextFrame, 'sensor');
+      if (!args.length && name === 'arrivato') recordGadget(nextFrame, 'locator');
+      if (!args.length && name === 'passoAutomatico') {
+        const heading = trace.slice(nextFrame).find(frame => frame.x !== before.x || frame.y !== before.y);
+        if (heading) recordGadget(nextFrame, 'guide', {dx: heading.dx, dy: heading.dy});
+      }
       if(fn.type!=='void'&&!(name==='main'&&!result)){
         if(!result||result.value===undefined)throw new Error(`${name}() deve restituire un valore con return.`);
         return convert(result.value,fn.type);
@@ -289,9 +309,9 @@ const RobotEngine = (() => {
       }
       else if (!options.batteryDemo) returned = call(entry, options.args || []);
       if (options.coinMode === 'place') checkDistribution(options, start, snapshot());
-    } catch (error) { error.preview = {trace, ...globals}; throw error; }
+    } catch (error) { error.preview = {trace, gadgetEvents, ...globals}; throw error; }
     if(trace.length===1)trace.push({...snapshot(),collected});
-    return {...snapshot(),trace,calls,loops,loopIterations,collected,usedBackAtBattery,value:returned};
+    return {...snapshot(),trace,gadgetEvents,calls,loops,loopIterations,collected,usedBackAtCoin,value:returned};
   }
   const blank = (name, level = {}) => name === 'main' ? 'int main() {\n    // Scrivi qui le chiamate ai comandi.\n    \n    return 0;\n}' : `${level.returnType || 'void'} ${name}(${level.parameters || ''}) {\n    \n}`;
   function extractFunction(source, name, arity = 0) {
@@ -413,7 +433,7 @@ const RobotEngine = (() => {
         const goal = level.number === 6 ? collaudoCourse(level,trial).goal : level.goal || {x:start.x+2*trial.dx,y:start.y+2*trial.dy};
         if (result.x !== goal.x || result.y !== goal.y) throw new Error(`Il robot arriva a (${result.x}, ${result.y}). Il traguardo è (${goal.x}, ${goal.y}).`);
         if (level.number === 6 && (result.dx !== trial.dx || result.dy !== trial.dy || result.calls.filter(name => ['avanza','indietro','giraDestra','giraSinistra'].includes(name)).join(',') !== 'indietro,giraDestra,avanza,avanza,giraSinistra,avanza')) throw new Error('Segui le sei chiamate del collaudo nell’ordine richiesto, mantenendo l’orientamento iniziale.');
-        if (level.battery && (!result.collected || !result.usedBackAtBattery)) throw new Error('Raccogli la batteria ed esci dal vicolo usando indietro(), poi raggiungi la stella.');
+        if (level.coin && (!result.collected || !result.usedBackAtCoin)) throw new Error('Raccogli la moneta e raggiungi la stella.');
         if (level.number === 20) {
           const loop = result.loops.find(item => item.type === 'for' && item.functionName === 'main'
             && item.iterations === 4 && item.calls === 4);
@@ -484,7 +504,7 @@ const RobotEngine = (() => {
   function previewOptions(level) {
     if (level.number === 10) return {size:level.size,args:[level.forwardRoom]};
     if (level.number === 12) return {size:level.size,args:[2,2]};
-    return {size:level.size,tiles:level.tiles,baseTiles:level.baseTiles,battery:level.battery};
+    return {size:level.size,tiles:level.tiles,baseTiles:level.baseTiles,coin:level.coin};
   }
   function coinsScattered(cells) {
     const points = cells.map(cell => cell.split(',').map(Number));
@@ -606,6 +626,12 @@ const RobotEngine = (() => {
       for(const [field,value] of Object.entries(expected))if(r[field]!==value){
         if (level.number === 22 && options.energiaIniziale > 0) {
           throw new Error(`Robot carico (energia = ${options.energiaIniziale}): ricarica() deve lasciare invariati posizione e batteria. Controlla energia prima di cercare la base.`);
+        }
+        if (level.number === 10) {
+          throw new Error('Il numero di passi deve dipendere dal parametro passi: usa passi nella condizione del ciclo, non un numero fisso.');
+        }
+        if (level.number === 11) {
+          throw new Error('Per fare dietrofront chiama due volte la stessa svolta: due giraDestra() oppure due giraSinistra(). La posizione deve restare invariata.');
         }
         throw new Error(`${level.functionName}(): prova non superata (${field}: atteso ${value}, ottenuto ${r[field]}). Controlla anche bordi e casi limite.`);
       }
