@@ -126,22 +126,138 @@ function pager(target,idx,total,size,change){const box=$(target);box.replaceChil
 function emptyBox(icon,text,detail){const box=el('div',undefined,'emptyState');box.append(iconNode(icon),el('strong',text),el('span',detail,'mutedx'));return box;}
 function renderArchive(){const box=$('archiveList');box.replaceChildren();const exams=list('exams').slice().reverse();const size=pageSize("archiveList",82,5,8);archivePage=Math.min(archivePage,Math.max(0,Math.ceil(exams.length/size)-1));const sessions=sessionsAll();if(!exams.length)box.append(emptyBox('folder','Nessuna verifica salvata','Genera la tua prima verifica per iniziare.'));for(const x of exams.slice(archivePage*size,(archivePage+1)*size)){const row=el('div',undefined,'examRow'),identity=el('div',undefined,'examIdentity'),info=el('div');const title=el('strong',x.title);title.title=x.title;info.append(title,el('small',x.created?new Date(x.created).toLocaleDateString('it-IT')+' · '+x.variants.length+' file':x.variants.length+' file'));identity.append(iconNode('file',true),info);const dur=el('div',undefined,'examCell'),sub=el('div',undefined,'examCell');dur.append(iconNode('clock'),el('span',x.duration+' min'));sub.append(iconNode('users'),el('span',String(sessions.filter(s=>s.exam.id===x.id).reduce((a,s)=>a+recordsFor(s).length,0))));const actions=el('div',undefined,'examActions');const more=button('⋯',async()=>{if(confirm('Eliminare questa verifica dall’archivio? Le sessioni già create restano disponibili.')){if(await saveTeacherData('exams',list('exams').filter(y=>y.id!==x.id)))renderArchive();}},'more');more.title='Elimina verifica';more.setAttribute('aria-label','Elimina verifica');actions.append(button('Modifica',()=>editExam(x)),button('Avvia',()=>{showTab('launch');$('launchExam').value=x.id;syncLaunchDuration();renderAssignments();},'primary'),button('Duplica',async()=>{if(await saveTeacherData('exams',[...list('exams'),{...x,id:uid(),title:x.title+' (copia)',created:Date.now()}])){archivePage=0;renderArchive();}}),more);row.append(identity,el('span',x.lang==='c'?'C':'C++','langPill'),dur,sub,actions);box.append(row);}pager('archivePager',archivePage,exams.length,size,n=>{archivePage=n;renderArchive();});metricsUpdate();}
 function fileDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open('dc-examlab-documents',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-async function fileDBAction(mode,action){if(cloudMode)throw Error('Documenti cloud non ancora collegati.');const db=await fileDatabase();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('files',mode),req=action(tx.objectStore('files'));tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Operazione annullata'));});}finally{db.close();}}
+async function fileDBAction(mode,action){const db=await fileDatabase();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('files',mode),req=action(tx.objectStore('files'));tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Operazione annullata'));});}finally{db.close();}}
 const safeFilename=s=>String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^\.+/,'_').slice(0,150)||'file';
-async function fileEntries(which){if(which==='traces')return list('exams').flatMap(x=>x.variants.map(v=>({name:safeFilename(x.title+' - '+v.label)+'.txt',detail:x.title+' · '+v.label,path:safeFilename(x.id)+'/'+safeFilename(v.id)+'_'+safeFilename(v.label)+'.txt',blob:new Blob([v.text],{type:'text/plain;charset=utf-8'}),text:v.text})));if(which==='submissions')return sessionsAll().flatMap(s=>recordsFor(s).map(({name,p})=>submissionEntry(s,name,p)));return (await fileDBAction('readonly',store=>store.getAll())).sort((a,b)=>b.created-a.created).map(x=>({...x,detail:new Date(x.created).toLocaleDateString('it-IT')+' · '+Math.max(1,Math.round(x.blob.size/1024))+' KB',path:x.id+'/'+safeFilename(x.name)}));}
+async function fileEntries(which){if(which==='traces')return list('exams').flatMap(x=>x.variants.map(v=>({name:safeFilename(x.title+' - '+v.label)+'.txt',detail:x.title+' · '+v.label,path:safeFilename(x.id)+'/'+safeFilename(v.id)+'_'+safeFilename(v.label)+'.txt',blob:new Blob([v.text],{type:'text/plain;charset=utf-8'}),text:v.text})));if(which==='submissions')return sessionsAll().flatMap(s=>recordsFor(s).map(({name,p})=>submissionEntry(s,name,p)));if(cloudMode)return cloudDocuments();return (await fileDBAction('readonly',store=>store.getAll())).sort((a,b)=>b.created-a.created).map(x=>({...x,detail:new Date(x.created).toLocaleDateString('it-IT')+' · '+Math.max(1,Math.round(x.blob.size/1024))+' KB',path:x.id+'/'+safeFilename(x.name)}));}
 function downloadBlob(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
-let submissionFolder='';function openFileTab(which){if(cloudMode&&which==='uploads'){alert('Consegne e documenti online saranno collegati nella prossima fase.');return;}fileTab=which;submissionFolder='';filePage=0;showTab('files');}
+let submissionFolder='';function openFileTab(which){fileTab=which;submissionFolder='';filePage=0;showTab('files');}
+
+const documentBucketName='examlab-documents';
+
+async function documentBucket(owner,epoch){
+ const client=await getCloudClient();
+ checkDocumentAccount(owner,epoch);
+ return client.storage.from(documentBucketName);
+}
+
+function checkDocumentAccount(owner,epoch){
+ if(!owner||owner!==cloudUser?.id||epoch!==cloudLoadEpoch||!teacherAuthenticated)
+  throw Error('Account docente cambiato');
+}
+
+async function cloudDocuments(){
+ const owner=cloudUser?.id,epoch=cloudLoadEpoch,bucket=await documentBucket(owner,epoch);
+ const entries=[],limit=100;
+ for(let offset=0;;offset+=limit){
+  checkDocumentAccount(owner,epoch);
+  const {data,error}=await bucket.list(owner,{limit,offset,sortBy:{column:'created_at',order:'desc'}});
+  if(error)throw error;
+  checkDocumentAccount(owner,epoch);
+  for(const object of data){
+   if(!object.id)continue;
+   const encoded=object.name.split('~')[1];
+   let name=object.name;
+   if(encoded){
+    try{
+     const bytes=Uint8Array.from(atob(encoded.replaceAll('-','+').replaceAll('_','/')),char=>char.charCodeAt(0));
+     name=safeFilename(new TextDecoder().decode(bytes));
+    }catch{}
+   }
+   const size=Number(object.metadata?.size)||0;
+   entries.push({name,owner,epoch,size,objectKey:owner+'/'+object.name,path:object.id+'/'+name,
+    detail:new Date(object.created_at).toLocaleDateString('it-IT')+' · '+Math.ceil(size/1024)+' KB'});
+  }
+  if(data.length<limit)return entries;
+ }
+}
+
+async function documentBlob(entry){
+ if(entry.blob)return entry.blob;
+ const bucket=await documentBucket(entry.owner,entry.epoch);
+ const {data,error}=await bucket.download(entry.objectKey);
+ if(error)throw error;
+ checkDocumentAccount(entry.owner,entry.epoch);
+ return data;
+}
+
+async function removeDocument(entry){
+ if(!entry.objectKey)return fileDBAction('readwrite',store=>store.delete(entry.id));
+ const bucket=await documentBucket(entry.owner,entry.epoch);
+ const {error}=await bucket.remove([entry.objectKey]);
+ if(error)throw error;
+ checkDocumentAccount(entry.owner,entry.epoch);
+}
+
+async function withDocumentFeedback(action){
+ const epoch=cloudLoadEpoch;
+ try{await action();}
+ catch(error){if(tab==='files'&&epoch===cloudLoadEpoch)msg('fileMsg',error.message||'Operazione non riuscita.');}
+}
+
+async function zipFileEntries(which,allEntries){
+ if(which==='submissions'&&cloudMode)return loadZipEntries(allEntries);
+ if(which!=='uploads'||!cloudMode)return allEntries.filter(entry=>entry.blob);
+ const entries=[];
+ let total=0;
+ for(const entry of allEntries){
+  if(total+entry.size>200*1024*1024)throw Error('Archivio troppo grande: scarica i file singolarmente.');
+  const blob=await documentBlob(entry);
+  total+=blob.size;
+  if(total>200*1024*1024)throw Error('Archivio troppo grande: scarica i file singolarmente.');
+  entries.push({...entry,blob});
+ }
+ return entries;
+}
+
 function renderSubmissionFolders(box){const groups=sessionsAll().sort((a,b)=>b.started-a.started).map(s=>({s,entries:recordsFor(s).map(({name,p})=>submissionEntry(s,name,p))}));const g=groups.find(g=>g.s.code===submissionFolder);if(submissionFolder&&!g)submissionFolder='';const zip=$('downloadAll');zip.textContent=g?'Scarica ZIP sessione':'Scarica tutti ZIP';zip.disabled=!(g?g.entries:groups.flatMap(g=>g.entries)).some(x=>x.available||x.blob);if(g){const bar=el('div',undefined,'folderHead'),back=button('Tutte le sessioni',()=>{submissionFolder='';filePage=0;renderFiles();});back.prepend(iconNode('back'));const info=el('div');info.append(el('strong',g.s.exam.title),el('small',g.s.className+' · '+g.s.code+' · '+g.entries.length+' / '+g.s.roster.length+' consegne'));bar.append(back,info);box.append(bar);const entries=g.entries,size=pageSize('filesList',88,7,74);filePage=slicePage(entries.length,size,filePage);if(!entries.length)box.append(emptyBox('inbox','Nessuna consegna','I sorgenti compariranno in questa cartella al termine delle prove.'));for(const x of entries.slice(filePage*size,(filePage+1)*size)){const row=el('div',undefined,'fileRow'),info=el('div',undefined,'fileInfo');info.append(el('strong',x.name),el('small',x.info.description,'submissionMeta'+(x.info.empty?' emptyFile':'')));row.append(iconNode('file',true),info,button('Anteprima',()=>previewSubmission(x)));const d=button('Scarica',()=>downloadEntry(x));d.disabled=!x.available&&!x.blob;row.append(d);box.append(row);}pager('filesPager',filePage,entries.length,size,n=>{filePage=n;renderFiles();});return;}const size=pageSize('filesList',84,7,8);filePage=slicePage(groups.length,size,filePage);if(!groups.length)box.append(emptyBox('folder','Nessuna sessione','Le consegne sono organizzate per codice verifica.'));for(const {s,entries} of groups.slice(filePage*size,(filePage+1)*size)){const row=el('div',undefined,'sessionRow'),info=el('div',undefined,'sessionIdentity');info.append(el('strong',s.exam.title),el('small',s.className+' · '+new Date(s.started).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})));const meta=el('div',undefined,'sessionMeta');meta.append(el('span',s.code,'sessionCode'),el('small',entries.length+' / '+s.roster.length+' consegne'));row.append(iconNode('folder',true),info,meta,button('Apri cartella',()=>openSessionFiles(s.code),'primary'));box.append(row);}pager('filesPager',filePage,groups.length,size,n=>{filePage=n;renderFiles();});}
-async function renderFiles(){const seq=++fileRenderSeq;const box=$('filesList');box.replaceChildren();for(const b of document.querySelectorAll('[data-file-tab]'))b.classList.toggle('sel',b.dataset.fileTab===fileTab);try{const entries=await fileEntries(fileTab);if(seq!==fileRenderSeq)return;if(fileTab==='submissions'){renderSubmissionFolders(box);return;}$('downloadAll').textContent='Scarica ZIP';if(!entries.length){box.append(emptyBox('folder','Nessun file in questa sezione',fileTab==='submissions'?'Le consegne appariranno al termine delle prove.':fileTab==='traces'?'Le tracce appaiono dopo aver salvato una verifica.':'Carica i documenti da conservare nell’archivio locale.'));$('downloadAll').disabled=true;pager('filesPager',0,0,1,()=>{});return;}const size=pageSize('filesList',72,6,8);filePage=Math.min(filePage,Math.max(0,Math.ceil(entries.length/size)-1));for(const x of entries.slice(filePage*size,(filePage+1)*size)){const row=el('div',undefined,'fileRow'),info=el('div',undefined,'fileInfo'),title=el('strong',x.name);title.title=x.name;info.append(title,el('small',x.detail));row.append(iconNode('file',true),info);const download=button('Scarica',()=>downloadBlob(x.name,x.blob));download.disabled=!x.blob;row.append(download);if(fileTab==='uploads'){if(/\.(txt|md)$/i.test(x.name))row.append(button('Usa come traccia',async()=>{editExam();const v=$('variants').querySelector('textarea');v.value=await x.blob.text();$('examTitle').value=x.name.replace(/\.[^.]+$/,'');}));row.append(button('Elimina',async()=>{if(confirm('Eliminare '+x.name+'?')){try{await fileDBAction('readwrite',st=>st.delete(x.id));renderFiles();}catch(e){msg('fileMsg','Eliminazione non riuscita.');}}}));}box.append(row);}pager('filesPager',filePage,entries.length,size,n=>{filePage=n;renderFiles();});$('downloadAll').disabled=!entries.some(x=>x.blob);}catch(err){if(seq===fileRenderSeq){box.append(emptyBox('folder','Archivio non disponibile','Il browser non consente l’accesso ai documenti locali.'));$('downloadAll').disabled=true;}}}
+async function renderFiles(){const seq=++fileRenderSeq;const box=$('filesList');box.replaceChildren();for(const b of document.querySelectorAll('[data-file-tab]'))b.classList.toggle('sel',b.dataset.fileTab===fileTab);try{const entries=await fileEntries(fileTab);if(seq!==fileRenderSeq)return;if(fileTab==='submissions'){renderSubmissionFolders(box);return;}$('downloadAll').textContent='Scarica ZIP';if(!entries.length){box.append(emptyBox('folder','Nessun file in questa sezione',fileTab==='submissions'?'Le consegne appariranno al termine delle prove.':fileTab==='traces'?'Le tracce appaiono dopo aver salvato una verifica.':'Carica i documenti da conservare nell’archivio.'));$('downloadAll').disabled=true;pager('filesPager',0,0,1,()=>{});return;}const size=pageSize('filesList',72,6,8);filePage=Math.min(filePage,Math.max(0,Math.ceil(entries.length/size)-1));for(const x of entries.slice(filePage*size,(filePage+1)*size)){const row=el('div',undefined,'fileRow'),info=el('div',undefined,'fileInfo'),title=el('strong',x.name);title.title=x.name;info.append(title,el('small',x.detail));row.append(iconNode('file',true),info);const download=button('Scarica',()=>withDocumentFeedback(async()=>downloadBlob(x.name,await documentBlob(x))));download.disabled=!x.blob&&!x.objectKey;row.append(download);if(fileTab==='uploads'){if(/\.(txt|md)$/i.test(x.name))row.append(button('Usa come traccia',()=>withDocumentFeedback(async()=>{const content=await (await documentBlob(x)).text();if(tab!=='files'||fileTab!=='uploads')return;editExam();$('variants').querySelector('textarea').value=content;$('examTitle').value=x.name.replace(/\.[^.]+$/,'');})));row.append(button('Elimina',async()=>{if(confirm('Eliminare '+x.name+'?')){try{await removeDocument(x);if(tab==='files'&&fileTab==='uploads')renderFiles();}catch(e){msg('fileMsg','Eliminazione non riuscita.');}}}));}box.append(row);}pager('filesPager',filePage,entries.length,size,n=>{filePage=n;renderFiles();});$('downloadAll').disabled=!entries.some(x=>x.blob||x.objectKey);}catch(err){if(seq===fileRenderSeq){box.append(emptyBox('folder','Archivio non disponibile',cloudMode&&fileTab==='uploads'?'Controlla la connessione e la configurazione di Supabase Storage.':'Il browser non consente l’accesso ai documenti locali.'));$('downloadAll').disabled=true;}}}
 for(const b of document.querySelectorAll('[data-file-tab]'))b.onclick=()=>openFileTab(b.dataset.fileTab);
-$('quickTraces').onclick=()=>openFileTab('traces');$('quickSubmissions').onclick=()=>openFileTab('submissions');$('quickUpload').onclick=()=>{if(cloudMode)return alert('Caricamento cloud non ancora collegato.');openFileTab('uploads');$('uploadPicker').click();};$('uploadFiles').onclick=()=>{if(cloudMode)return alert('Caricamento cloud non ancora collegato.');$('uploadPicker').click();};
-$('uploadPicker').onchange=async()=>{const files=[...$('uploadPicker').files];$('uploadPicker').value='';if(!files.length)return;let count=0;try{for(const f of files){if(f.size>20*1024*1024)throw new Error('Limite locale di 20 MB per file: '+f.name);await fileDBAction('readwrite',st=>st.put({id:uid(),name:f.name,created:Date.now(),blob:f}));count++;}openFileTab('uploads');msg('fileMsg',count+' file caricati.');}catch(e){openFileTab('uploads');msg('fileMsg',count+' file caricati. '+(e.message||'Caricamento non riuscito.'));}};
+$('quickTraces').onclick=()=>openFileTab('traces');
+$('quickSubmissions').onclick=()=>openFileTab('submissions');
+$('quickUpload').onclick=$('uploadFiles').onclick=()=>$('uploadPicker').click();
+let documentUploadBusy=false;
+$('uploadPicker').onchange=async()=>{
+ const picker=$('uploadPicker'),files=[...picker.files];
+ picker.value='';
+ if(!files.length||documentUploadBusy)return;
+ const owner=cloudUser?.id,epoch=cloudLoadEpoch,failures=[];
+ documentUploadBusy=true;
+ $('uploadFiles').disabled=$('quickUpload').disabled=true;
+ openFileTab('uploads');
+ msg('fileMsg','Caricamento in corso…');
+ let count=0;
+ try{
+  for(const file of files){
+   if(!teacherAuthenticated||(cloudMode&&(epoch!==cloudLoadEpoch||owner!==cloudUser?.id)))break;
+   try{
+    if(file.size>20*1024*1024)throw Error('Limite di 20 MB per file');
+    if(cloudMode){
+     const bucket=await documentBucket(owner,epoch);
+     const bytes=new TextEncoder().encode(safeFilename(file.name));
+     const encoded=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+     const {error}=await bucket.upload(owner+'/'+uid()+'~'+encoded,file,{upsert:false,cacheControl:'0'});
+     if(error)throw error;
+    }else{
+     await fileDBAction('readwrite',store=>store.put({id:uid(),name:file.name,created:Date.now(),blob:file}));
+    }
+    count++;
+   }catch(error){failures.push(file.name+' ('+error.message+')');}
+  }
+ }finally{
+  documentUploadBusy=false;
+  $('uploadFiles').disabled=$('quickUpload').disabled=false;
+ }
+ if(tab==='files'&&fileTab==='uploads'&&epoch===cloudLoadEpoch&&teacherAuthenticated){
+  renderFiles();
+  msg('fileMsg',count+' file caricati.'+(failures.length?' Errori: '+failures.join('; '):''));
+ }
+};
 // ZIP (STORE), no external dependency.
 const crcTable=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
 function crc32(data){let c=0xffffffff;for(const b of data)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
 async function makeZip(entries){const parts=[],central=[];let offset=0,centralSize=0;const encoder=new TextEncoder();for(const e of entries){const name=encoder.encode(e.path||e.name),data=new Uint8Array(await e.blob.arrayBuffer()),crc=crc32(data);const local=new Uint8Array(30+name.length),l=new DataView(local.buffer);l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(12,33,true);l.setUint32(14,crc,true);l.setUint32(18,data.length,true);l.setUint32(22,data.length,true);l.setUint16(26,name.length,true);local.set(name,30);parts.push(local,data);const c=new Uint8Array(46+name.length),v=new DataView(c.buffer);v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);v.setUint16(6,20,true);v.setUint16(8,0x800,true);v.setUint16(14,33,true);v.setUint32(16,crc,true);v.setUint32(20,data.length,true);v.setUint32(24,data.length,true);v.setUint16(28,name.length,true);v.setUint32(42,offset,true);c.set(name,46);central.push(c);centralSize+=c.length;offset+=local.length+data.length;}const end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,entries.length,true);v.setUint16(10,entries.length,true);v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);return new Blob([...parts,...central,end],{type:'application/zip'});}
 async function loadZipEntries(all){const owner=cloudUser?.id,epoch=cloudLoadEpoch,entries=[];let total=0;for(const code of new Set(all.map(x=>x.sessionCode))){const data=await teacherRpc('sources',code);if(cloudLoadEpoch!==epoch||cloudUser?.id!==owner)throw Error('Account cambiato');const s=read('s:'+code);for(const p of data.participants||[]){if(!p.record?.submitted||!all.some(x=>x.sessionCode===code&&x.studentName===p.name))continue;const e=submissionEntry(s,p.name,p.record);if(e.blob){total+=e.blob.size;if(total>200*1024*1024)throw Error('Archivio troppo grande: scarica le singole sessioni');entries.push(e);}}}return entries;}
-$('downloadAll').onclick=async()=>{const b=$('downloadAll');b.disabled=true;try{const which=fileTab,folder=which==='submissions'?submissionFolder:'',allEntries=folder?(await fileEntries(which)).filter(x=>x.path.split('/')[1]===folder):await fileEntries(which),entries=which==='submissions'&&cloudMode?await loadZipEntries(allEntries):allEntries.filter(x=>x.blob);if(entries.length!==allEntries.length)msg('fileMsg','I sorgenti non disponibili sono stati esclusi dallo ZIP.');if(entries.length>65535||entries.reduce((a,e)=>a+e.blob.size,0)>200*1024*1024)throw new Error('Archivio troppo grande: scarica i file singolarmente.');if(entries.length)downloadBlob((folder?'consegne_'+folder:({traces:'tracce',submissions:'consegne',uploads:'documenti'}[which]))+'.zip',await makeZip(entries));}catch(e){msg('fileMsg',e.message||'Download non riuscito.');}finally{b.disabled=false;}};
+$('downloadAll').onclick=async()=>{const b=$('downloadAll');b.disabled=true;const requestedTab=fileTab;try{const which=fileTab,folder=which==='submissions'?submissionFolder:'',allEntries=folder?(await fileEntries(which)).filter(x=>x.path.split('/')[1]===folder):await fileEntries(which),entries=await zipFileEntries(which,allEntries);if(entries.length!==allEntries.length)msg('fileMsg','I sorgenti non disponibili sono stati esclusi dallo ZIP.');if(entries.length>65535||entries.reduce((a,e)=>a+e.blob.size,0)>200*1024*1024)throw new Error('Archivio troppo grande: scarica i file singolarmente.');if(entries.length)downloadBlob((folder?'consegne_'+folder:({traces:'tracce',submissions:'consegne',uploads:'documenti'}[which]))+'.zip',await makeZip(entries));}catch(e){msg('fileMsg',e.message||'Download non riuscito.');}finally{if(tab==='files'&&fileTab===requestedTab)b.disabled=false;}};
 
 const DEFAULT_SECURITY={ctrl:true,shift:true,alt:false,meta:false,key:'E',pin:'',strict:true};
 function getSecurity(){return {...DEFAULT_SECURITY,...read('security',{})};}
@@ -379,7 +495,6 @@ if(cloudMode){
  const recoverButton=button('Recupera copia locale',()=>{const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase(),saved=recoveryRead({name,code});if(!saved||typeof saved.code!=='string')return msg('joinMsg','Nessuna copia locale disponibile per questi dati.');if(confirm('Scaricare la copia salvata su questo dispositivo? Usala soltanto se sei lo studente indicato.'))downloadText(name+'_RECUPERO.'+(saved.lang==='cpp'?'cpp':'c'),saved.code);});const eraseButton=button('Elimina copia locale',()=>{const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase();if(!validUser(name)||! /^[A-Z2-9]{6}$/.test(code))return msg('joinMsg','Inserisci nome e codice della prova.');if(confirm('Eliminare il recupero locale? Se la prova non è conclusa, il docente potrebbe dover autorizzare un nuovo accesso.')){try{localStorage.removeItem(recoveryKey({name,code}));sessionStorage.removeItem(draftKey({name,code}));sessionStorage.removeItem('dc-examlab-v28-token:'+code+':'+name);msg('joinMsg','Copia locale eliminata. I dati online non sono stati modificati.');}catch(e){msg('joinMsg','Eliminazione non riuscita.');}}});const recoverTools=el('div',undefined,'actionsx');recoverTools.append(recoverButton,eraseButton);$('joinMsg').before(recoverTools,el('small','Recupero locale disponibile su questo browser per 24 ore dall’ultimo salvataggio. Sui PC condivisi elimina la copia quando hai finito.','mutedx'));
  const profile=button('Profilo e backup',async()=>{if(!cloudUser)return;const d=document.createElement('dialog');d.className='rcDialog';const label=el('label','Nome visualizzato'),field=document.createElement('input');field.value=cloudUser.user_metadata?.display_name||'';field.maxLength=100;label.append(field);const actions=el('div',undefined,'actionsx');actions.append(button('Salva profilo',async()=>{try{const c=await getCloudClient();const {data,error}=await c.auth.updateUser({data:{display_name:field.value.trim()}});if(error)throw error;cloudUser=data.user;$('accountEmail').textContent=cloudUser.user_metadata?.display_name||cloudUser.email||'Docente';d.close();}catch(e){alert(e.message);}}),button('Esporta backup dati',async()=>{if(!confirm('Il backup include dati personali e sorgenti. Conservalo in un luogo protetto.'))return;try{const epoch=cloudLoadEpoch,items=[];for(const s of sessionsAll()){const data=await teacherRpc('sources',s.code);if(epoch!==cloudLoadEpoch)throw Error('Account cambiato');const safe={...s};delete safe.pins;items.push({session:safe,participants:data.participants});}downloadText('examlab_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({version:1,classes:list('classes'),exams:list('exams'),security:{...getSecurity(),pin:''},sessions:items},null,2));}catch(e){alert(e.message);}}),button('Chiudi',()=>d.close()));d.append(el('h2','Profilo docente'),el('p',cloudUser.email||''),label,actions);d.onclose=()=>d.remove();document.body.append(d);d.showModal();});$('securityForm').querySelector('.actionsx').append(profile);const avatar=$('teacherAccount').querySelector('.iconTile');avatar.title='Profilo e backup';avatar.style.cursor='pointer';avatar.setAttribute('role','button');avatar.tabIndex=0;avatar.onclick=()=>profile.click();avatar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();profile.click();}};
  $('portal').classList.add('cloudMode');const sidebarStatus=document.querySelector('#teacherSidebar .sidebarBottom');if(sidebarStatus){const t=sidebarStatus.lastChild;if(t?.nodeType===3)t.textContent=' Spazio docente cloud';}sessionNotice('Accesso docente · sessioni online');
- for(const b of document.querySelectorAll('[data-file-tab=uploads]')){b.disabled=true;b.title='Allegati cloud non ancora disponibili';}$('uploadFiles').disabled=true;$('quickUpload').disabled=true;
  $('exitPin').disabled=true;$('exitPin').parentElement.hidden=true;$('launchPins').checked=false;$('launchPins').disabled=false;$('launchPins').parentElement.title='PIN facoltativo';const approvalLabel=el('label',undefined,'pinOption22'),approvalInput=document.createElement('input');approvalInput.type='checkbox';approvalInput.id='launchApproval28';approvalInput.checked=true;approvalLabel.append(approvalInput,document.createTextNode(' Autorizzazione accessi da parte del docente'));$('launchPins').parentElement.after(approvalLabel);$('joinPin').maxLength=12;$('joinPin').inputMode='text';$('joinPin').placeholder='PIN di 12 caratteri';syncJoinPin();
  const sync=el('span','');sync.id='cloudSync27';sync.hidden=true;sync.setAttribute('aria-live','polite');$('examClock').parentElement.append(sync);const style=document.createElement('style');style.textContent='#cloudSync27{font-size:10px;max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#9badbe}#cloudSync27.ok{color:#7bdaa4}#cloudSync27.warn{color:#ffb27b}';document.head.append(style);
  // Allow a confirmed submission to leave without the teacher having to use the keyboard shortcut.
@@ -389,3 +504,81 @@ if(cloudMode){
  window.addEventListener('beforeunload',e=>{if(examCtx&&!examCtx.finished){storeRecovery();e.preventDefault();e.returnValue='';}});
  cloudRestore();
 }
+
+// Retention policy: every cloud session is kept for 90 or 120 days.
+const retentionField=el('div',undefined,'fieldx');
+const retentionLabel=document.createElement('label');
+retentionLabel.htmlFor='launchRetention';
+retentionLabel.textContent='Conservazione risultati';
+const retentionSelect=document.createElement('select');
+retentionSelect.id='launchRetention';
+retentionSelect.append(new Option('90 giorni','90'),new Option('120 giorni','120'));
+retentionSelect.value='120';
+retentionField.append(retentionLabel,retentionSelect);
+$('launchPins').parentElement.before(retentionField);
+
+const selectedRetentionDays=()=>Number(retentionSelect.value)===90?90:120;
+const retentionDeadline=s=>{
+ const exact=Number(s?.expiresAt);
+ return Number.isFinite(exact)&&exact>0?exact:(Number(s?.started)||Date.now())+(s?.retentionDays===90?90:120)*86400000;
+};
+const retentionStatus=s=>{
+ const deadline=retentionDeadline(s),now=cloudMode?serverNow():Date.now();
+ const days=Math.max(0,Math.ceil((deadline-now)/86400000));
+ return {days,deadline,label:days===0?'Eliminazione automatica in corso':days===1?'Eliminazione tra 1 giorno':'Eliminazione tra '+days+' giorni'};
+};
+
+const teacherCommandWithoutRetention=teacherCommand;
+teacherCommand=async(action,code,body={})=>teacherCommandWithoutRetention(
+ action,
+ code,
+ action==='create'?{...body,retentionDays:selectedRetentionDays()}:body,
+);
+
+const sessionRowWithoutRetention=sessionRow;
+sessionRow=(session,compact=false)=>{
+ const row=sessionRowWithoutRetention(session,compact),meta=row.querySelector('.sessionMeta');
+ if(meta){
+  const retention=retentionStatus(session),node=el('small',retention.label,'retentionTimer'+(retention.days<=14?' warn':''));
+  node.title='Eliminazione prevista: '+new Date(retention.deadline).toLocaleString('it-IT');
+  meta.append(node);
+ }
+ return row;
+};
+
+$('launchForm').addEventListener('submit',()=>{
+ if(cloudMode)return;
+ setTimeout(()=>{
+  const session=read('s:'+selectedMonitor);
+  if(!session)return;
+  const days=selectedRetentionDays();
+  session.retentionDays=days;
+  session.expiresAt=(Number(session.started)||Date.now())+days*86400000;
+  write('s:'+session.code,session);
+ },0);
+});
+
+setInterval(()=>{
+ if(page==='teacher'&&teacherAuthenticated){
+  if(tab==='sessions')renderSessions();
+  else if(tab==='dashboard')renderDashboard();
+ }
+},3600000);
+
+if(cloudMode){
+ const cloudSidebarLabel=document.querySelector('#teacherSidebar .sidebarBottom span');
+ if(cloudSidebarLabel)cloudSidebarLabel.textContent='Spazio docente cloud';
+}
+
+// Render the destructive archive action explicitly: the former ellipsis hid
+// its meaning even though it already deleted the selected exam.
+const renderArchiveWithDeleteIcon=renderArchive;
+renderArchive=()=>{
+ renderArchiveWithDeleteIcon();
+ for(const deleteButton of document.querySelectorAll('#archiveList .examActions .more')){
+  deleteButton.replaceChildren(iconNode('delete'));
+  deleteButton.classList.add('deleteIconButton');
+  deleteButton.title='Elimina verifica';
+  deleteButton.setAttribute('aria-label','Elimina verifica');
+ }
+};
