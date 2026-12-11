@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+  <title>Exam Lab</title>
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffad66"/>
+      <stop offset="1" stop-color="#ff7f22"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="18" y1="15" x2="48" y2="51" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1d2b3c"/>
+      <stop offset="1" stop-color="#0d141f"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#bg)"/>
+  <rect x="13" y="14" width="38" height="36" rx="8" fill="url(#screen)" stroke="#ffe0c4" stroke-width="2"/>
+  <circle cx="20" cy="21" r="2" fill="#ff8a32"/>
+  <circle cx="27" cy="21" r="2" fill="#ffc18b"/>
+  <path d="m27 30-7 6 7 6M37 30l7 6-7 6" fill="none" stroke="#f2f6fb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35 27-6 18" stroke="#ff963e" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="52" cy="52" r="7" fill="#101824" stroke="#ffb36e" stroke-width="2"/>
+  <path d="m49 52 2 2 4-5" fill="none" stroke="#f4f7fb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

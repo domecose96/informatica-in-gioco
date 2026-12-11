@@ -22,14 +22,19 @@ function mountRobotLevel(level, replayIntro) {
   const chargeIndicator = find('#robot-charge-indicator');
   chargeIndicator.hidden = !checksBase && !hasEnergy;
 
+  const batteryBars = [
+    'assets/robot-batteria-2-tacche.webp',
+    'assets/robot-batteria-3-tacche.webp',
+    'assets/robot-batteria-4-tacche.webp'
+  ];
   function showCharge(state, label, bars = 0) {
     chargeIndicator.dataset.charge = state;
     const sprite = chargeIndicator.querySelector('.charge-sprite');
     sprite.hidden = false;
-    const chargeImage = state === 'charging' ? 'ricarica'
-      : state === 'empty' ? 'scarica'
-      : bars <= 1 ? 'scarica' : `${Math.min(4, bars)}-tacche`;
-    sprite.src = `assets/robot-batteria-${chargeImage}.webp`;
+    const chargeImage = state === 'empty' || bars <= 1
+      ? 'assets/robot-batteria-scarica.webp'
+      : batteryBars[Math.min(4, bars) - 2];
+    sprite.src = state === 'charging' ? 'assets/robot-batteria-ricarica-v3.png' : chargeImage;
     chargeIndicator.setAttribute('aria-label', label);
     chargeIndicator.title = label;
   }
@@ -75,6 +80,7 @@ function mountRobotLevel(level, replayIntro) {
     : checksConsumption ? 'Il banco esegue tre comandi tra passi e svolte: energia scende da 12 a 9 e la batteria passa a tre tacche.' : checksBattery ? 'Scegli la carica iniziale. Il banco esegue passi e svolte e controlla la batteria a ogni comando.' : checksRecharge ? 'Scegli lo stato del robot, poi verifica ricarica().' : checksCoordinates
     ? 'Scegli una prova, poi esegui il codice.'
     : level.functionName === 'arrivato' ? 'Scegli la posizione del robot rispetto alla stella, poi esegui il codice.'
+    : level.number === 1 ? 'Esegui il codice per fare un passo verso destra.'
     : level.number === 6 ? 'Completa collaudo(), poi esegui il codice.'
     : 'Scegli una direzione, poi esegui il codice.';
   let selectedTrial = trials[0], runId = 0;
@@ -83,7 +89,9 @@ function mountRobotLevel(level, replayIntro) {
   find('#level-title').textContent = level.title;
   find('#level-task').textContent = level.task;
   find('#level-hint').textContent = level.hint;
-  find('#robot-variables').replaceChildren(...level.variables.map(([name, description]) => {
+  const variableList = find('#robot-variables');
+  variableList.hidden = !level.variables.length;
+  variableList.replaceChildren(...level.variables.map(([name, description]) => {
     const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = name; dd.textContent = description; row.append(dt, dd); return row;
   }));
@@ -97,11 +105,20 @@ function mountRobotLevel(level, replayIntro) {
     guide.append(table); find('.robot-hint-panel').append(guide);
   }
   find('#simulation-title').textContent = level.maze ? 'Pista di missione' : 'Banco di prova';
-  const nextNumber = Number.parseInt(level.displayNumber, 10) + 1;
-  const nextDisplayNumber = level.optional ? `${nextNumber}L` : String(nextNumber).padStart(2, '0');
-  const nextLevel = ROBOT_LEVELS.find(item => item.displayNumber === nextDisplayNumber);
+  // L'ordine didattico non coincide sempre con il numero interno: alcune sfide L
+  // sono inserite tra i livelli ordinari. Calcoliamo il successivo dalla sequenza
+  // effettiva, evitando ritorni alla mappa o al livello 01 dopo una verifica.
+  const sequence = ROBOT_LEVELS.filter(item => item.optional === level.optional)
+    .sort((a, b) => Number.parseInt(a.displayNumber, 10) - Number.parseInt(b.displayNumber, 10));
+  const nextLevel = sequence[sequence.indexOf(level) + 1];
   function updateFinishLink() {
-    const canContinue = nextLevel && robotLevelAccess(nextLevel, read).unlocked;
+    // Se questa pagina è stata raggiunta, i prerequisiti precedenti sono già
+    // soddisfatti; dopo una verifica riuscita si può quindi proporre subito il
+    // livello successivo, anche prima che il browser aggiorni il salvataggio.
+    const canContinue = Boolean(nextLevel);
+    if (canContinue) {
+      try { sessionStorage.setItem('robot.next-level', String(nextLevel.number)); } catch {}
+    }
     finish.href = canContinue ? `robot-livello.html?livello=${nextLevel.number}` : 'index.html#percorso-robot';
     finish.textContent = canContinue ? `Vai al livello ${nextLevel.displayNumber} →` : 'Torna alla mappa →';
   }
@@ -120,12 +137,50 @@ function mountRobotLevel(level, replayIntro) {
   }
   const references = RobotEngine.referenceFunctions(level, ROBOT_LEVELS, read, savedCode || '');
   const visibleReferences = references.filter(reference => reference.name !== 'collaudo');
-  if (visibleReferences.length) {
+  const documentedFunctions = level.availableFunctions || [];
+  const mainProgression = ROBOT_LEVELS.filter(candidate=>!candidate.optional)
+    .sort((a,b)=>Number.parseInt(a.displayNumber,10)-Number.parseInt(b.displayNumber,10));
+  const currentMainIndex = mainProgression.findIndex(candidate=>candidate.number===level.number);
+  function requiredMainIndex(number,visited=new Set()){
+    if(visited.has(number)) return -1;
+    const candidate=ROBOT_LEVELS.find(item=>item.number===number);
+    if(!candidate) return -1;
+    if(!candidate.optional) return mainProgression.findIndex(item=>item.number===number);
+    const next=new Set(visited); next.add(number);
+    return Math.max(-1,...candidate.requires.map(required=>requiredMainIndex(required,next)));
+  }
+  const reachedProgressIndex=currentMainIndex>=0 ? currentMainIndex
+    : Math.max(-1,...(level.requires||[]).map(number=>requiredMainIndex(number)));
+  function hasUpgrade(functionName) {
+    if (!access.unlocked) return false;
+    const index = mainProgression.findIndex(candidate => candidate.functionName === functionName);
+    const unlockLevel = mainProgression[index];
+    return level === unlockLevel || (index >= 0 && reachedProgressIndex >= index && Boolean(read(unlockLevel.progressKey)));
+  }
+  const enteringMagnetLevel = level.functionName === 'raccogliMoneta';
+  const autonomousTrial = level.functionName === 'passoAutomatico';
+  const locatorTrial = level.functionName === 'arrivato';
+  const enteringSensorLevel = level.functionName === 'davantiLibero';
+  const magnetEquipped = hasUpgrade('raccogliMoneta');
+  const sensorEquipped = hasUpgrade('davantiLibero');
+  const locatorEquipped = hasUpgrade('arrivato');
+  const guideEquipped = hasUpgrade('passoAutomatico');
+  if (visibleReferences.length || documentedFunctions.length) {
     const container = find('#robot-function-references');
     const buttons = find('#robot-function-buttons');
     const preview = find('#robot-function-preview');
     const code = find('#robot-function-code');
     container.hidden = false;
+    buttons.hidden = !visibleReferences.length;
+    const availableFunctions = find('#robot-available-functions');
+    const availableFunctionList = find('#robot-available-function-list');
+    availableFunctions.hidden = !documentedFunctions.length;
+    availableFunctionList.replaceChildren(...documentedFunctions.flatMap(([name, description]) => {
+      const term = document.createElement('dt'), definition = document.createElement('dd');
+      term.textContent = name;
+      definition.textContent = description;
+      return [term, definition];
+    }));
     const categories = [
       {label:'Movimenti', names:['avanza','indietro','giraDestra','giraSinistra','giraIndietro','avanzaSicuro']},
       {label:'Sensori', names:['dentroGriglia','cellaMuro','casellaLibera','davantiLibero','destraLibera','sinistraLibera']},
@@ -146,6 +201,8 @@ function mountRobotLevel(level, replayIntro) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = reference.label;
+        const documented = documentedFunctions.find(([name]) => name.startsWith(`${reference.name}(`));
+        if (documented) button.title = documented[1];
         button.setAttribute('aria-expanded', 'false');
         button.setAttribute('aria-controls', 'robot-function-preview');
         button.addEventListener('click', () => {
@@ -153,7 +210,8 @@ function mountRobotLevel(level, replayIntro) {
           for (const sibling of buttons.children) sibling.setAttribute('aria-expanded', 'false');
           button.setAttribute('aria-expanded', String(open));
           preview.hidden = !open;
-          code.textContent = reference.code || `Completa il livello ${reference.displayNumber} per salvare ${reference.name}().`;
+          code.textContent = (documented ? `// ${documented[1]}\n` : '')
+            + (reference.code || `Completa il livello ${reference.displayNumber} per salvare ${reference.name}().`);
           preview.setAttribute('aria-label', `Funzione ${reference.name}`);
         });
         buttons.append(button);
@@ -186,37 +244,58 @@ function mountRobotLevel(level, replayIntro) {
   const apiDialog = find('#robot-api');
   const apiButton = find('#robot-api-open');
   const apiClose = find('#robot-api-close');
+  const apiCodeTab = find('#robot-api-code-tab'), apiFunctionsTab = find('#robot-api-functions-tab');
+  const apiCodeScreen = find('#robot-api-code-screen'), apiFunctionsScreen = find('#robot-api-functions-screen');
+  apiFunctionsTab.hidden = !(visibleReferences.length || documentedFunctions.length);
+  function showApiScreen(screen){
+    const showFunctions=screen==='functions';
+    apiCodeScreen.hidden=showFunctions;
+    apiFunctionsScreen.hidden=!showFunctions;
+    apiCodeTab.setAttribute('aria-selected',String(!showFunctions));
+    apiFunctionsTab.setAttribute('aria-selected',String(showFunctions));
+  }
+  apiCodeTab.addEventListener('click',()=>showApiScreen('code'));
+  apiFunctionsTab.addEventListener('click',()=>showApiScreen('functions'));
+  const variableDescriptions = new Map(level.variables);
+  const describeVariable = (name, fallback) => variableDescriptions.get(name) || fallback;
   const apiLines = [
     '// Variabili già dichiarate dal gioco',
-    'int x;  // colonna del robot',
-    'int y;  // riga del robot'
+    `int x;  // ${describeVariable('x', 'Colonna del robot.')}`,
+    `int y;  // ${describeVariable('y', 'Riga del robot.')}`
   ];
   if (level.number > 1) {
-    apiLines.push('int dx; // cambia x: +1 destra, -1 sinistra, 0 nessun cambio', 'int dy; // cambia y: +1 basso, -1 alto, 0 nessun cambio');
+    apiLines.push(
+      `int dx; // ${describeVariable('dx', 'Spostamento orizzontale di un passo.')}`,
+      `int dy; // ${describeVariable('dy', 'Spostamento verticale di un passo.')}`
+    );
   }
   if (level.number >= 12) {
     apiLines.push(
       '', '// Dimensioni della griglia mostrata. Il gioco le imposta a ogni prova.',
-      `const int LARGHEZZA = ${level.size};`,
-      `const int ALTEZZA = ${level.size};`
+      `const int LARGHEZZA = ${level.size}; // ${describeVariable('LARGHEZZA', 'Numero di colonne della griglia.')}`,
+      `const int ALTEZZA = ${level.size}; // ${describeVariable('ALTEZZA', 'Numero di righe della griglia.')}`
     );
   }
   if (level.exposeGoal) {
     apiLines.push('', '// Coordinate della stella',
-      `const int ARRIVO_X = ${level.goal.x};`,
-      `const int ARRIVO_Y = ${level.goal.y};`);
+      `const int ARRIVO_X = ${level.goal.x}; // ${describeVariable('ARRIVO_X', 'Colonna della stella.')}`,
+      `const int ARRIVO_Y = ${level.goal.y}; // ${describeVariable('ARRIVO_Y', 'Riga della stella.')}`);
+  }
+  if (level.number === 10) {
+    apiLines.push('', '// Valore usato dal banco nella prova',
+      `int passi = 3; // ${describeVariable('passi', 'Numero di passi richiesti.')}`);
   }
   if (hasEnergy) {
     apiLines.push('', '// Batteria del robot',
-      'int energia; // carica rimasta',
-      `const int CARICA_MASSIMA = ${level.caricaMassima};`);
+      `int energia; // ${describeVariable('energia', 'Unità di energia rimanenti.')}`,
+      `const int CARICA_MASSIMA = ${level.caricaMassima}; // ${describeVariable('CARICA_MASSIMA', 'Capacità della batteria.')}`);
   }
   for (const name of [...(checksWall || [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 44, 45].includes(level.number) ? ['mappa'] : []), ...(level.baseTiles ? ['mappaBase'] : [])]) {
     const isWallMap = name === 'mappa';
     const tiles = isWallMap ? level.tiles : level.baseTiles;
     const positions = new Set(tiles.map(([x, y]) => `${x},${y}`));
     const legend = isWallMap ? '0 = libera, 1 = muro' : '0 = fuori base, 1 = base azzurra';
-    apiLines.push('', `// Matrice della prova: ${legend}`,
+    apiLines.push('', `// ${describeVariable(name, legend)}`,
       `const int ${name}[ALTEZZA][LARGHEZZA] = {`);
     for (let row = 0; row < level.size; row++) {
       const cells = Array.from({length: level.size}, (_, column) => {
@@ -236,13 +315,15 @@ function mountRobotLevel(level, replayIntro) {
   }
   if (coinMode === 'collect') apiLines.push('', '// Passi impostati dal banco per la prova selezionata', 'const int PASSI_PROVA = 3; // 1 nella prova Casella vuota');
   if (coinMode) {
-    apiLines.push('', '// Monete della prova', `const int NUMERO_MONETE = ${level.coinTotal};`,
-      'int monete[ALTEZZA][LARGHEZZA]; // 0 = vuota, 1 = moneta',
-      'int moneteRaccolte; // parte da zero', 'int casuale(int limite); // da 0 a limite escluso');
+    apiLines.push('', '// Monete della prova', `const int NUMERO_MONETE = ${level.coinTotal}; // ${describeVariable('NUMERO_MONETE', 'Numero totale di monete richieste.')}`,
+      `int monete[ALTEZZA][LARGHEZZA]; // ${describeVariable('monete', 'Matrice delle monete.')}`,
+      `int moneteRaccolte; // ${describeVariable('moneteRaccolte', 'Numero di monete già raccolte.')}`,
+      `int casuale(int limite); // ${((level.availableFunctions || []).find(([name]) => name.startsWith('casuale(')) || [,'Restituisce un intero casuale da 0 a limite escluso.'])[1]}`);
   }
   find('#robot-api-code').textContent = apiLines.join('\n');
   apiButton.addEventListener('click', () => {
     hint.open = false;
+    showApiScreen('code');
     apiDialog.showModal();
   });
   apiClose.addEventListener('click', () => apiDialog.close());
@@ -270,10 +351,10 @@ function mountRobotLevel(level, replayIntro) {
     const tile = document.createElement('span'); tile.className = 'robot-base'; tile.setAttribute('aria-hidden','true'); place(tile,{x,y}); board.prepend(tile);
   }
   if (level.baseTiles) {const item=document.createElement('span'); item.textContent='▧ Base'; find('.board-legend').append(item);}
-  let battery;
-  if (level.battery) {
-    battery = document.createElement('span'); battery.className = 'robot-battery'; battery.textContent = '▣'; battery.setAttribute('aria-hidden','true'); place(battery,level.battery); board.append(battery);
-    const item = document.createElement('span'); item.textContent = '▣ Batteria'; find('.board-legend').append(item);
+  let coin;
+  if (level.coin) {
+    coin = document.createElement('span'); coin.className = 'robot-coin'; coin.textContent = '▣'; coin.setAttribute('aria-hidden','true'); place(coin,level.coin); board.append(coin);
+    const item = document.createElement('span'); item.textContent = '▣ Moneta'; find('.board-legend').append(item);
   }
   const coinCounter = find('#robot-coin-counter');
   coinCounter.hidden = !coinMode;
@@ -373,12 +454,31 @@ function mountRobotLevel(level, replayIntro) {
     return {x:start.x+distance*trial.dx,y:start.y+distance*trial.dy};
   }
   const robotSprite = actor.querySelector('img');
-  if (coinMode) {
+  const upgradedSprites = magnetEquipped ? {
+    ready: 'assets/robot-officina-magnete-v2.png',
+    empty: 'assets/robot-scarico-magnete-v2.png',
+    charging: 'assets/robot-in-ricarica-magnete-v2.png'
+  } : {
+    ready: 'assets/robot-officina-sensore-v2.png',
+    empty: 'assets/robot-scarico-sensore.png',
+    charging: 'assets/robot-in-ricarica-sensore.png'
+  };
+  if (sensorEquipped || magnetEquipped) {
+    const upgradedSprite = new Image();
+    upgradedSprite.src = upgradedSprites.ready;
+    if (hasEnergy) {
+      const emptySprite = new Image();
+      emptySprite.src = upgradedSprites.empty;
+    }
+  }
+  if (coinMode && !sensorEquipped && !magnetEquipped) {
     const happySprite = new Image();
     happySprite.src = 'assets/robot-cuoricini.png';
   }
   const chargingSprite = level.baseTiles && new Image();
-  if (chargingSprite) chargingSprite.src = 'assets/robot-in-ricarica.webp';
+  if (chargingSprite) {
+    chargingSprite.src = sensorEquipped || magnetEquipped ? upgradedSprites.charging : 'assets/robot-in-ricarica.webp';
+  }
 
   function previewStart(trial) {
     return trial.start ?? (checksBase ? target(trial) : RobotEngine.trialStart(level, trial));
@@ -403,19 +503,28 @@ function mountRobotLevel(level, replayIntro) {
       if (coinMarkers.has(cell)) continue;
       const [x,y] = cell.split(',').map(Number);
       const marker = document.createElement('span');
-      marker.className = 'robot-battery';
+      marker.className = 'robot-coin';
       marker.textContent = '▣';
       marker.setAttribute('aria-hidden','true');
       place(marker,{x,y});
       board.prepend(marker);
       coinMarkers.set(cell,marker);
     }
-    if (position.command === 'raccogliMoneta' && position.coinCollected !== false) {
-      robotSprite.src = 'assets/robot-cuoricini.png';
+    if (position.command === 'raccogliMoneta' && position.coinCollected) {
+      if (magnetEquipped) actor.dataset.spriteState = 'magnet';
+      else if (sensorEquipped) actor.dataset.spriteState = 'coin';
+      else robotSprite.src = 'assets/robot-cuoricini.png';
     }
     const count = `Raccolte ${position.moneteRaccolte || 0}/${level.coinTotal} · Disponibili ${remaining.length}`;
     if (coinCounter.textContent !== count) coinCounter.textContent = count;
     board.setAttribute('aria-label', `Robot in (${position.x}, ${position.y}). ${coinCounter.textContent}.${hasEnergy ? ' ' + stepValues.textContent + '.' : ''}`);
+  }
+
+  function showTrialImmediately(trial, position) {
+    actor.classList.add('robot-reset');
+    showTrial(trial, position);
+    void actor.offsetWidth;
+    actor.classList.remove('robot-reset');
   }
 
   function showTrial(trial, position) {
@@ -449,16 +558,24 @@ function mountRobotLevel(level, replayIntro) {
     const inside = position.x >= 0 && position.y >= 0 && position.x < level.size && position.y < level.size;
     const displayedPosition = inside ? position : start;
     place(actor, displayedPosition);
-    if (chargingSprite) {
-      const charging = (!coinMode || level.rechargeOnEntry) && level.baseTiles.some(([x, y]) => x === displayedPosition.x && y === displayedPosition.y);
+    const charging = chargingSprite && (!coinMode || level.rechargeOnEntry)
+      && level.baseTiles.some(([x, y]) => x === displayedPosition.x && y === displayedPosition.y);
+    if (sensorEquipped || magnetEquipped) {
+      robotSprite.src = charging ? chargingSprite.src
+        : hasEnergy && position.energia === 0 ? upgradedSprites.empty
+        : upgradedSprites.ready;
+      actor.dataset.spriteState = 'ready';
+    } else if (chargingSprite) {
       robotSprite.src = charging ? chargingSprite.src
         : hasEnergy && position.energia === 0 ? 'assets/robot-scarico.webp'
         : 'assets/robot-officina.webp';
+    }
+    if (chargingSprite) {
       if (checksBase || (returnsToBase && (!hasEnergy || !level.codeEnergy))) {
         showCharge(charging ? 'charging' : 'empty', charging ? 'Batteria in ricarica' : 'Batteria scarica');
       }
     }
-    if (checksBattery || checksConsumption || (hasEnergy && !chargingSprite)) {
+    if (!sensorEquipped && !magnetEquipped && (checksBattery || checksConsumption || (hasEnergy && !chargingSprite))) {
       robotSprite.src = position.energia === 0 ? 'assets/robot-scarico.webp' : 'assets/robot-officina.webp';
     }
     if (hasEnergy && (!returnsToBase || level.codeEnergy)) {
@@ -471,26 +588,188 @@ function mountRobotLevel(level, replayIntro) {
       showCharge(state, `${label} · ${energy}/${maximum}`, Math.ceil(energy / maximum * 4));
       }
     }
+    if (coin) {
+      position.collected = !!position.collected || (position.x === level.coin.x && position.y === level.coin.y);
+      coin.classList.toggle('collected', position.collected);
+    }
     if (coinMode) {
       showCoins(position);
       return;
     }
-    if (battery) battery.classList.toggle('collected', !!position.collected);
     if (checksCoordinates) {
       goal.hidden = trial.args.some(value => value < 0 || value >= level.size);
       board.setAttribute('aria-label', `Griglia ${level.size} per ${level.size}. Coordinate da verificare (${trial.args.join(', ')}).${checksBase ? ` Robot in (${displayedPosition.x}, ${displayedPosition.y}).` : ''}`);
       return;
     }
-    board.setAttribute('aria-label', `Griglia ${level.size} per ${level.size}. Robot in (${position.x}, ${position.y}), rivolto verso ${direction?.name || trial.name}. Traguardo (${target(trial).x}, ${target(trial).y}).${level.battery ? ` Batteria in (${level.battery.x}, ${level.battery.y})${position.collected ? ', raccolta' : ''}.` : ''}${level.maze || level.number===6 ? ' I blocchi scuri sono muri.' : ''}`);
+    board.setAttribute('aria-label', `Griglia ${level.size} per ${level.size}. Robot in (${position.x}, ${position.y}), rivolto verso ${direction?.name || trial.name}. Traguardo (${target(trial).x}, ${target(trial).y}).${level.coin ? ` Moneta in (${level.coin.x}, ${level.coin.y})${position.collected ? ', raccolta' : ''}.` : ''}${level.maze || level.number===6 ? ' I blocchi scuri sono muri.' : ''}`);
   }
   function report(message, state = '') { feedback.textContent = message; feedback.dataset.state = state; if (state) window.RobotAudio?.effect(state); }
   function clearTrial() {
     runId++; finish.hidden = true;
+    actor.classList.remove('is-sensor-reading', 'is-locator-scanning');
+    goal.classList.remove('is-locator-reading', 'is-locator-under-robot');
+    find('#robot-arrow').classList.remove('is-chosen-direction');
     form.querySelector('[type="submit"]').disabled = false;
-    actor.classList.add('robot-reset'); showTrial(selectedTrial); void actor.offsetWidth; actor.classList.remove('robot-reset');
+    showTrialImmediately(selectedTrial);
     report(checksConsumption ? `Sequenza del banco: ${selectedTrial.commands.map(command => command + '()').join(' → ')}.` : checksRecharge ? (selectedTrial.energia > 0 ? 'Robot carico: ricarica() deve lasciarlo fermo senza modificare energia.' : 'Robot scarico: ricarica() deve riportarlo alla base e ripristinare energia.') : level.number === 1 ? 'Esegui il codice per fare un passo verso destra.' : level.checkpoint === 'sensors' ? 'Percorri i due tratti con i sensori e fermati sulla stella.' : level.transition ? (selectedTrial.energia > 0 ? 'Prova a batteria carica. Segui la pista fino alla stazione, poi raggiungi la stella.' : 'Prova a batteria scarica. Ricaricati alla stazione, poi raggiungi la stella.') : coinMode === 'delivery' ? 'Raccogli tre monete e raggiungi la base con energia residua.' : coinMode === 'hunt' ? 'Scrivi il percorso nel main() e raccogli tutte le monete.' : level.maze ? 'Scrivi il percorso nel main(), poi esegui. Puoi consultare le tue funzioni in «Riferimenti».' : initialMessage);
   }
-  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const speedButton = find('#robot-speed-toggle');
+  const playbackSpeeds = [1, 2, 0.5];
+  let playbackSpeedIndex = 0;
+  let playbackSpeed = playbackSpeeds[playbackSpeedIndex];
+  function updatePlaybackSpeed() {
+    const label = `x${playbackSpeed}`;
+    speedButton.textContent = label;
+    speedButton.setAttribute('aria-label', `Velocità del movimento: ${label}`);
+    actor.style.setProperty('--robot-move-duration', `${0.7 / playbackSpeed}s`);
+  }
+  updatePlaybackSpeed();
+  speedButton.addEventListener('click', () => {
+    playbackSpeedIndex = (playbackSpeedIndex + 1) % playbackSpeeds.length;
+    playbackSpeed = playbackSpeeds[playbackSpeedIndex];
+    updatePlaybackSpeed();
+  });
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms / playbackSpeed));
+  const expectedPreviewButton = find('#robot-expected-preview');
+
+  function trialOptions(trial) {
+    const options = {...level, ...previewOptions, ...RobotEngine.collaudoCourse(level, trial)};
+    if (coinMode) Object.assign(options, {coinSeed, coinTiles});
+    if (coinMode === 'collect') options.collectionSteps = trial.steps;
+    if (checksBattery) options.batteryDemo = true;
+    if (checksConsumption) Object.assign(options, {consumptionDemo: true, commands: trial.commands});
+    if (checksCoordinates) options.args = trial.args;
+    if (hasChargeTrials || checksBattery || checksConsumption) options.energiaIniziale = trial.energia;
+    return options;
+  }
+
+  async function playGadgetEvents(result, frameIndex, token, {demo, reduced}) {
+    const events = result?.gadgetEvents?.get(frameIndex);
+    if (!events || token !== runId) return;
+
+    const sensor = sensorEquipped && events.sensor;
+    const locator = locatorEquipped && events.locator && level.goal && !goal.hidden;
+    if (sensor || locator) {
+      if (sensor) actor.classList.add('is-sensor-reading');
+      if (locator) {
+        const position = result.trace[frameIndex - 1];
+        goal.classList.toggle('is-locator-under-robot', position.x === level.goal.x && position.y === level.goal.y);
+        actor.classList.add('is-locator-scanning');
+        if (!reduced) await pause(locatorTrial ? 260 : 100);
+        if (token !== runId) return;
+        goal.classList.add('is-locator-reading');
+      }
+      await pause(reduced ? 100 : locatorTrial ? 740 : level.maze ? 220 : 620);
+      if (token !== runId) return;
+      actor.classList.remove('is-sensor-reading', 'is-locator-scanning');
+      goal.classList.remove('is-locator-reading', 'is-locator-under-robot');
+    }
+
+    if (demo && guideEquipped && events.guide) {
+      const choice = ROBOT_DIRECTIONS.find(direction => direction.dx === events.guide.dx && direction.dy === events.guide.dy);
+      const arrow = find('#robot-arrow');
+      arrow.textContent = choice.arrow;
+      arrow.classList.add('is-chosen-direction');
+      report('Direzione scelta · ' + choice.name);
+      await pause(reduced ? 100 : 600);
+      if (token === runId) arrow.classList.remove('is-chosen-direction');
+    }
+  }
+
+  async function playTrace(result, trial, token, {onFrame} = {}) {
+    const demo = !onFrame;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const playback = {demo, reduced};
+    const frames = result?.trace.slice(1) || [];
+    // Keep every check and pickup visible when the run uses gadgets.
+    const frameLimit = demo || result?.gadgetEvents.size || magnetEquipped ? frames.length : 20;
+
+    if (demo) showTrialImmediately(trial, result.trace[0]);
+    for (const [index, frame] of frames.slice(0, frameLimit).entries()) {
+      await playGadgetEvents(result, index + 1, token, playback);
+      if (token !== runId) return;
+      if (!reduced && !demo) await pause(180);
+      if (token !== runId) return;
+
+      if (checksConsumption) highlightConsumptionStep(index);
+      if (coinMode === 'collect') highlightCollectionStep(frame.command === 'raccogliMoneta' ? 1 : 0);
+      if (frame.teleport) showTrialImmediately(trial, frame);
+      else showTrial(trial, frame);
+
+      const delay = onFrame ? onFrame(frame) : (index < frames.length - 1 || frame.command ? 720 : 0);
+      if (!reduced && delay) await pause(delay);
+    }
+    if (token !== runId) return;
+    if (frames.length > frameLimit) showTrialImmediately(trial, frames.at(-1));
+    if (result) await playGadgetEvents(result, result.trace.length, token, playback);
+    if (token !== runId) return;
+    if (checksConsumption) highlightConsumptionStep(-1);
+    if (coinMode === 'collect') highlightCollectionStep(-1);
+  }
+
+  function reportExecutionFrame(frame) {
+    const coinRoute = ['sweep', 'expedition'].includes(coinMode);
+    const fullyChargedAtStation = hasEnergy && (level.transition || coinRoute)
+      && frame.energia === level.caricaMassima
+      && level.baseTiles.some(([x, y]) => x === frame.x && y === frame.y);
+    if (fullyChargedAtStation) {
+      report(coinRoute ? `Stazione raggiunta. Batteria ricaricata · ${frame.energia}/${level.caricaMassima}.`
+        : `Tappa 1 di 2 completata. Stazione raggiunta · ${frame.energia}/${level.caricaMassima}. Prossima tappa: la stella.`);
+    }
+    if (coinMode === 'collect') {
+      report(frame.command === 'raccogliMoneta'
+        ? (frame.coinCollected ? 'Moneta raccolta: conteggio aumentato di 1.' : 'Casella vuota: conteggio invariato.')
+        : 'Il banco fa avanzare il robot di una casella.');
+    }
+    if (checksConsumption) {
+      report(`${frame.command}() · Energia ${frame.energia}/${level.caricaMassima}. Anche le svolte consumano una unità.`);
+    }
+    if (checksBattery) {
+      report(frame.energia === 0 ? 'Batteria scarica. batteriaScarica() restituisce true.'
+        : `Comando eseguito. Restano ${frame.energia} unità: la batteria ha ancora carica.`);
+    }
+    if (checksRecharge) {
+      report(frame.teleport ? 'Il robot è tornato alla base. Batteria ripristinata.'
+        : frame.energia === 0 ? 'Batteria scarica. Il robot deve tornare alla base.'
+        : 'Il robot è carico e resta nella sua casella.');
+    }
+    window.RobotAudio?.effect('step');
+    if (fullyChargedAtStation) return 1200;
+    if (checksRecharge && frame.energia === 0 && !frame.teleport) return 1800;
+    return checksBattery ? 300 : 720;
+  }
+
+  expectedPreviewButton.addEventListener('click', async event => {
+    event.preventDefault();
+    if (!access.unlocked || expectedPreviewButton.disabled || form.querySelector('[type="submit"]').disabled) return;
+
+    const trial = selectedTrial;
+    const token = ++runId;
+    expectedPreviewButton.disabled = true;
+    expectedPreviewButton.classList.add('is-running');
+    expectedPreviewButton.setAttribute('aria-busy', 'true');
+    try {
+      const source = level.referenceSolution || '';
+      const entry = RobotEngine.extractFunction(source, level.functionName, level.arity || 0);
+      if (!entry) throw new Error('Soluzione di riferimento assente.');
+      const helperSolutions = new Map(ROBOT_LEVELS.map(candidate => [candidate.progressKey, candidate.referenceSolution]));
+      const previewReferences = RobotEngine.referenceFunctions(level, ROBOT_LEVELS, key => helperSolutions.get(key), source);
+      const functions = RobotEngine.program(level, level.referenceHelpers || level.advanced ? entry : source, previewReferences);
+      const result = RobotEngine.run(functions, level.functionName, previewStart(trial), trial, trialOptions(trial));
+
+      report('Anteprima in esecuzione…');
+      await playTrace(result, trial, token);
+      if (token !== runId) return;
+      report(typeof result.value === 'boolean' ? `Esito atteso: ${result.value}.` : 'Anteprima completata.');
+    } catch (error) {
+      console.warn('Anteprima non disponibile', error);
+      if (token === runId) report('Anteprima non disponibile per questa prova.');
+    } finally {
+      expectedPreviewButton.disabled = false;
+      expectedPreviewButton.classList.remove('is-running');
+      expectedPreviewButton.removeAttribute('aria-busy');
+    }
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault(); if (!access.unlocked) return; clearTrial();
     window.RobotAudio?.effect('run');
@@ -500,68 +779,13 @@ function mountRobotLevel(level, replayIntro) {
     try {
       const functions = RobotEngine.program(level, editor.value, references);
       let preview, failure;
-      const options = { ...level, ...previewOptions, ...RobotEngine.collaudoCourse(level,trial) };
       if (coinMode === 'place') changeCoinSeed();
-      if (coinMode) Object.assign(options, {coinSeed, coinTiles});
-      if (coinMode === 'collect') options.collectionSteps = trial.steps;
-      if (checksBattery) options.batteryDemo = true;
-      if (checksConsumption) { options.consumptionDemo = true; options.commands = trial.commands; }
-      if (checksCoordinates) options.args = trial.args;
-      if (hasChargeTrials || checksBattery || checksConsumption) options.energiaIniziale = trial.energia;
+      const options = trialOptions(trial);
       try { preview = RobotEngine.run(functions,level.functionName,previewStart(trial),trial,options); } catch (error) { failure = error; preview = error.preview; }
       if (!failure) { try { RobotEngine.validate(level,functions); } catch (error) { failure = error; } }
-      report(checksBattery ? 'Il banco esegue i comandi e verifica la carica…' : checksRecharge ? 'Verifica di ricarica()…' : checksCoordinates ? 'Verifica delle coordinate…' : 'Robot in movimento…');
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const frames = preview?.trace.slice(1) || [];
-      // Long runs show the first moves and then the actual final state.
-      const frameLimit = ['sweep','expedition'].includes(level.coinMode) ? frames.length : 20;
-      let consumptionStepIndex = 0;
-      for (const frame of frames.slice(0, frameLimit)) {
-        if (token !== runId) return;
-        if (!reduced) await pause(180);
-        if (token !== runId) return;
-        if (frame.teleport) actor.classList.add('robot-reset');
-        if (checksConsumption) highlightConsumptionStep(consumptionStepIndex++);
-        if (coinMode === 'collect') highlightCollectionStep(frame.command === 'raccogliMoneta' ? 1 : 0);
-        showTrial(trial,frame);
-        const fullyChargedAtStation = hasEnergy && (level.transition || ['sweep','expedition'].includes(level.coinMode)) && frame.energia === level.caricaMassima
-          && level.baseTiles.some(([x, y]) => x === frame.x && y === frame.y);
-        if (fullyChargedAtStation) {
-          report(['sweep','expedition'].includes(level.coinMode) ? `Stazione raggiunta. Batteria ricaricata · ${frame.energia}/${level.caricaMassima}.` : `Tappa 1 di 2 completata. Stazione raggiunta · ${frame.energia}/${level.caricaMassima}. Prossima tappa: la stella.`);
-        }
-        if (coinMode === 'collect') {
-          report(frame.command === 'raccogliMoneta'
-            ? (frame.coinCollected ? 'Moneta raccolta: conteggio aumentato di 1.' : 'Casella vuota: conteggio invariato.')
-            : 'Il banco fa avanzare il robot di una casella.');
-        }
-        if (checksConsumption) {
-          report(`${frame.command}() · Energia ${frame.energia}/${level.caricaMassima}. Anche le svolte consumano una unità.`);
-        }
-        if (checksBattery) {
-          report(frame.energia === 0 ? 'Batteria scarica. batteriaScarica() restituisce true.'
-            : `Comando eseguito. Restano ${frame.energia} unità: la batteria ha ancora carica.`);
-        }
-        if (checksRecharge) {
-          report(frame.teleport ? 'Il robot è tornato alla base. Batteria ripristinata.'
-            : frame.energia === 0 ? 'Batteria scarica. Il robot deve tornare alla base.'
-            : 'Il robot è carico e resta nella sua casella.');
-        }
-        if (frame.teleport) {
-          void actor.offsetWidth;
-          actor.classList.remove('robot-reset');
-        }
-        window.RobotAudio?.effect('step');
-        if (!reduced) await pause(fullyChargedAtStation ? 1200 : checksRecharge && frame.energia === 0 && !frame.teleport ? 1800 : checksBattery ? 300 : 720);
-      }
+      report(checksBattery ? 'Il banco esegue i comandi e verifica la carica…' : checksRecharge ? 'Verifica di ricarica()…' : checksCoordinates ? 'Verifica delle coordinate…' : level.returnType === 'bool' ? 'Verifica del risultato…' : 'Robot in movimento…');
+      await playTrace(preview, trial, token, {onFrame: reportExecutionFrame});
       if (token !== runId) return;
-      if (coinMode === 'collect') highlightCollectionStep(-1);
-      if (checksConsumption) highlightConsumptionStep(-1);
-      if (frames.length > frameLimit) {
-        actor.classList.add('robot-reset');
-        showTrial(trial, frames.at(-1));
-        void actor.offsetWidth;
-        actor.classList.remove('robot-reset');
-      }
       if (failure) { report(failure.message,'error'); return; }
       let saved = true;
       try { localStorage.setItem(level.progressKey,editor.value); } catch { saved = false; }
@@ -618,6 +842,18 @@ function mountRobotLevel(level, replayIntro) {
     editor.disabled=true;
     form.querySelectorAll('button').forEach(button=>button.disabled=true);
     directionControls.querySelectorAll('button').forEach(button=>button.disabled=true);
+  }
+  if (access.unlocked && (enteringSensorLevel || locatorTrial || autonomousTrial || enteringMagnetLevel)) {
+    const upgrade = enteringMagnetLevel ? 'magnet' : autonomousTrial ? 'guide' : locatorTrial ? 'locator' : 'sensor';
+    const introKey = 'robot.' + upgrade + '-intro-seen';
+    const dialog = find('#robot-' + upgrade + '-upgrade');
+    if (!savedCode && !read(introKey)) {
+      dialog.addEventListener('close', () => {
+        try { localStorage.setItem(introKey, '1'); } catch {}
+        editor.focus();
+      }, { once: true });
+      dialog.showModal();
+    }
   }
   if (level.number === 1 && access.unlocked) mountRobotTutorial(replayIntro, read);
 }
@@ -724,5 +960,17 @@ function mountRobotTutorial(replayIntro, read) {
   if (replayIntro || !read(introKey)) start();
 }
 const levelParams = new URLSearchParams(window.location.search);
-const requestedLevel = Number(levelParams.get('livello') || 1);
+function resumeLevelWithoutParameter() {
+  const mainPath = ROBOT_LEVELS.filter(level => !level.optional)
+    .sort((a, b) => Number.parseInt(a.displayNumber, 10) - Number.parseInt(b.displayNumber, 10));
+  const firstIncomplete = mainPath.find(level => {
+    try { return !localStorage.getItem(level.progressKey); } catch { return true; }
+  });
+  return firstIncomplete?.number || mainPath.at(-1)?.number || 1;
+}
+const queryLevel = Number(levelParams.get('livello'));
+const requestedLevel = Number.isInteger(queryLevel) && queryLevel > 0
+  ? queryLevel
+  : resumeLevelWithoutParameter();
+try { sessionStorage.removeItem('robot.next-level'); } catch {}
 mountRobotLevel(ROBOT_LEVELS.find(level => level.number === requestedLevel) || ROBOT_LEVELS[0], levelParams.get('tutorial') === '1');
