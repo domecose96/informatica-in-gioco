@@ -328,7 +328,67 @@ let layoutResize;window.addEventListener('resize',()=>{clearTimeout(layoutResize
 $('portalBrand').onclick=()=>{if(page==='home'){location.href=new URL('../index.html',location.href).href;}else showPage('home');};$('portalSidebar').onclick=()=>{const p=document.querySelector('[data-page=teacher]');const hidden=p.classList.toggle('sidebarCollapsed');$('portalSidebar').setAttribute('aria-pressed',String(hidden));window.dispatchEvent(new Event('resize'));};$('portalFullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){console.warn(e);}};for(const [id,fn] of [['metricSessions',()=>{sessionFilter='active';sessionPage=0;showTab('sessions');}],['metricExams',()=>showTab('archive')],['metricFiles',()=>openFileTab('submissions')]]){const card=$(id).closest('.metric');card.tabIndex=0;card.setAttribute('role','button');card.onclick=fn;card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}};}$('goTeacher').onclick=()=>{if(cloudMode&&teacherAuthenticated){showPage('teacher');teacherRefresh();}else if(teacherAuthenticated)showPage('teacher');else showLogin();};$('goStudent').onclick=()=>showPage('student');$('goFree').onclick=()=>openEditor(null);for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{if(b.dataset.tab==='sessions'){sessionFilter='closed';sessionPage=0;}showTab(b.dataset.tab);};
 function showVariants(index=variantPage){const children=[...$('variants').children];variantPage=slicePage(children.length,1,index);children.forEach((v,i)=>v.hidden=i!==variantPage);pager('variantPager',variantPage,children.length,1,showVariants);if(children.length>1){const label=el('span','Traccia '+(variantPage+1)+' di '+children.length);$('variantPager').prepend(label);}}
 $('examForm').addEventListener('invalid',e=>{const holder=e.target.closest('.variant');if(holder){showVariants([...$('variants').children].indexOf(holder));}},true);
-function addVariant(text='',label=''){const holder=el('div',undefined,'variant'),head=el('div',undefined,'actionsx'),title=el('input');title.className='variant-name';title.placeholder='Fila A';title.maxLength=35;title.value=label||'Fila '+String.fromCharCode(65+$('variants').children.length);title.setAttribute('aria-label','Nome della fila');const area=el('textarea',undefined,'traceedit');area.value=text;area.rows=6;area.placeholder='Scrivi o incolla la traccia della verifica…';area.setAttribute('aria-label','Traccia');const file=el('input');file.type='file';file.accept='.txt,.md,text/plain';file.hidden=true;file.onchange=async()=>{if(file.files[0]){area.value=await file.files[0].text();file.value='';}};head.append(title,button('Importa testo',()=>file.click(),'miniBtn'),button('Rimuovi',()=>{if($('variants').children.length>1){holder.remove();showVariants();}},'miniBtn'),file);holder.append(head,area);$('variants').append(holder);showVariants($('variants').children.length-1);}
+async function chooseArchivedTrace(area){
+ const heading=el('h2','Importa testo dall’archivio');
+ heading.id='archivedTraceHeading';
+ const dialog=el('dialog',undefined,'rcDialog archivedTraceDialog');
+ dialog.setAttribute('aria-labelledby',heading.id);
+ const status=el('p','Caricamento dei documenti…');
+ status.setAttribute('role','status');
+ const picker=el('select');
+ picker.setAttribute('aria-label','Documento di testo');
+ picker.hidden=true;
+ const importButton=button('Importa nella fila',async()=>{
+  const entry=entries[Number(picker.value)];
+  if(!entry)return;
+  importButton.disabled=true;
+  picker.disabled=true;
+  status.textContent='Lettura del documento…';
+  try{
+   const content=await (await documentBlob(entry)).text();
+   if(!dialog.open||!area.isConnected||tab!=='create'||epoch!==cloudLoadEpoch||!teacherAuthenticated)return;
+   if(area.value.trim()&&!confirm('Sostituire il testo già presente in questa fila?')){
+    status.textContent='';
+    return;
+   }
+   area.value=content;
+   dialog.close();
+   area.focus();
+  }catch{
+   if(dialog.open)status.textContent='Impossibile leggere il documento. Controlla che sia ancora in archivio e riprova.';
+  }finally{
+   importButton.disabled=false;
+   picker.disabled=false;
+  }
+ },'primary');
+ importButton.disabled=true;
+ const close=button('Annulla',()=>dialog.close());
+ const actions=el('div',undefined,'actionsx');
+ actions.append(close,importButton);
+ dialog.append(heading,status,picker,actions);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+ const epoch=cloudLoadEpoch;
+ let entries=[];
+ try{
+  entries=(await fileEntries('uploads')).filter(entry=>/\.(txt|md)$/i.test(entry.name));
+  if(!dialog.open)return;
+  if(!entries.length){
+   status.textContent='Nessun file .txt o .md nell’archivio.';
+   return;
+  }
+  picker.append(...entries.map((entry,index)=>option(String(index),entry.name+' · '+entry.detail)));
+  picker.hidden=false;
+  importButton.disabled=false;
+  status.textContent='Scegli un file .txt o .md da usare come traccia.';
+  picker.focus();
+ }catch{
+  if(dialog.open)status.textContent='Archivio non disponibile. Controlla la connessione e riprova.';
+ }
+}
+
+function addVariant(text='',label=''){const holder=el('div',undefined,'variant'),head=el('div',undefined,'actionsx'),title=el('input');title.className='variant-name';title.placeholder='Fila A';title.maxLength=35;title.value=label||'Fila '+String.fromCharCode(65+$('variants').children.length);title.setAttribute('aria-label','Nome della fila');const area=el('textarea',undefined,'traceedit');area.value=text;area.rows=6;area.placeholder='Scrivi o incolla la traccia della verifica…';area.setAttribute('aria-label','Traccia');const file=el('input');file.type='file';file.accept='.txt,.md,text/plain';file.hidden=true;file.onchange=async()=>{if(file.files[0]){area.value=await file.files[0].text();file.value='';}};head.append(title,button('Importa testo',()=>file.click(),'miniBtn'),button('Dall’archivio',()=>chooseArchivedTrace(area),'miniBtn'),button('Rimuovi',()=>{if($('variants').children.length>1){holder.remove();showVariants();}},'miniBtn'),file);holder.append(head,area);$('variants').append(holder);showVariants($('variants').children.length-1);}
 function editExam(exam=null){editingExam=exam?.id||null;$('examFormTitle').textContent=exam?'Modifica verifica':'Genera verifica';$('examTitle').value=exam?.title||'';$('examLang').value=exam?.lang||'c';$('examDuration').value=exam?.duration||60;$('variants').replaceChildren();for(const v of exam?.variants||[{label:'Fila A',text:''}])addVariant(v.text,v.label);showVariants(0);msg('examMsg','');showTab('create');}
 $('newExam').onclick=()=>editExam();$('addVariant').onclick=()=>addVariant();addVariant();$('examForm').onsubmit=async e=>{e.preventDefault();const variants=[...$('variants').children].map((v,i)=>({id:'v'+i,label:v.querySelector('.variant-name').value.trim(),text:v.querySelector('textarea').value.trim()}));const missing=variants.findIndex(v=>!v.label||!v.text);if(missing>=0){showVariants(missing);return msg('examMsg','Completa il nome e il testo di questa traccia.');}if(new Set(variants.map(v=>v.label.toLowerCase())).size!==variants.length)return msg('examMsg','Inserisci nomi di fila distinti.');const item={id:editingExam||uid(),created:list('exams').find(x=>x.id===editingExam)?.created||Date.now(),title:$('examTitle').value.trim(),lang:$('examLang').value,duration:Number($('examDuration').value),variants};if(!item.title)return msg('examMsg','Inserisci un titolo.');if(!await saveTeacherData('exams',[...list('exams').filter(x=>x.id!==item.id),item]))return msg('examMsg','Salvataggio non riuscito.');editingExam=null;$('examForm').reset();$('variants').replaceChildren();addVariant();$('examFormTitle').textContent='Genera verifica';showTab('archive');};
 let selectedClassId='',classDetailPage=0,classView='roster',classEditing=false;
