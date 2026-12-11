@@ -1,6 +1,6 @@
 # Backend Supabase di Exam Lab
 
-La migrazione `migrations/202612110001_examlab_v1.sql` contiene tutto ciò che serve per ricostruire il backend:
+Le migrazioni in `migrations/` contengono tutto ciò che serve per ricostruire il backend:
 
 - archivio privato di classi, verifiche e impostazioni del docente;
 - sessioni e partecipanti autoritativi;
@@ -10,6 +10,11 @@ La migrazione `migrations/202612110001_examlab_v1.sql` contiene tutto ciò che s
 - hash SHA-256 per PIN e token di accesso;
 - revisione ottimistica del sorgente, consegna definitiva e scadenza server;
 - rimozione delle altre tracce prima di rispondere allo studente.
+- conservazione selezionabile di 90 o 120 giorni e cancellazione giornaliera tramite Supabase Cron.
+
+La scadenza è salvata dal database dentro la sessione. Alla scadenza vengono
+eliminate insieme la sessione e le relative consegne grazie alla chiave esterna
+`on delete cascade`. Il job si chiama `examlab-retention-daily`.
 
 ## Applicazione
 

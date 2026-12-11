@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prepara dist/ con la home, il corso e i giochi; esclude test e strumenti locali."""
 from pathlib import Path
+import hashlib
 import shutil
 import sys
 
@@ -56,6 +57,18 @@ def build():
 </head><body><p><a href="{destination}">Apri il gioco</a></p></body></html>
 ''')
     optimize(OUTPUT)
+    # Fingerprint Exam Lab assets in the published HTML. Browsers otherwise
+    # tend to retain the large CSS/JS files while iterating through Live Server.
+    exam_lab = OUTPUT / "exam-lab"
+    exam_index = exam_lab / "index.html"
+    if exam_index.is_file():
+        html = exam_index.read_text(encoding="utf-8")
+        for asset in ("styles.css", "app.js"):
+            asset_path = exam_lab / asset
+            if asset_path.is_file():
+                version = hashlib.sha256(asset_path.read_bytes()).hexdigest()[:12]
+                html = html.replace(f'"{asset}"', f'"{asset}?v={version}"')
+        exam_index.write_text(html, encoding="utf-8")
     for page in OUTPUT.rglob("*.html"):
         html = page.read_text(encoding="utf-8")
         if page.relative_to(OUTPUT).as_posix() not in LEGACY_REDIRECTS:

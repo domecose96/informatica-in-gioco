@@ -20,6 +20,7 @@ begin
     'mode', 'sync',
     'requirePin', false,
     'requireApproval', true,
+    'retentionDays', 90,
     'classId', 'class-1',
     'className', '3A',
     'roster', jsonb_build_array('mario.rossi'),
@@ -34,6 +35,8 @@ begin
     )
   ));
   assert jsonb_array_length(snapshot->'sessions') = 1, 'creazione sessione fallita';
+  assert snapshot#>>'{sessions,0,session,retentionDays}' = '90', 'conservazione sessione errata';
+  assert (snapshot#>>'{sessions,0,session,expiresAt}')::bigint > public.examlab_now_ms(), 'scadenza sessione assente';
 
   student := public.examlab_v1_student('ABC234', 'mario.rossi', null, token, 'join', '{}'::jsonb);
   assert student#>>'{lobby,approved}' = 'false', 'approvazione iniziale non corretta';
