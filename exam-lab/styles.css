@@ -898,3 +898,9 @@ span.CodeMirror-selectedtext { background: none; }
   #portal #teacherNav button>span:last-child{display:none}
   #portal .sessionRow>.iconTile{display:none}
 }
+
+.uploadErrorDialog{border-color:#a45e56}
+.uploadErrorDialog h2{color:#ffb1a7}
+.uploadErrorDialog ul{list-style:none;padding:0;display:grid;gap:8px;max-height:40vh;overflow:auto}
+.uploadErrorDialog li{padding:10px 12px;border:1px solid #6f4a49;border-radius:8px;background:#31252a;overflow-wrap:anywhere}
+.uploadErrorDialog li span{display:block;color:#e3c9c7;margin-top:4px}
