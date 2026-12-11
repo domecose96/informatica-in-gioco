@@ -70,7 +70,7 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: url("assets/telefono.webp") center / 100% 100% no-repeat;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -1948,7 +1948,7 @@
   clip-path: inset(0.5% 6% round 14% 14% 12% 12% / 8% 8% 7% 7%);
   overflow: visible;
   border: 0;
-  background: transparent;
+  background: url("assets/telefono.webp") center / 100% 100% no-repeat;
   box-shadow: none;
 }
 body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
