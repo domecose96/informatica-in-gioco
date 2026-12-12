@@ -32,5 +32,6 @@ if __name__ == '__main__':
     paths = re.findall(r"^    \['([^']+/index\.html)', '[^']+'\],?$", source.read_text(), re.M)
     if not paths:
         sys.exit('Nessuna scheda con contatore trovata.')
-    counts = {f'/{path}': fetch_count(f'/{path}') for path in paths}
+    aliases = [f'/{path.removesuffix("index.html")}' for path in paths]
+    counts = {path: fetch_count(path) for path in [*(f'/{path}' for path in paths), *aliases]}
     print(json.dumps(counts, indent=2, sort_keys=True))
