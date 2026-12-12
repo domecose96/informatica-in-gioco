@@ -2,6 +2,7 @@
 """Prepara dist/ con la home, il corso e i giochi; esclude test e strumenti locali."""
 from pathlib import Path
 import hashlib
+import re
 import shutil
 import sys
 
@@ -57,6 +58,8 @@ def build():
 </head><body><p><a href="{destination}">Apri il gioco</a></p></body></html>
 ''')
     optimize(OUTPUT)
+    feedback = (ROOT / "home-assets" / "feedback.js").read_text(encoding="utf-8")
+    counted_pages = set(re.findall(r"^    \['([^']+/index\.html)', '[^']+'\],?$", feedback, re.M))
     # Fingerprint Exam Lab assets in the published HTML. Browsers otherwise
     # tend to retain the large CSS/JS files while iterating through Live Server.
     exam_lab = OUTPUT / "exam-lab"
@@ -71,9 +74,13 @@ def build():
         exam_index.write_text(html, encoding="utf-8")
     for page in OUTPUT.rglob("*.html"):
         html = page.read_text(encoding="utf-8")
-        if page.relative_to(OUTPUT).as_posix() not in LEGACY_REDIRECTS:
+        relative = page.relative_to(OUTPUT).as_posix()
+        if relative not in LEGACY_REDIRECTS:
             if "data-goatcounter=\"https://domecose.goatcounter.com/count\"" not in html and "</head>" in html:
-                page.write_text(html.replace("</head>", GOATCOUNTER_SNIPPET + "</head>", 1), encoding="utf-8")
+                snippet = GOATCOUNTER_SNIPPET
+                if relative in counted_pages:
+                    snippet = snippet.replace(" async ", f""" data-goatcounter-settings='{{"path":"/{relative}"}}' async """)
+                page.write_text(html.replace("</head>", snippet + "</head>", 1), encoding="utf-8")
     return OUTPUT
 
 if __name__ == "__main__":

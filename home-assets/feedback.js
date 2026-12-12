@@ -99,7 +99,7 @@
     }
   }
 
-  async function readViews(path, element) {
+  async function readPathCount(path) {
     const endpoint = 'https://domecose.goatcounter.com/counter/';
     const data = await fetchCounts(endpoint + encodeURIComponent(path) + '.json', true);
     const count = data?.count;
@@ -114,9 +114,15 @@
       if (Number.isSafeInteger(published) && published >= 0) views = published;
     }
 
-    if (!Number.isSafeInteger(views)) return;
-    element.textContent = formatter.format(views);
-    element.parentElement.title = 'Visualizzazioni registrate da GoatCounter';
+    return Number.isSafeInteger(views) ? views : null;
+  }
+
+  async function readViews(path, element) {
+    const alias = path.replace(/index\.html$/, '');
+    const counts = await Promise.all([path, alias].map(readPathCount));
+    if (counts.every(count => count === null)) return;
+    element.textContent = formatter.format(counts.reduce((sum, count) => sum + (count ?? 0), 0));
+    element.parentElement.title = 'Visite registrate da GoatCounter, inclusi gli indirizzi precedenti';
   }
 
   for (const card of document.querySelectorAll('a.entry[href]')) {
