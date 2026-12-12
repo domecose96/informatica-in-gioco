@@ -1197,7 +1197,7 @@ span.CodeMirror-selectedtext { background: none; }
 #portal #teacherLogin .helper{
   min-width:0;
   --notice-height:2lh;
-  min-height:calc(var(--notice-height) + 17 * var(--u) + 1px);
+  min-height:calc(var(--notice-height) + 17 * var(--u) + 9px);
 }
 #portal #teacherLogin .helper span{
   min-width:0;
@@ -1210,7 +1210,16 @@ span.CodeMirror-selectedtext { background: none; }
 }
 #portal #teacherLogin #loginMsg:empty,
 #portal #teacherLogin #loginMsg:not(:empty) + #loginHelp{display:none}
-#portal #teacherLogin .helper:has(#loginMsg:not(:empty)){color:#ffad8b}
+#portal #teacherLogin #loginMsg:not(:empty){
+  flex:1 1 0;
+  box-sizing:border-box;
+  max-height:calc(var(--notice-height) + 8px);
+  padding:4px 8px;
+  color:#ffb48c;
+  background:#ff8a3210;
+  box-shadow:inset 0 0 0 1px #a3694570;
+  border-radius:6px;
+}
 #portal :is([data-page=login],[data-page=student]) .accessAside{gap:calc(10 * var(--u))}
 #portal :is([data-page=login],[data-page=student]) .accessAside .feature + .feature{
   flex-grow:1;
