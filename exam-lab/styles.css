@@ -390,8 +390,9 @@ span.CodeMirror-selectedtext { background: none; }
 #portal #teacherPanels .exTable{table-layout:fixed;width:100%;font-size:calc(15 * var(--u))}
 #portal #teacherPanels .exTable th,#portal #teacherPanels .exTable td{padding:calc(7 * var(--u)) calc(10 * var(--u));white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 #portal #launchForm .exTable select{width:min(100%,calc(190 * var(--u)));padding:calc(6 * var(--u)) calc(10 * var(--u));font-size:calc(15 * var(--u))}
-#portal #launchForm .actionsx:last-of-type{border-top:1px solid #344252;padding-top:calc(10 * var(--u));margin-top:calc(9 * var(--u))}
+#portal #launchForm>.actionsx:last-of-type{border-top:1px solid #344252;padding-top:calc(10 * var(--u));margin-top:calc(9 * var(--u))}
 #portal #archiveList,#portal #filesList,#portal #classList{overflow:hidden;min-height:0;flex:1}
+#portal #filesList{gap:calc(6 * var(--u))}
 #portal #classList{display:flex;flex-direction:column;gap:calc(8 * var(--u));margin:calc(12 * var(--u)) 0 0}
 #portal #classList .itemx{flex:none;padding:calc(9 * var(--u));gap:calc(8 * var(--u))}
 #portal #classList .itemx p{margin:calc(3 * var(--u)) 0}
@@ -416,14 +417,81 @@ span.CodeMirror-selectedtext { background: none; }
 #portal #monitorBody .exTable th,#portal #monitorBody .exTable td{padding:calc(5 * var(--u));line-height:1.2}
 #portal #monitorBody .exTable button{font-size:calc(12 * var(--u));padding:calc(5 * var(--u));white-space:normal;margin:calc(3 * var(--u)) 0 0}
 #portal #monitorBody .mutedx{font-size:calc(12 * var(--u))}
-#portal #securityForm{gap:calc(3 * var(--u))}
-#portal #securityForm .shortcut-mods{margin:calc(7 * var(--u)) 0}
-#portal #shortcutPreview{margin:calc(6 * var(--u)) 0;font-size:calc(17 * var(--u))}
-#portal #securityForm>label{margin:calc(7 * var(--u)) 0!important}
-#portal #securityForm .noticex{margin:calc(8 * var(--u)) 0 0;padding:calc(8 * var(--u));font-size:calc(12 * var(--u))}
+#portal #teacherPanels #securityForm{
+  gap:clamp(14px,calc(22 * var(--u)),26px);
+  overflow:auto;
+}
+#portal #securityForm .examSettingsHeading{
+  position:static;display:flex;align-items:flex-start;gap:14px;
+  padding:0;background:none;border:0;flex:none;
+}
+#portal .examSettingsHeading .iconTile{flex:none}
+#portal #securityForm :is(.examSettingsHeading,.examSettingsCard) p{color:#aab9cc}
+#portal .examSettingsGrid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(12px,calc(18 * var(--u)),24px);
+}
+#portal .examSettingsCard{
+  min-width:0;padding:clamp(14px,calc(20 * var(--u)),26px);
+  border:1px solid #35465a;border-radius:calc(16 * var(--u));
+  background:linear-gradient(145deg,#192534,#141d2a);
+}
+#portal .examModifierGroup{border:0;padding:0;margin:16px 0;min-width:0}
+#portal .examModifierGroup legend,#portal .examShortcutFields label,#portal .examShortcutResult>span{
+  color:#b5c3d6;font-size:clamp(12px,calc(14 * var(--u)),17px);
+}
+#portal .examModifiers{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#portal .examModifiers label{position:relative;cursor:pointer}
+#portal .examModifiers input{
+  position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;
+}
+#portal .examModifiers label span{
+  display:grid;place-items:center;min-height:36px;padding:4px 11px;
+  border:1px solid #3b5068;border-radius:8px;background:#1a293a;color:#c6d3e2;font-weight:650;
+}
+#portal .examModifiers input:checked+span{background:#3a2b23;border-color:#ab6e43;color:#ffad69}
+#portal .examModifiers input:focus-visible+span{outline:2px solid #ff963e;outline-offset:2px}
+#portal .examShortcutFields{display:grid;grid-template-columns:minmax(76px,.45fr) minmax(0,1fr);gap:12px}
+#portal .examShortcutResult{display:grid;align-content:start;gap:6px}
+#portal #shortcutPreview{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0;min-height:36px;color:#aab9cc}
+#portal #shortcutPreview kbd{
+  padding:4px 7px;border:1px solid #69503c;border-bottom-width:2px;
+  border-radius:6px;background:#2c2523;color:#ffb57e;font:600 .92em ui-monospace,monospace;
+}
+#portal .examExitPin{margin-top:14px}
+#portal .examProtectionControl{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+  padding:12px;margin:12px 0;border:1px solid #3a4b60;border-radius:11px;background:#151f2c;cursor:pointer;
+}
+#portal .examProtectionControl:has(input:checked){border-color:#966540;background:#302822}
+#portal .examProtectionControl strong{display:block;color:#e5eaf2}
+#portal .examProtectionControl small{margin-top:5px;line-height:1.4;color:#b5c3d6;font-size:.88em;letter-spacing:0}
+#portal #strictExit{
+  appearance:none;flex:none;width:38px;height:22px;padding:0;margin:1px 0 0;
+  display:grid;align-items:center;border:1px solid #60748c;border-radius:999px;background:#253447;cursor:pointer;
+}
+#portal #strictExit::before{
+  content:"";width:14px;height:14px;margin-left:3px;border-radius:50%;background:#c5d0dc;
+}
+#portal #strictExit:checked{background:#ff963e;border-color:#ffb577}
+#portal #strictExit:checked::before{transform:translateX(16px);background:#26201d}
+#portal .examFullscreenHelp{border-top:1px solid #35465a;padding-top:12px;color:#b9c9dc}
+#portal .examFullscreenHelp summary{cursor:pointer;font-weight:650}
+#portal .examSettingsFooter{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-top:auto;flex:none;padding-top:12px;border-top:1px solid #35465a;
+}
+#portal #securityForm .examSettingsFooter .actionsx{margin:0 0 0 auto;flex-direction:row-reverse;justify-content:flex-start}
+@media(max-width:850px){
+  #portal .examSettingsGrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(forced-colors:active){
+  #portal #strictExit{appearance:auto}
+  #portal #strictExit::before{display:none}
+  #portal .examModifiers input:checked+span{outline:2px solid Highlight}
+}
 #portal .pager{gap:calc(9 * var(--u));margin-top:calc(6 * var(--u));min-height:calc(28 * var(--u))}
 #portal .pager button{min-width:calc(34 * var(--u))}
-#portal #archivePager:empty,#portal #filesPager:empty,#portal #classPager:empty,#portal #assignPager:empty,#portal #monitorPager:empty{display:flex;visibility:hidden}
 #portal #assignPager,#portal #monitorPager{justify-content:flex-end;flex:none}
 #portal #teacherPanels .exTable th{font-size:calc(12 * var(--u))}
 #portal #teacherPanels .exTable td{vertical-align:middle}
@@ -446,6 +514,15 @@ span.CodeMirror-selectedtext { background: none; }
 #filePreviewDialog .cardx{width:min(920px,94vw);max-width:920px;height:min(720px,88dvh);text-align:left;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:20px;min-height:0}
 #filePreviewDialog .previewHead{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;flex:none}
 #filePreviewDialog .previewHead>div{min-width:0}
+#filePreviewDialog .previewTools{display:flex;align-items:center;gap:6px;flex:none}
+#previewRefresh{width:32px;height:32px;padding:0;display:grid;place-items:center}
+#previewRefresh svg{width:16px;height:16px}
+#previewRefreshStatus{font-size:12px;color:var(--muted);text-align:left}
+#previewRefreshStatus:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+  #previewRefresh.refreshing svg{animation:preview-refresh-spin .8s linear infinite}
+}
+@keyframes preview-refresh-spin{to{transform:rotate(360deg)}}
 #filePreviewDialog h2{overflow-wrap:anywhere;margin:0;font-size:22px}
 #filePreviewDialog p{margin:4px 0;line-height:1.35;overflow-wrap:anywhere}
 #filePreviewDialog pre{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#090e17;border:1px solid #35445a;border-radius:12px;padding:16px;margin:0;font:14px/1.6 Consolas,monospace;color:#e5edf7;user-select:text;tab-size:4}
@@ -488,9 +565,64 @@ span.CodeMirror-selectedtext { background: none; }
 #portal .unlockInputs button{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;margin:0;font-size:calc(14 * var(--u));padding:calc(10 * var(--u))}
 #portal #unlockFeedback{font-size:calc(12 * var(--u));color:#86dcb0;letter-spacing:0;min-height:0;line-height:1.2}
 #portal #unlockFeedback:empty{display:none}
-#portal #monitorBody .blockedRow td{background:#ff743b0d}
-#portal #monitorBody .unlockRowBtn{display:inline-flex;align-items:center;gap:5px;color:#ffb27b;border-color:#a56843;background:#442d24}
-#portal #monitorBody .unlockRowBtn svg{width:13px;height:13px}
+#portal #teacherPanels #monitorBody .tablewrap:has(.monitorResultsTable){overflow-x:auto}
+#portal #monitorBody .monitorResultsTable{
+  min-width:690px;border-collapse:separate;border-spacing:0 4px;
+}
+#portal #monitorBody .monitorResultsTable .monitorStudentCol{width:26%}
+#portal #monitorBody .monitorResultsTable .monitorStatusCol{width:19%}
+#portal #monitorBody .monitorResultsTable .monitorClockCol{width:14%}
+#portal #monitorBody .monitorResultsTable .monitorExitCol{width:23%}
+#portal #monitorBody .monitorResultsTable :is(th,td){
+  padding:clamp(4px,calc(6 * var(--u)),8px) clamp(8px,calc(14 * var(--u)),16px);vertical-align:middle;
+}
+#portal #monitorBody .monitorResultsTable thead th{border-bottom:0}
+#portal #monitorBody .monitorResultsTable tbody :is(th,td){
+  background:#151f2c;border-block:1px solid #2d3d50;
+}
+#portal #monitorBody .monitorResultsTable .monitorIdentity{
+  border-inline-start:1px solid #2d3d50;border-radius:9px 0 0 9px;
+  color:#e4ebf6;font-weight:650;font-size:inherit;text-transform:none;
+}
+#portal #monitorBody .monitorResultsTable tbody td:last-child{
+  border-inline-end:1px solid #2d3d50;border-radius:0 9px 9px 0;
+}
+#portal #monitorBody .monitorResultsTable .blockedRow :is(th,td){background:#241f23;border-color:#554038}
+#portal .monitorMeta{
+  display:block;margin-top:3px;color:#a6b7ca;font-size:.88em;font-weight:400;
+  font-variant-numeric:tabular-nums;
+}
+#portal .monitorContact{display:flex;flex-wrap:wrap;column-gap:5px}
+#portal .monitorTiming strong{font-variant-numeric:tabular-nums}
+#portal .monitorStatus{
+  display:inline-block;padding:3px 7px;border-radius:6px;background:#243244;font-weight:650;
+}
+#portal .monitorStatus.live{background:#1b352e}
+#portal .monitorStatus.done,#portal .monitorStatus.warning{background:#3a2a23;color:#ffb77d}
+#portal .monitorExitState{display:flex;align-items:center;gap:7px}
+#portal .monitorExitBadge{
+  flex:none;display:grid;place-items:center;min-width:24px;min-height:24px;
+  padding-inline:4px;border:1px solid #384b61;border-radius:7px;
+  background:#1b2736;color:#acbdd0;font-weight:650;font-variant-numeric:tabular-nums;
+}
+#portal .monitorExitState:has(.monitorExitDetail) .monitorExitBadge{
+  border-color:#79543b;background:#332922;color:#ffc198;
+}
+#portal .monitorExitDetail{flex:1;min-width:0}
+#portal .monitorExitReason{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;overflow-wrap:anywhere;color:#d4deeb;
+}
+#portal .monitorActionsLayout{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+#portal #monitorBody .monitorActionsLayout .monitorMore{grid-column:2;margin:0}
+#portal .monitorRowActions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#portal #monitorBody .monitorRowActions button{margin:0}
+#portal .monitorSubmissionMeta{margin:0 0 4px}
+#portal #monitorBody .exTable button.unlockRowBtn{
+  display:inline-grid;place-items:center;flex:none;width:24px;height:24px;
+  padding:0;margin:0;margin-inline-start:auto;
+}
+#portal #monitorBody .unlockRowBtn svg{display:block;width:13px;height:13px}
 @media(max-width:700px){#portal .monitorControl{grid-template-columns:1fr;gap:5px}}
 
 /* V17 · shared toolbar and custom language menu */
@@ -604,15 +736,23 @@ span.CodeMirror-selectedtext { background: none; }
 @media(max-width:740px){#portal>header .brandWord,#editorApp>header .brandWord{display:none}#editorApp>header .toolbarButton{padding-inline:6px}#editorApp>header #examMeta{gap:3px}#editorApp>header .topTools{padding-left:4px}}
 
 /* Conservazione automatica delle sessioni */
-#portal .launchOptions22{grid-template-columns:1.35fr .65fr .75fr 1fr}
 #portal .sessionMeta .retentionTimer{color:#7fd9a5}
 #portal .sessionMeta .retentionTimer.warn{color:#ffb067;font-weight:650}
 #portal #dashActive{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:calc(10 * var(--u));margin:calc(12 * var(--u)) 0}
 #portal #dashActive .sessionRow{width:100%;min-height:calc(69 * var(--u))}
-@media(max-width:980px){#portal .launchOptions22{grid-template-columns:1fr 1fr}}
 
 /* V22 · teacher workflow and waiting room */
 #portal .dashboard22{height:100%;display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:calc(18 * var(--u));min-height:0}#portal .dashMain,#portal .dashQuick{display:flex;flex-direction:column;min-height:0;gap:10px;overflow:hidden}#portal #dashActive{flex:1;min-height:0;overflow:hidden}#portal .dashQuick .fileLink{flex:none}#portal .launchOptions22{display:grid;grid-template-columns:1.55fr .7fr 1fr;gap:10px;align-items:end;flex:none;margin-top:8px}#portal .pinOption22{display:flex;align-items:center;gap:7px;min-height:36px;font-size:13px;color:#c1d0e0}#portal .pinOption22 input{width:auto}#portal #launchForm .tablewrap{flex:1;min-height:0}#portal [data-page=waiting]{display:grid;place-items:center;padding:16px;min-height:0}#portal .waiting22{width:min(520px,96%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(7px,1.3vh,14px);padding:clamp(16px,3vh,32px);max-height:100%}#portal .waiting22 h1{font-size:clamp(25px,3vw,39px);line-height:1.1}#portal .waiting22 p{color:#aabed2;font-size:14px}#portal .waiting22 .iconTile{width:52px;height:52px}#portal .waitDetails22{width:100%;background:#101a27;border:1px solid #35465b;border-radius:12px;padding:12px 16px;display:grid;gap:8px;text-align:left}#portal .waitDetails22 div{display:flex;justify-content:space-between;gap:12px}#portal .waitDetails22 span{color:#a1b2c8}#portal .waitingStatus22{display:flex;align-items:center;gap:8px;color:#79e3ab}#portal .waiting22 button{margin:0}#portal .lobbyTop22{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}#portal .lobbyTop22 .lobbyInfo22{flex:1;min-width:145px}#portal .lobbyTop22 button{margin:0;padding:7px 10px;font-size:13px}#portal .lobbyProgress22{height:6px;border-radius:9px;background:#334253;overflow:hidden;flex:none;margin:5px 0}#portal .lobbyProgress22 i{display:block;height:100%;background:#ff963e}#portal .lobbyNote22{font-size:12px;color:#a8bed2;flex:none}#portal .lobbyReady22{color:#79e3ab;font-weight:650}#portal .lobbyAbsent22{color:#93a5b9}#portal #monitorBody.lobbyView22{display:flex;flex-direction:column;min-height:0;gap:7px;flex:1}#portal #monitorBody.lobbyView22 .tablewrap{flex:1;min-height:0;max-height:none;overflow:hidden}#portal #monitorBody.lobbyView22 .exTable td{padding:7px 9px}#portal #monitorBody.lobbyView22 .exTable th{padding:7px 9px}#portal #monitorBody.lobbyView22 .pager{margin-top:0}#portal #joinPinField{margin:0}#portal #joinPinField input{min-height:32px}#portal [data-page=student]:has(#joinPinField:not([hidden])){gap:clamp(8px,2vh,20px);padding-bottom:12px}#portal [data-page=student]:has(#joinPinField:not([hidden])) .accessCard{gap:8px}#portal [data-page=student]:has(#joinPinField:not([hidden])) .accessHero .iconTile{display:none}
+#portal .launchAssignmentBar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:4px 16px;flex:none;margin-top:8px;
+}
+#portal .launchChecks{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
+#portal .launchChecks input{flex:none}
+#portal #teacherPanels #launchForm .launchAssignmentActions{margin:0 0 0 auto;justify-content:flex-end}
+#portal #launchForm .launchAssignmentActions button[aria-pressed=true]{
+  color:#ffb077;background:#382921;border-color:#ad7043;box-shadow:inset 0 1px 0 #ffb07726;
+}
 @media(max-height:760px){#portal .launchOptions22{margin-top:4px}#portal .waiting22 .iconTile{display:none}#portal .waiting22{gap:7px;padding:14px}#portal .waiting22 .waitDetails22{gap:5px}#portal .lobbyTop22 button{padding:5px 8px}#portal [data-page=student]:has(#joinPinField:not([hidden])) .accessHero h1{font-size:32px}}
 
 /* V23 · dashboard and contextual workspace */
@@ -665,10 +805,10 @@ span.CodeMirror-selectedtext { background: none; }
 #portal .cloudAuthLinks button:disabled,#portal .cloudGoogle:disabled{opacity:.45;cursor:not-allowed}
 #portal .cloudAuthLinks button{font-size:clamp(11px,1vw,14px);background:none;border:0;color:#ff963e;padding:4px 0;margin:0;white-space:normal}
 #portal .cloudGoogle{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:0;padding:8px;background:#1a2532;border:1px solid #42536a;font-size:clamp(12px,1vw,15px)}
-#portal [data-page=login] .accessCard{padding-top:calc(20 * var(--u));padding-bottom:calc(20 * var(--u));gap:calc(8 * var(--u))}
-#portal [data-page=login] .accessCard .fieldx{margin-bottom:calc(8 * var(--u))}
-#portal [data-page=login] .accessCard .helper{margin-top:calc(5 * var(--u))}
-#portal [data-page=login] .accessCard .accessSubmit{margin-top:calc(5 * var(--u))}
+#portal :is([data-page=login],[data-page=student]) .accessCard{padding-block:calc(20 * var(--u));gap:calc(8 * var(--u))}
+#portal :is([data-page=login],[data-page=student]) .accessCard .fieldx{margin-bottom:calc(8 * var(--u))}
+#portal :is([data-page=login],[data-page=student]) .accessCard .helper{margin-top:calc(5 * var(--u))}
+#portal :is([data-page=login],[data-page=student]) .accessCard .accessSubmit{margin-top:calc(5 * var(--u))}
 
 /* V29 · teacher layout refinements (visual only) */
 #portal .dashboard22{align-items:stretch}
@@ -684,6 +824,11 @@ span.CodeMirror-selectedtext { background: none; }
   line-height:1.25;
 }
 #portal #launchForm .exTable select{padding-right:clamp(36px,calc(44 * var(--u)),52px)}
+#portal #assignRows input[type=number]{
+  width:min(100%,4.5rem);
+  padding:calc(6 * var(--u)) calc(10 * var(--u));
+  font-size:calc(15 * var(--u));
+}
 #portal select:disabled{cursor:not-allowed}
 @media(forced-colors:active){#portal select{-webkit-appearance:auto;appearance:auto;background-image:none}}
 /* Same label row and same control row for session and student selection. */
@@ -700,7 +845,7 @@ span.CodeMirror-selectedtext { background: none; }
 #portal #unlockSelected{padding-block:0;justify-content:center}
 
 /* V30 · compact live-monitor submission actions */
-#portal #monitorBody .monitorSubmissionActions{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;margin-top:3px;white-space:nowrap}
+#portal #monitorBody .exTable tbody tr{height:var(--monitor-row-height,auto)}
 #portal #monitorBody .exTable button.monitorSubmissionIcon{display:inline-grid;place-items:center;box-sizing:border-box;width:clamp(28px,calc(34 * var(--u)),36px);height:clamp(28px,calc(34 * var(--u)),36px);padding:0;margin:0;flex:none;border-radius:8px;white-space:nowrap}
 #portal #monitorBody .monitorSubmissionIcon .iconGlyph svg{width:17px;height:17px}
 #portal #monitorBody .monitorSubmissionIcon:focus-visible{outline:2px solid #ff963e;outline-offset:2px}
@@ -708,7 +853,6 @@ span.CodeMirror-selectedtext { background: none; }
 .rcDialog{background:#15202e;color:#e4edf7;border:1px solid #405267;border-radius:16px;padding:24px;width:min(560px,90vw);max-height:80vh;overflow:auto;box-shadow:0 20px 70px #0008}.rcDialog::backdrop{background:#080d16bb}.rcDialog h2{margin:0 0 12px}.rcDialog h3{margin:18px 0 8px}.rcDialog p{font-size:13px;color:#b8c8db}.rcDialog .actionsx{flex-wrap:wrap;gap:8px}.rcDialog label{display:grid;gap:6px;margin:12px 0}.rcEvents{max-height:220px;overflow:auto}.rcDialog input{width:100%}
 
 /* RC2 · compact monitor controls and student management dialog */
-#portal #monitorBody .exTable .monitorDetailsCell{width:42px;padding:3px 4px;text-align:center;vertical-align:middle;white-space:nowrap;box-sizing:border-box}
 #portal #monitorBody .exTable button.monitorMore{width:30px;height:30px;background:transparent;border:1px solid transparent;color:#a8bed5;border-radius:8px}
 #portal #monitorBody .exTable button.monitorMore:hover,#portal #monitorBody .exTable button.monitorMore:focus-visible{background:#26364a;border-color:#43556a;color:#fff}
 .studentDetailDialog{box-sizing:border-box;width:min(510px,calc(100vw - 32px));padding:20px;max-height:calc(100dvh - 40px);background:#111923;border:1px solid #35465a;border-radius:18px;color:#e4edf7;font-family:inherit}
@@ -905,7 +1049,72 @@ span.CodeMirror-selectedtext { background: none; }
 .uploadErrorDialog li{padding:10px 12px;border:1px solid #6f4a49;border-radius:8px;background:#31252a;overflow-wrap:anywhere}
 .uploadErrorDialog li span{display:block;color:#e3c9c7;margin-top:4px}
 .archivedTraceDialog select{width:100%;margin-bottom:12px}
+
+/* Anchor both access pages to the same header and card grid. */
+#portal :is([data-page=login],[data-page=student]){
+  --access-zoom:clamp(.46,calc(100dvh / 680px),1);
+  justify-content:flex-start;
+  gap:calc(18 * var(--u));
+  padding:calc(14 * var(--u)) calc(22 * var(--u)) calc(18 * var(--u));
+}
+#portal :is([data-page=login],[data-page=student]) :is(.accessHero,.accessGrid){zoom:var(--access-zoom)}
+#portal :is([data-page=login],[data-page=student]) .accessHero h1{font-size:calc(43 * var(--u))}
+#portal [data-page=student]:has(#joinPinField:not([hidden])) .accessHero .iconTile{display:grid}
+#portal [data-page=student]:has(#joinPinField:not([hidden])) .accessHero h1{font-size:calc(43 * var(--u))}
+#portal [data-page=student]:has(#joinPinField:not([hidden])){gap:calc(18 * var(--u));padding-bottom:calc(18 * var(--u))}
+#portal [data-page=student]:has(#joinPinField:not([hidden])) .accessCard{gap:calc(8 * var(--u))}
+#portal #joinForm>.actionsx{margin:0;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#portal #joinForm>.actionsx button{margin:0;padding:4px 0;border:0;background:transparent;color:#ff963e;font-size:clamp(11px,1vw,14px)}
+#portal #joinForm>small{font-size:calc(13 * var(--u));letter-spacing:0;line-height:1.35}
+@media(max-width:750px){
+  #portal :is([data-page=login],[data-page=student]) .accessHero p{line-height:1.35;min-height:2.7em}
+}
+@media(max-height:600px){
+  #portal [data-page=student]:has(#joinPinField:not([hidden])) .accessHero .iconTile{display:none}
+}
+.examIdentity .archiveRetention{color:#86dcb0}
+#portal .examCell .archiveJoinCount{font-size:calc(11 * var(--u));letter-spacing:0;font-weight:400}
+#portal .examRow .examCell:has(.archiveJoinCount){flex-wrap:wrap}
+#portal .examCell .archiveJoinCount{flex-basis:100%}
 @media(max-width:850px){
   #portal #variants .variant .actionsx{flex-wrap:wrap}
   #portal #variants .variant-name{flex:1 0 100%}
 }
+
+.examSelect{position:relative;display:grid;min-width:0}
+#portal .unlockInputs .examSelect{flex:1}
+#portal .sessionTools .examSelect{max-width:23%}
+#portal .sessionTools .examSelect select{max-width:100%}
+#portal #launchForm .exTable .examSelect{width:min(100%,calc(190 * var(--u)))}
+#portal #launchForm .exTable .examSelect select{width:100%}
+.archivedTraceDialog .examSelect{margin-bottom:12px}
+.archivedTraceDialog .examSelect select{margin-bottom:0}
+.examSelectNative{opacity:0;pointer-events:none}
+#portal .examSelectTrigger,.examSelectTrigger{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;min-width:0;width:100%;margin:0;padding:0 10px;text-align:left;
+  color:var(--text);background:#192533;border:1px solid #35495e;
+  font:inherit;font-weight:500;
+}
+.examSelectTrigger:focus-visible{outline:2px solid #ff963e;outline-offset:2px}
+.examSelectValue{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#portal .examSelectTrigger .examSelectArrow,.examSelectTrigger .examSelectArrow{
+  display:grid;place-items:center;align-self:center;flex:none;
+  width:1.1em;height:1.1em;color:#aebed0;
+}
+#portal .examSelectTrigger .examSelectArrow svg,.examSelectTrigger .examSelectArrow svg{
+  display:block;width:100%;height:100%;transform:rotate(90deg);
+}
+.examSelectPopup{
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;max-width:calc(100vw - 16px);
+  overflow:auto;overscroll-behavior:contain;padding:5px;border:1px solid #40556c;
+  border-radius:11px;background:#15202e;color:var(--text);box-shadow:0 12px 32px #0009;
+}
+.examSelectPopup .examSelectOption{
+  display:block;width:100%;border:1px solid transparent;background:transparent;
+  padding:8px 11px;text-align:left;white-space:normal;overflow-wrap:anywhere;
+  border-radius:7px;font:inherit;
+}
+.examSelectPopup .examSelectOption[aria-selected=true]{color:#ffac6e;background:#392a23}
+.examSelectPopup .examSelectOption:hover:not(:disabled),
+.examSelectPopup .examSelectOption:focus-visible{background:#26374b;border-color:#637b96;outline:none}
