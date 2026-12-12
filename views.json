@@ -1,8 +1,14 @@
 {
+  "/archivio-ombra/": 0,
   "/archivio-ombra/index.html": 4,
+  "/atelier-java/": 1,
   "/atelier-java/index.html": 2,
+  "/exam-lab/": 0,
   "/exam-lab/index.html": 5,
+  "/lezioni/sql/": 0,
   "/lezioni/sql/index.html": 8,
+  "/programma-il-robot/": 0,
   "/programma-il-robot/index.html": 8,
-  "/rete-zero/index.html": 2
+  "/rete-zero/": 0,
+  "/rete-zero/index.html": 4
 }
