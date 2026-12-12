@@ -39,3 +39,4 @@ Non inserire mai nel frontend una chiave `service_role`. `cloud-config.js` deve 
 Azioni docente: `list`, `sources`, `create`, `start`, `close`, `approve`, `approve_all`, `revoke_access`, `unlock`, `extend`, `finish_student`, `delete`.
 
 Azioni studente: `join`, `leave`, `exit`, `enter`, `poll`, `save`, `incident`, `submit`.
+

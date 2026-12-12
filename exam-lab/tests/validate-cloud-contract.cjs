@@ -57,3 +57,4 @@ assert.match(app, /Eliminazione tra '\+days\+' giorni/,
   'Il docente deve vedere il timer di conservazione');
 
 console.log('Exam Lab cloud: contratto RPC e protezioni verificati.');
+

@@ -427,3 +427,4 @@ revoke all on function public.examlab_now_ms() from public, anon, authenticated;
 revoke all on function public.examlab_teacher_snapshot(uuid) from public, anon, authenticated;
 revoke all on function public.examlab_student_session(jsonb, text) from public, anon, authenticated;
 revoke all on function public.examlab_hash(text) from public, anon, authenticated;
+
