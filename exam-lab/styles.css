@@ -1194,12 +1194,23 @@ span.CodeMirror-selectedtext { background: none; }
 
 #portal #teacherLogin.isRecovery #cloudGoogle{display:none}
 #portal #teacherLogin.isRecovery .cloudAuthLinks{justify-content:flex-end}
-#portal #teacherLogin #loginMsg{
-  padding:calc(10 * var(--u)) calc(12 * var(--u));
-  border:1px solid #a369455e;
-  border-radius:calc(8 * var(--u));
-  background:#ff8a3210;
+#portal #teacherLogin .helper{
+  min-width:0;
+  --notice-height:2lh;
+  min-height:calc(var(--notice-height) + 17 * var(--u) + 1px);
 }
+#portal #teacherLogin .helper span{
+  min-width:0;
+  max-height:var(--notice-height);
+  overflow:auto;
+  overflow-wrap:anywhere;
+}
+@media(max-width:380px){
+  #portal #teacherLogin .helper{--notice-height:3lh}
+}
+#portal #teacherLogin #loginMsg:empty,
+#portal #teacherLogin #loginMsg:not(:empty) + #loginHelp{display:none}
+#portal #teacherLogin .helper:has(#loginMsg:not(:empty)){color:#ffad8b}
 #portal :is([data-page=login],[data-page=student]) .accessAside{gap:calc(10 * var(--u))}
 #portal :is([data-page=login],[data-page=student]) .accessAside .feature + .feature{
   flex-grow:1;
