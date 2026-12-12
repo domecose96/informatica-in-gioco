@@ -6,14 +6,18 @@ int main() {
 }
 `;
 const cppStarter=`#include <iostream>
+using namespace std;
 
 int main() {
-    std::cout << "Ciao mondo!";
+    cout << "Ciao mondo!";
     return 0;
 }
 `;
 const samples={c:starter,cpp:cppStarter};
-let examCtx=null;let drafts={...samples},lang='c',worker=null,workerURL=null,active=false,timer=null,bootTimer=null,ready=false;try{drafts={...samples,...JSON.parse(localStorage.getItem('dc-v7-free-drafts')||'{}')};}catch(e){}let names={c:'main',cpp:'main'};const validName=s=>/^[\p{L}\p{N}_][\p{L}\p{N}_. -]{0,99}$/u.test(s)&&!s.endsWith('.')&&!s.endsWith(' ');try{const saved=JSON.parse(localStorage.getItem('dc-v7-free-names')||'{}');for(const l of ['c','cpp'])if(typeof saved[l]==='string'&&validName(saved[l]))names[l]=saved[l];}catch(e){}const ext=()=>lang==='c'?'.c':'.cpp';const filename=()=>names[lang]+ext();function renderName(){const label=$('file');const icon=document.createElement('span');icon.textContent='✎';icon.setAttribute('aria-hidden','true');label.replaceChildren(document.createTextNode(filename()+' '),icon);label.title='Rinomina '+filename();$('fileExt').textContent=ext();}let renaming=false;function beginRename(){if(examCtx||active||renaming)return;renaming=true;$('file').hidden=true;$('renameBox').hidden=false;$('fileName').value=names[lang];$('fileName').focus();$('fileName').select();}function endRename(save,focus=false){if(!renaming)return;let v=$('fileName').value.trim().replace(/\.(?:cpp|c)$/i,'');if(save&&!validName(v)){if(focus){$('fileName').setCustomValidity('Inserisci un nome valido: lettere, numeri, punti, spazi, trattini o underscore.');$('fileName').reportValidity();return false;}v=names[lang];}if(save){names[lang]=v;try{localStorage.setItem('dc-v7-free-names',JSON.stringify(names));}catch(e){}}renaming=false;$('fileName').setCustomValidity('');$('renameBox').hidden=true;$('file').hidden=false;renderName();if(focus)$('file').focus();sourceChanged();return true;}$('file').onclick=beginRename;$('fileName').oninput=()=>$('fileName').setCustomValidity('');$('fileName').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();endRename(e.key==='Enter',true);}};$('fileName').onblur=()=>endRename(true);renderName();const interactive=typeof WebAssembly.Suspending==='function'&&typeof WebAssembly.promising==='function';$('batch').hidden=interactive;$('mode').textContent=interactive?'Clang 21 · WebAssembly · input interattivo JSPI':'Clang 21 · WebAssembly · input anticipato (browser non compatibile JSPI)';const cm=window.CodeMirror?CodeMirror.fromTextArea($('source'),{lineNumbers:true,gutters:['CodeMirror-linenumbers','dc-gutter'],mode:'text/x-csrc',indentUnit:4,tabSize:4,extraKeys:{Tab:c=>c.replaceSelection('    '), 'Ctrl-Enter':()=>run(),'Cmd-Enter':()=>run()}}):null;const get=()=>cm?cm.getValue():$('source').value;const set=s=>cm?cm.setValue(s):$('source').value=s;function persist(){if(examCtx){saveExamDraft();}else{drafts[lang]=get();try{localStorage.setItem('dc-v7-free-drafts',JSON.stringify(drafts));}catch(e){}}$('lines').textContent=get().split('\n').length+' righe';}set(drafts[lang]);if(cm)cm.on('change',()=>{persist();sourceChanged();});else $('source').oninput=()=>{persist();sourceChanged();};persist();
+let examCtx=null;
+let drafts={...samples},lang='c',worker=null,workerURL=null,active=false,timer=null,bootTimer=null,ready=false;
+let names={c:'main',cpp:'main'};
+const validName=s=>/^[\p{L}\p{N}_][\p{L}\p{N}_. -]{0,99}$/u.test(s)&&!s.endsWith('.')&&!s.endsWith(' ');const ext=()=>lang==='c'?'.c':'.cpp';const filename=()=>names[lang]+ext();function renderName(){const label=$('file');const icon=document.createElement('span');icon.textContent='✎';icon.setAttribute('aria-hidden','true');label.replaceChildren(document.createTextNode(filename()+' '),icon);label.title='Rinomina '+filename();$('fileExt').textContent=ext();}let renaming=false;function beginRename(){if(examCtx||active||renaming)return;renaming=true;$('file').hidden=true;$('renameBox').hidden=false;$('fileName').value=names[lang];$('fileName').focus();$('fileName').select();}function endRename(save,focus=false){if(!renaming)return;let v=$('fileName').value.trim().replace(/\.(?:cpp|c)$/i,'');if(save&&!validName(v)){if(focus){$('fileName').setCustomValidity('Inserisci un nome valido: lettere, numeri, punti, spazi, trattini o underscore.');$('fileName').reportValidity();return false;}v=names[lang];}if(save)names[lang]=v;renaming=false;$('fileName').setCustomValidity('');$('renameBox').hidden=true;$('file').hidden=false;renderName();if(focus)$('file').focus();sourceChanged();return true;}$('file').onclick=beginRename;$('fileName').oninput=()=>$('fileName').setCustomValidity('');$('fileName').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();endRename(e.key==='Enter',true);}};$('fileName').onblur=()=>endRename(true);renderName();const interactive=typeof WebAssembly.Suspending==='function'&&typeof WebAssembly.promising==='function';$('batch').hidden=interactive;$('mode').textContent=interactive?'Clang 21 · WebAssembly · input interattivo JSPI':'Clang 21 · WebAssembly · input anticipato (browser non compatibile JSPI)';const cm=window.CodeMirror?CodeMirror.fromTextArea($('source'),{lineNumbers:true,gutters:['CodeMirror-linenumbers','dc-gutter'],mode:'text/x-csrc',indentUnit:4,tabSize:4,extraKeys:{Tab:c=>c.replaceSelection('    '), 'Ctrl-Enter':()=>run(),'Cmd-Enter':()=>run()}}):null;const get=()=>cm?cm.getValue():$('source').value;const set=s=>cm?cm.setValue(s):$('source').value=s;function persist(){if(examCtx){saveExamDraft();}else drafts[lang]=get();$('lines').textContent=get().split('\n').length+' righe';}set(drafts[lang]);if(cm)cm.on('change',()=>{persist();sourceChanged();});else $('source').oninput=()=>{persist();sourceChanged();};persist();
 let diagText='',diagItems=[],diagMarks=[],diagLines=[],diagSnapshot=null,diagFailed=false,diagRawMode=false,didRun=false,didCompile=false,compileOnlyJob=false;
 function showDiagnostics(open){$('diagPanel').hidden=!open;$('diagToggle').setAttribute('aria-expanded',String(open));if(cm)requestAnimationFrame(()=>cm.refresh());}
 function clearMarks(){if(!cm)return;cm.operation(()=>{for(const m of diagMarks)m.clear();for(const [line,cls] of diagLines)cm.removeLineClass(line,'background',cls);cm.clearGutter('dc-gutter');});diagMarks=[];diagLines=[];}
@@ -81,19 +85,47 @@ function bytesHex(bytes){return Array.from(new Uint8Array(bytes),b=>b.toString(1
 async function derivePassword(password,salt){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);const result=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(salt.match(/../g),v=>parseInt(v,16)),iterations:210000},key,256);return bytesHex(result);}
 
 function cloudNotice(text){$('localNotice').textContent=text;}
-function cloudClear(){closePreview();issuedPins.clear();lastFullSnapshot=0;sessionCache=Object.create(null);cloudLoadEpoch++;cloudUser=null;cloudState=Object.create(null);cloudVersions=Object.create(null);teacherAuthenticated=false;editingExam=null;editingClass=null;selectedClassId='';classEditing=false;fileRenderSeq++;$('accountEmail').textContent='';$('classRoster').value='';$('className').value='';$('examTitle').value='';$('variants').replaceChildren();addVariant();$('classForm').hidden=true;$('classDetail').hidden=false;for(const id of ['archiveList','classList','classDetailHead','classDetailList','filesList','dashActive','monitorBody'])$(id)?.replaceChildren();}
+function cloudClear(){document.querySelector('.teacherProfile[open]')?.close();closePreview();issuedPins.clear();lastFullSnapshot=0;sessionCache=Object.create(null);cloudLoadEpoch++;cloudUser=null;cloudState=Object.create(null);cloudVersions=Object.create(null);teacherAuthenticated=false;editingExam=null;editingClass=null;selectedClassId='';classEditing=false;fileRenderSeq++;$('accountEmail').textContent='';$('classRoster').value='';$('className').value='';$('examTitle').value='';$('variants').replaceChildren();addVariant();$('classForm').hidden=true;$('classDetail').hidden=false;for(const id of ['archiveList','classList','classDetailHead','classDetailList','filesList','dashActive','monitorBody'])$(id)?.replaceChildren();}
 function validPublicKey(k){if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(k||''))return true;try{const b=k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(b)).role==='anon';}catch{return false;}}
 function cloudRedirect(mode='login'){const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('auth',mode);return u.href;}
-function cloudAuthView(mode='login',preserve=false){cloudAuthMode=mode;const recovering=mode==='recovery',registering=mode==='register';$('cloudAuthTools').hidden=false;$('loginTitle').textContent=recovering?'Imposta nuova password':registering?'Crea account docente':'Accedi come docente';$('loginSubmit').textContent=recovering?'Salva nuova password':registering?'Crea account →':'Accedi →';$('teacherEmail').closest('.fieldx').hidden=recovering;$('teacherEmail').required=!recovering;$('teacherPassword').autocomplete=mode==='login'?'current-password':'new-password';$('teacherPassword').value='';$('cloudSwitch').hidden=recovering;$('cloudForgot').hidden=recovering;$('cloudGoogle').hidden=recovering;$('cloudSwitch').textContent=registering?'Hai già un account? Accedi':'Crea account';$('loginHelp').textContent=recovering?'Scegli una nuova password di almeno 8 caratteri.':registering?'Conferma l’indirizzo email tramite il link ricevuto.':'Accesso Supabase · archivio personale del docente.';if(!preserve)msg('loginMsg','');}
+function cloudAuthView(mode='login',preserve=false){
+ cloudAuthMode=mode;
+ const recovering=mode==='recovery',registering=mode==='register';
+ const password=$('teacherPassword'),confirmation=$('teacherPasswordConfirm'),email=$('teacherEmail');
+ $('teacherLogin').classList.toggle('isRecovery',recovering);
+ $('cloudAuthTools').hidden=false;
+ $('loginTitle').textContent=recovering?'Imposta nuova password':registering?'Crea account docente':'Accedi come docente';
+ $('loginSubmit').textContent=recovering?'Salva nuova password':registering?'Crea account →':'Accedi →';
+ email.closest('.fieldx').hidden=recovering;
+ email.disabled=recovering;
+ email.required=!recovering;
+ password.labels[0].textContent=recovering?'Nuova password':'Password';
+ password.autocomplete=mode==='login'?'current-password':'new-password';
+ password.value='';
+ confirmation.closest('.fieldx').hidden=!recovering;
+ confirmation.disabled=!recovering;
+ confirmation.required=recovering;
+ confirmation.value='';
+ $('cloudSwitch').hidden=recovering;
+ $('cloudForgot').hidden=recovering;
+ $('cloudRecoveryBack').hidden=!recovering;
+ $('cloudGoogle').disabled=recovering;
+ $('cloudSwitch').textContent=registering?'Hai già un account? Accedi':'Crea account';
+ $('loginHelp').textContent=recovering?'Scegli una nuova password di almeno 8 caratteri.':registering?'Conferma l’indirizzo email tramite il link ricevuto.':'Accesso Supabase · archivio personale del docente.';
+ if(!preserve)msg('loginMsg','');
+}
 async function getCloudClient(){if(cloudClient)return cloudClient;if(cloudInit)return cloudInit;cloudInit=(async()=>{if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cloudConfig.url||'')||!validPublicKey(cloudConfig.publishableKey))throw Error('Configura URL del progetto e chiave pubblicabile. Non utilizzare chiavi segrete.');if(location.protocol!=='https:'&&!(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)))throw Error('Per il login cloud apri il sito da HTTPS oppure localhost. Il file HTML locale resta utilizzabile in modalità demo.');if(!window.supabase?.createClient){await new Promise((ok,fail)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';script.onload=ok;script.onerror=()=>fail(Error('Libreria Supabase non raggiungibile.'));document.head.append(script);});}if(!window.supabase?.createClient)throw Error('Libreria Supabase non inizializzata.');const c=window.supabase.createClient(cloudConfig.url.replace(/\/$/,''),cloudConfig.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit',storageKey:'dc-examlab-cloud-auth-v1'}});cloudClient=c;c.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudClear();if(page==='teacher'||page==='login'){showPage('home');}}else if(event==='PASSWORD_RECOVERY'){cloudClear();showPage('login');cloudAuthView('recovery');}else if(session?.user&&cloudUser&&session.user.id!==cloudUser.id){cloudClear();showPage('login');cloudAuthView();msg('loginMsg','Account cambiato in un’altra scheda. Accedi nuovamente.');}},0);});return c;})();try{return await cloudInit;}catch(e){cloudInit=null;throw e;}}
 async function cloudOpen(){const epoch=++cloudLoadEpoch,c=await getCloudClient();const {data:authData,error:authError}=await c.auth.getUser();if(authError||!authData.user)throw Error('Accesso non confermato. Accedi nuovamente.');const user=authData.user;const {data,error}=await c.from('examlab_teacher_state').select('kind,payload,revision').eq('owner_id',user.id);if(error)throw Error('Archivio cloud non disponibile. Verifica lo schema SQL e le autorizzazioni. '+error.message);if(epoch!==cloudLoadEpoch)throw Error('Accesso annullato.');cloudState=Object.create(null);cloudVersions=Object.create(null);for(const row of data||[]){if(cloudKinds.has(row.kind)){cloudState[row.kind]=row.payload;cloudVersions[row.kind]=row.revision;}}cloudUser=user;teacherAuthenticated=true;editingExam=null;editingClass=null;selectedClassId='';classEditing=false;fileTab='traces';filePage=0;archivePage=0;classPage=0;submissionFolder='';tab='dashboard';$('accountEmail').textContent=user.user_metadata?.display_name||user.email||'Docente';$('accountMode').textContent='Accesso docente · Supabase';$('teacherPassword').value='';cloudNotice('Cloud · Archivio docente online');showPage('teacher');await teacherRefresh();}
 async function saveTeacherData(kind,value){if(!cloudMode)return write(kind,value);if(!cloudUser||!teacherAuthenticated||!cloudKinds.has(kind)||cloudBusy)return false;cloudBusy=true;const owner=cloudUser.id,revision=cloudVersions[kind],epoch=cloudLoadEpoch;cloudNotice('Cloud · Salvataggio in corso…');try{let result;const c=await getCloudClient();if(revision===undefined){result=await c.from('examlab_teacher_state').insert({owner_id:owner,kind,payload:value,revision:1}).select('revision').single();}else{result=await c.from('examlab_teacher_state').update({payload:value,revision:revision+1}).eq('owner_id',owner).eq('kind',kind).eq('revision',revision).select('revision').maybeSingle();}if(result.error||!result.data)throw Error(result.error?.message||'Archivio modificato da un’altra scheda. Esci e accedi di nuovo prima di riprovare.');if(epoch!==cloudLoadEpoch||cloudUser?.id!==owner)return false;cloudState[kind]=structuredClone(value);cloudVersions[kind]=result.data.revision;cloudNotice('Cloud · Salvataggio confermato');return true;}catch(e){if(epoch===cloudLoadEpoch){cloudNotice('Cloud · Salvataggio NON confermato');alert('Salvataggio cloud non riuscito: '+e.message);}return false;}finally{cloudBusy=false;}}
-async function cloudLogin(e){e.preventDefault();const email=$('teacherEmail').value.trim().toLowerCase(),password=$('teacherPassword').value,mode=cloudAuthMode;$('loginSubmit').disabled=true;msg('loginMsg','');try{const c=await getCloudClient();if(mode==='recovery'){const {error}=await c.auth.updateUser({password});if(error)throw error;await cloudOpen();return;}if(mode==='register'){const {data,error}=await c.auth.signUp({email,password,options:{emailRedirectTo:cloudRedirect()}});if(error)throw error;if(!data.session){cloudAuthView('login');msg('loginMsg','Controlla la tua email per confermare l’account.');return;}}else{const {error}=await c.auth.signInWithPassword({email,password});if(error)throw error;}await cloudOpen();}catch(e){msg('loginMsg',e.message||'Accesso non riuscito.');}finally{$('loginSubmit').disabled=false;}}
-async function cloudRestore(){if(!cloudMode)return;const url=new URL(location.href),callback=url.searchParams.has('auth'),recovery=url.searchParams.get('auth')==='recovery'||/(?:^|[&#])type=recovery(?:&|$)/.test(location.hash),params=new URLSearchParams(location.hash.slice(1)),authError=params.get('error_description')||url.searchParams.get('error_description');if(!callback&&!recovery)return;showPage('login');cloudAuthView(recovery?'recovery':'login');try{if(authError)throw Error(authError);const c=await getCloudClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(!data.session)throw Error('Link non valido o scaduto. Accedi o richiedi un nuovo link.');if(recovery||cloudAuthMode==='recovery'){cloudAuthView('recovery');}else{await cloudOpen();}}catch(e){msg('loginMsg',e.message);}finally{const u=new URL(location.href);for(const k of ['auth','error','error_code','error_description'])u.searchParams.delete(k);u.hash='';history.replaceState(null,'',u.href);}}
+async function cloudLogin(e){e.preventDefault();const email=$('teacherEmail').value.trim().toLowerCase(),password=$('teacherPassword').value,mode=cloudAuthMode;if($('loginSubmit').disabled)return;if(mode==='recovery'&&password!==$('teacherPasswordConfirm').value){msg('loginMsg','Le due password devono coincidere.');$('teacherPasswordConfirm').focus();return;}$('loginSubmit').disabled=true;msg('loginMsg','');try{const c=await getCloudClient();if(mode==='recovery'){const {error}=await c.auth.updateUser({password});if(error)throw error;$('teacherPasswordConfirm').value='';await cloudOpen();return;}if(mode==='register'){const {data,error}=await c.auth.signUp({email,password,options:{emailRedirectTo:cloudRedirect()}});if(error)throw error;if(!data.session){cloudAuthView('login');msg('loginMsg','Controlla la tua email per confermare l’account.');return;}}else{const {error}=await c.auth.signInWithPassword({email,password});if(error)throw error;}await cloudOpen();}catch(e){msg('loginMsg',e.message||'Accesso non riuscito.');}finally{$('loginSubmit').disabled=false;}}
+async function cloudRestore(){if(!cloudMode)return;const url=new URL(location.href),callback=url.searchParams.has('auth'),recovery=url.searchParams.get('auth')==='recovery'||/(?:^|[&#])type=recovery(?:&|$)/.test(location.hash),params=new URLSearchParams(location.hash.slice(1)),authError=params.get('error_description')||url.searchParams.get('error_description');if(!callback&&!recovery)return;showPage('login');cloudAuthView(recovery?'recovery':'login');try{if(authError)throw Error(authError);const c=await getCloudClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(!data.session)throw Error('Link non valido o scaduto. Accedi o richiedi un nuovo link.');if(recovery||cloudAuthMode==='recovery'){
+ if(params.get('type')!=='recovery'||!params.get('access_token')||data.session.access_token!==params.get('access_token'))throw Error('Link non valido o scaduto.');
+ }else{await cloudOpen();}}catch(e){if(recovery){cloudAuthView('login');msg('loginMsg','Link di reimpostazione non valido o scaduto. Richiedine uno nuovo con «Password dimenticata?».');}else{msg('loginMsg',e.message);}}finally{const u=new URL(location.href);for(const k of ['auth','error','error_code','error_description'])u.searchParams.delete(k);u.hash='';history.replaceState(null,'',u.href);}}
 function demoAuthView(mode){cloudAuthView(mode);const a=account();$('teacherEmail').value=a?.email||$('teacherEmail').value||'';$('loginHelp').textContent=mode==='register'?'Demo locale: puoi creare un solo account di prova. Usa dati fittizi.':'Demo locale: usa credenziali fittizie. Google e recupero password richiedono Supabase.';$('cloudForgot').disabled=true;$('cloudGoogle').disabled=true;$('cloudForgot').title=$('cloudGoogle').title='Disponibile dopo il collegamento a Supabase';}
 function showLogin(){if(cloudMode){showPage('login');cloudAuthView();getCloudClient().then(async c=>{const {data,error}=await c.auth.getSession();if(!error&&data.session&&page==='login'&&cloudAuthMode==='login')await cloudOpen();}).catch(e=>{if(page==='login')msg('loginMsg',e.message);});return;}const a=account();$('teacherEmail').value=a?.email||'';showPage('login');demoAuthView(a?'login':'register');}
 $('teacherLogin').onsubmit=async e=>{if(cloudMode)return cloudLogin(e);e.preventDefault();const email=$('teacherEmail').value.trim().toLowerCase(),pass=$('teacherPassword').value,prior=account();$('loginSubmit').disabled=true;msg('loginMsg','');try{if(cloudAuthMode==='register'&&prior)throw Error('Esiste già un account locale. Seleziona Accedi.');if(cloudAuthMode==='login'&&!prior)throw Error('Crea prima un account locale di prova.');if(!crypto?.subtle)throw new Error('Accesso locale non disponibile in questo browser.');if(prior){if(email!==prior.email||await derivePassword(pass,prior.salt)!==prior.hash)throw new Error('Email o password non corretti.');}else{const salt=bytesHex(crypto.getRandomValues(new Uint8Array(16)));const hash=await derivePassword(pass,salt);if(account())throw new Error('Account già creato in un’altra scheda. Riapri l’accesso.');if(!write('teacherAccount',{email,salt,hash}))throw new Error('Salvataggio account non riuscito.');}teacherAuthenticated=true;$('teacherPassword').value='';$('accountEmail').textContent=email;showPage('teacher');}catch(err){msg('loginMsg',err.message||'Accesso non riuscito.');}finally{$('loginSubmit').disabled=false;}};
 $('teacherLogout').onclick=async()=>{if(cloudMode){if(cloudBusy)return alert('Salvataggio in corso. Riprova dopo la conferma.');try{const c=await getCloudClient();const {error}=await c.auth.signOut({scope:'local'});if(error)throw error;cloudClear();showPage('home');}catch(e){alert('Uscita non riuscita: '+e.message);}return;}teacherAuthenticated=false;showPage('home');};
+$('cloudRecoveryBack').onclick=()=>cloudAuthView('login');
 $('cloudSwitch').onclick=()=>{const mode=cloudAuthMode==='register'?'login':'register';if(cloudMode)cloudAuthView(mode);else demoAuthView(mode);};
 $('cloudForgot').onclick=async()=>{if(!cloudMode)return;const email=$('teacherEmail').value.trim();if(!$('teacherEmail').checkValidity())return msg('loginMsg','Inserisci un indirizzo email valido.');try{const c=await getCloudClient();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:cloudRedirect('recovery')});if(error)throw error;msg('loginMsg','Se l’account è registrato riceverai un link per reimpostare la password.');}catch(e){msg('loginMsg',e.message);}};
 $('cloudGoogle').onclick=async()=>{if(!cloudMode)return;try{const c=await getCloudClient();const {error}=await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:cloudRedirect()}});if(error)throw error;}catch(e){msg('loginMsg',e.message);}};
@@ -353,8 +385,27 @@ async function zipFileEntries(which,allEntries){
  return entries;
 }
 
-function renderSubmissionFolders(box){const groups=sessionsAll().sort((a,b)=>b.started-a.started).map(s=>({s,entries:recordsFor(s).map(({name,p})=>submissionEntry(s,name,p))}));const g=groups.find(g=>g.s.code===submissionFolder);if(submissionFolder&&!g)submissionFolder='';const zip=$('downloadAll');zip.textContent=g?'Scarica ZIP sessione':'Scarica tutti ZIP';zip.disabled=!(g?g.entries:groups.flatMap(g=>g.entries)).some(x=>x.available||x.blob);if(g){const bar=el('div',undefined,'folderHead'),back=button('Tutte le sessioni',()=>{submissionFolder='';filePage=0;renderFiles();});back.prepend(iconNode('back'));const info=el('div');info.append(el('strong',g.s.exam.title),el('small',g.s.className+' · '+g.s.code+' · '+g.entries.length+' / '+g.s.roster.length+' consegne'));bar.append(back,info);box.append(bar);const entries=g.entries,rendered=[];if(!entries.length)box.append(emptyBox('inbox','Nessuna consegna','I sorgenti compariranno in questa cartella al termine delle prove.'));for(const x of entries){const row=el('div',undefined,'fileRow'),info=el('div',undefined,'fileInfo');info.append(el('strong',x.name),el('small',x.info.description,'submissionMeta'+(x.info.empty?' emptyFile':'')));row.append(iconNode('file',true),info,button('Anteprima',()=>previewSubmission(x)));const d=button('Scarica',()=>downloadEntry(x));d.disabled=!x.available&&!x.blob;row.append(d);box.append(row);rendered.push(row);}paginateRows(box,rendered,'filesPager',filePage,n=>{filePage=n;});return;}const rendered=[];if(!groups.length)box.append(emptyBox('folder','Nessuna sessione','Le consegne sono organizzate per codice verifica.'));for(const {s,entries} of groups){const row=el('div',undefined,'sessionRow'),info=el('div',undefined,'sessionIdentity');info.append(el('strong',s.exam.title),el('small',s.className+' · '+new Date(s.started).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})));const meta=el('div',undefined,'sessionMeta');meta.append(el('span',s.code,'sessionCode'),el('small',entries.length+' / '+s.roster.length+' consegne'));row.append(iconNode('folder',true),info,meta,button('Apri cartella',()=>openSessionFiles(s.code),'primary'));box.append(row);rendered.push(row);}paginateRows(box,rendered,'filesPager',filePage,n=>{filePage=n;});}
-async function renderFiles(){const seq=++fileRenderSeq;const box=$('filesList');box.replaceChildren();$('filesPager').replaceChildren();for(const b of document.querySelectorAll('[data-file-tab]'))b.classList.toggle('sel',b.dataset.fileTab===fileTab);try{const entries=await fileEntries(fileTab);if(seq!==fileRenderSeq)return;if(fileTab==='submissions'){renderSubmissionFolders(box);return;}$('downloadAll').textContent='Scarica ZIP';if(!entries.length){box.append(emptyBox('folder','Nessun file in questa sezione',fileTab==='submissions'?'Le consegne appariranno al termine delle prove.':fileTab==='traces'?'Le tracce appaiono dopo aver salvato una verifica.':'Carica i documenti da conservare nell’archivio.'));$('downloadAll').disabled=true;pager('filesPager',0,0,1,()=>{});return;}const rendered=[];for(const x of entries){const row=el('div',undefined,'fileRow'),info=el('div',undefined,'fileInfo'),title=el('strong',x.name);title.title=x.name;info.append(title,el('small',x.detail));row.append(iconNode('file',true),info);const download=button('Scarica',()=>withDocumentFeedback(async()=>downloadBlob(x.name,await documentBlob(x))));download.disabled=!x.blob&&!x.objectKey;row.append(download);if(fileTab==='uploads'){if(/\.(txt|md)$/i.test(x.name))row.append(button('Usa come traccia',()=>withDocumentFeedback(async()=>{const content=await (await documentBlob(x)).text();if(tab!=='files'||fileTab!=='uploads')return;editExam();$('variants').querySelector('textarea').value=content;$('examTitle').value=x.name.replace(/\.[^.]+$/,'');})));row.append(button('Elimina',async()=>{if(confirm('Eliminare '+x.name+'?')){try{await removeDocument(x);if(tab==='files'&&fileTab==='uploads')renderFiles();}catch(e){msg('fileMsg','Eliminazione non riuscita.');}}}));}box.append(row);rendered.push(row);}paginateRows(box,rendered,'filesPager',filePage,n=>{filePage=n;});$('downloadAll').disabled=!entries.some(x=>x.blob||x.objectKey);}catch(err){if(seq===fileRenderSeq){box.append(emptyBox('folder','Archivio non disponibile',cloudMode&&fileTab==='uploads'?'Controlla la connessione e la configurazione di Supabase Storage.':'Il browser non consente l’accesso ai documenti locali.'));$('downloadAll').disabled=true;}}}
+function setFileArchiveHeading(group){
+ const back=$('filesFolderBack');
+ back.hidden=!group;
+ $('fileArchiveIcon').toggleAttribute('hidden',!!group);
+ setNodeText($('fileArchiveTitle'),group?'Consegne studenti':'File verifiche');
+ const subtitle=$('fileArchiveSubtitle');
+ if(group){
+  const {s,entries}=group;
+  subtitle.replaceChildren(el('strong',s.exam.title),document.createTextNode(
+   ' · '+s.className+' · '+s.code+' · '+entries.length+' / '+s.roster.length+' consegne'
+  ));
+ }else setNodeText(subtitle,'Tracce salvate, documenti caricati e consegne degli studenti.');
+}
+$('filesFolderBack').append(iconNode('back'));
+$('filesFolderBack').onclick=()=>{
+ submissionFolder='';filePage=0;renderFiles();
+ document.querySelector('[data-file-tab=submissions]').focus();
+};
+function renderSubmissionFolders(box){const groups=sessionsAll().sort((a,b)=>b.started-a.started).map(s=>({s,entries:recordsFor(s).map(({name,p})=>submissionEntry(s,name,p))}));const g=groups.find(g=>g.s.code===submissionFolder);if(submissionFolder&&!g)submissionFolder='';setFileArchiveHeading(g);const zip=$('downloadAll');zip.textContent=g?'Scarica ZIP sessione':'Scarica tutti ZIP';zip.disabled=!(g?g.entries:groups.flatMap(g=>g.entries)).some(x=>x.available||x.blob);if(g){
+ const entries=g.entries,rendered=[];if(!entries.length)box.append(emptyBox('inbox','Nessuna consegna','I sorgenti compariranno in questa cartella al termine delle prove.'));for(const x of entries){const row=el('div',undefined,'fileRow'),info=el('div',undefined,'fileInfo');info.append(el('strong',x.name),el('small',x.info.description,'submissionMeta'+(x.info.empty?' emptyFile':'')));row.append(iconNode('file',true),info,button('Anteprima',()=>previewSubmission(x)));const d=button('Scarica',()=>downloadEntry(x));d.disabled=!x.available&&!x.blob;row.append(d);box.append(row);rendered.push(row);}paginateRows(box,rendered,'filesPager',filePage,n=>{filePage=n;});return;}const rendered=[];if(!groups.length)box.append(emptyBox('folder','Nessuna sessione','Le consegne sono organizzate per codice verifica.'));for(const {s,entries} of groups){const row=el('div',undefined,'sessionRow'),info=el('div',undefined,'sessionIdentity');info.append(el('strong',s.exam.title),el('small',s.className+' · '+new Date(s.started).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})));const meta=el('div',undefined,'sessionMeta');meta.append(el('span',s.code,'sessionCode'),el('small',entries.length+' / '+s.roster.length+' consegne'));row.append(iconNode('folder',true),info,meta,button('Apri cartella',()=>openSessionFiles(s.code),'primary'));box.append(row);rendered.push(row);}paginateRows(box,rendered,'filesPager',filePage,n=>{filePage=n;});}
+async function renderFiles(){const seq=++fileRenderSeq;const box=$('filesList');box.replaceChildren();$('filesPager').replaceChildren();if(fileTab!=='submissions'||!submissionFolder)setFileArchiveHeading();for(const b of document.querySelectorAll('[data-file-tab]'))b.classList.toggle('sel',b.dataset.fileTab===fileTab);try{const entries=await fileEntries(fileTab);if(seq!==fileRenderSeq)return;if(fileTab==='submissions'){renderSubmissionFolders(box);return;}$('downloadAll').textContent='Scarica ZIP';if(!entries.length){box.append(emptyBox('folder','Nessun file in questa sezione',fileTab==='submissions'?'Le consegne appariranno al termine delle prove.':fileTab==='traces'?'Le tracce appaiono dopo aver salvato una verifica.':'Carica i documenti da conservare nell’archivio.'));$('downloadAll').disabled=true;pager('filesPager',0,0,1,()=>{});return;}const rendered=[];for(const x of entries){const row=el('div',undefined,'fileRow'),info=el('div',undefined,'fileInfo'),title=el('strong',x.name);title.title=x.name;info.append(title,el('small',x.detail));row.append(iconNode('file',true),info);const download=button('Scarica',()=>withDocumentFeedback(async()=>downloadBlob(x.name,await documentBlob(x))));download.disabled=!x.blob&&!x.objectKey;row.append(download);if(fileTab==='uploads'){if(/\.(txt|md)$/i.test(x.name))row.append(button('Usa come traccia',()=>withDocumentFeedback(async()=>{const content=await (await documentBlob(x)).text();if(tab!=='files'||fileTab!=='uploads')return;editExam();$('variants').querySelector('textarea').value=content;$('examTitle').value=x.name.replace(/\.[^.]+$/,'');})));row.append(button('Elimina',async()=>{if(confirm('Eliminare '+x.name+'?')){try{await removeDocument(x);if(tab==='files'&&fileTab==='uploads')renderFiles();}catch(e){msg('fileMsg','Eliminazione non riuscita.');}}}));}box.append(row);rendered.push(row);}paginateRows(box,rendered,'filesPager',filePage,n=>{filePage=n;});$('downloadAll').disabled=!entries.some(x=>x.blob||x.objectKey);}catch(err){if(seq===fileRenderSeq){box.append(emptyBox('folder','Archivio non disponibile',cloudMode&&fileTab==='uploads'?'Controlla la connessione e la configurazione di Supabase Storage.':'Il browser non consente l’accesso ai documenti locali.'));$('downloadAll').disabled=true;}}}
 for(const b of document.querySelectorAll('[data-file-tab]'))b.onclick=()=>openFileTab(b.dataset.fileTab);
 $('quickTraces').onclick=()=>openFileTab('traces');
 $('quickSubmissions').onclick=()=>openFileTab('submissions');
@@ -461,6 +512,8 @@ function updateShortcutPreview(){
  }
 }
 for(const id of ['shortcutCtrl','shortcutShift','shortcutAlt','shortcutMeta','shortcutKey'])$(id).onchange=updateShortcutPreview;
+$('openFullscreenGuide').onclick=()=>$('fullscreenGuide').showModal();
+$('closeFullscreenGuide').onclick=()=>$('fullscreenGuide').close();
 $('securityForm').onsubmit=async e=>{e.preventDefault();const c=securityFromForm();if(cloudMode)c.pin='';if([c.ctrl,c.shift,c.alt,c.meta].filter(Boolean).length<2)return msg('securityMsg','Seleziona almeno due modificatori e un tasto.');if((c.ctrl||c.meta)&&['C','V','X','Z','Y','A'].includes(c.key))return msg('securityMsg','Scegli un tasto diverso dalle scorciatoie di modifica del codice.');if((c.ctrl||c.meta)&&c.shift&&['T','W','N','J','I','R'].includes(c.key))return msg('securityMsg','Scegli un tasto non riservato al browser.');if(!await saveTeacherData('security',c))return msg('securityMsg','Salvataggio non riuscito.');msg('securityMsg','Impostazioni salvate. Valgono per le nuove sessioni.');};
 try{localStorage.setItem(PREFIX+'test' ,'1');localStorage.removeItem(PREFIX+'test');}catch{$('localNotice').textContent='Attenzione: Chrome non consente l’archiviazione locale. Il salvataggio e il monitoraggio non funzioneranno in questo ambiente.';}
 function showPage(which){if(which!=='teacher')closePreview();if(page==='waiting'&&which!=='waiting')leaveWaiting();if(which==='teacher'&&!teacherAuthenticated){showLogin();return;}page=which;$('portalBrand').title=which==='home'?'Torna a Informatica in Gioco':'Torna alla Home di Exam Lab';$('portalBrand').setAttribute('aria-label',$('portalBrand').title);$('teacherAccount').hidden=which!=='teacher';$('portal').hidden=false;$('editorApp').hidden=true;for(const p of document.querySelectorAll('[data-page]'))p.hidden=p.dataset.page!==which;$('portalSidebar').hidden=which!=='teacher';if(which==='teacher')showTab(tab);}
@@ -866,10 +919,15 @@ window.addEventListener('keydown',e=>{if(!examGuarded())return;const c=examCtx.s
 ((e.ctrlKey||e.metaKey)&&(['r','u','s','p','w','t','n','l','o','tab','pageup','pagedown'].includes(k)||/^[1-9]$/.test(k)))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].includes(k))||(e.altKey&&['tab','arrowleft','arrowright','f4'].includes(k))){consume(e);}},true);
 document.addEventListener('contextmenu',e=>{if(examGuarded())e.preventDefault();});
 window.addEventListener('beforeunload',e=>{
-  if(!examRunning())return;
-  if(cloudMode)storeRecovery();
+  if(examRunning()){
+    if(cloudMode)storeRecovery();
+  }else{
+    if(examCtx||$('editorApp').hidden)return;
+    const modified=Object.keys(samples).some(key=>drafts[key]!==samples[key]||names[key]!=='main');
+    if(!modified&&!renaming)return;
+  }
   e.preventDefault();
-  e.returnValue='';
+  e.returnValue=true;
 });
 
 setInterval(()=>{updateWaiting();if(examCtx&&!examCtx.finished){updateExam();if(!examCtx.finished&&Date.now()-lastSave>4000)saveExamDraft(true);}if(page==='teacher'&&tab==='monitor')refreshMonitor();if(page==='teacher'&&teacherAuthenticated){metricsUpdate();if((tab==='sessions'||tab==='dashboard')&&sessionSnapshot()!==sessionSignature){if(tab==='sessions')renderSessions();else{sessionSignature=sessionSnapshot();renderDashboard();}}}},1000);window.addEventListener('pagehide',()=>saveExamDraft(true));window.addEventListener('storage',e=>{if(e.key?.startsWith(PREFIX)){updateWaiting();if(examCtx){updateExam();checkGuard();}if(page==='teacher'&&tab==='monitor')refreshMonitor();if(page==='teacher'&&teacherAuthenticated){metricsUpdate();if(tab==='files'&&fileTab==='submissions'&&(e.key.startsWith(PREFIX+'p:')||e.key.startsWith(PREFIX+'s:')))renderFiles();if(tab==='sessions')renderSessions();if(tab==='dashboard')renderDashboard();if(tab==='classes'&&!classEditing)renderClassDetail();}}});showPage('home');openJoinLink();
@@ -936,7 +994,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.editorSetting
 for(const [id,key] of [['braceGuides','guides'],['matchBraces','match'],['lineNumbers','numbers'],['autoIndent','indent']])$(id).onchange=()=>{editorPrefs[key]=$(id).checked;applyPrefs();};
 $('fontMinus').onclick=()=>{editorPrefs.font=Math.max(11,editorPrefs.font-1);applyPrefs();};$('fontPlus').onclick=()=>{editorPrefs.font=Math.min(24,editorPrefs.font+1);applyPrefs();};$('resetEditorPrefs').onclick=()=>{editorPrefs={...prefDefaults};applyPrefs();};
 $('importSource').onclick=()=>{if(sourceAllowed()&&!examCtx&&!active){$('sourcePicker').value='';$('sourcePicker').click();}};
-$('sourcePicker').onchange=async()=>{const f=$('sourcePicker').files?.[0];if(!f||examCtx||active||!sourceAllowed())return;const m=f.name.match(/^(.*)\.(c|cpp)$/i);if(!m||!validName(m[1])){alert('Scegli un file .c o .cpp con un nome valido.');return;}if(f.size>1024*1024){alert('Il file supera il limite di 1 MB.');return;}try{const content=(await f.text()).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');if(content.includes('\0'))throw new Error('Il file non è un sorgente di testo.');if(examCtx||active||!sourceAllowed())return;const target=m[2].toLowerCase();if(renaming)endRename(true);persist();const old=drafts[target];if(old!==starter&&old!==content&&old.trim()&&!confirm('Importare '+f.name+' e sostituire il sorgente '+names[target]+(target==='c'?'.c':'.cpp')+'? Scarica prima il codice se desideri conservarlo.'))return;if(lang!==target){$('lang').value=target;$('lang').dispatchEvent(new Event('change',{bubbles:true}));}names[target]=m[1];try{localStorage.setItem('dc-v7-free-names',JSON.stringify(names));}catch{}set(content);renderName();persist();sourceChanged();$('buildStatus').textContent='File importato: '+filename();$('buildStatus').className='ok';cm?.focus();}catch(e){alert('Importazione non riuscita: '+e.message);}};
+$('sourcePicker').onchange=async()=>{const f=$('sourcePicker').files?.[0];if(!f||examCtx||active||!sourceAllowed())return;const m=f.name.match(/^(.*)\.(c|cpp)$/i);if(!m||!validName(m[1])){alert('Scegli un file .c o .cpp con un nome valido.');return;}if(f.size>1024*1024){alert('Il file supera il limite di 1 MB.');return;}try{const content=(await f.text()).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');if(content.includes('\0'))throw new Error('Il file non è un sorgente di testo.');if(examCtx||active||!sourceAllowed())return;const target=m[2].toLowerCase();if(renaming)endRename(true);persist();const old=drafts[target];if(old!==samples[target]&&old!==content&&old.trim()&&!confirm('Importare '+f.name+' e sostituire il sorgente '+names[target]+(target==='c'?'.c':'.cpp')+'? Scarica prima il codice se desideri conservarlo.'))return;if(lang!==target){$('lang').value=target;$('lang').dispatchEvent(new Event('change',{bubbles:true}));}names[target]=m[1];set(content);renderName();persist();sourceChanged();$('buildStatus').textContent='File importato: '+filename();$('buildStatus').className='ok';cm?.focus();}catch(e){alert('Importazione non riuscita: '+e.message);}};
 // Parse only punctuation outside strings/comments, retaining actual opening/closing brace lines.
 let scopePairs=[],braceMap=new Map(),guideFrame=0,braceMarks=[],scopeDirty=true;
 const posKey=p=>p.line+':'+p.ch;
@@ -968,6 +1026,203 @@ let teacherSyncBusy=false,teacherActionBusy=false,teacherGeneration=0,studentCre
 const serverNow=()=>Date.now()+serverOffset;
 function sessionNotice(t){cloudNotice('Cloud · '+t);}
 function acceptTeacherSnapshot(data){serverOffset=Number(data.now)-Date.now();const next=data.partial?Object.assign(Object.create(null),sessionCache):Object.create(null);next.sessions=data.partial?[...(next.sessions||[])]:[];if(!data.partial)lastFullSnapshot=Date.now();for(const {session:s,participants:ps} of data.sessions||[]){if(!next.sessions.includes(s.code))next.sessions.push(s.code);for(const n of s.roster){delete next[lobbyKey(s.code,n)];delete next[partKey(s.code,n)];}if(issuedPins.has(s.code))s.pins=issuedPins.get(s.code);next['s:'+s.code]=s;for(const p of ps){if(p.lobby)next[lobbyKey(s.code,p.name)]=p.lobby;if(p.record)next[partKey(s.code,p.name)]=p.record;}}sessionCache=next;}
+function openTeacherProfile(){
+ if(!cloudUser)return;
+ const user=cloudUser,epoch=cloudLoadEpoch,d=el('dialog',undefined,'rcDialog teacherProfile');
+ const title=el('h2','Profilo docente');
+ title.id='teacherProfileTitle';
+ d.setAttribute('aria-labelledby',title.id);
+ const identity=el('div',undefined,'profileIdentity'),heading=el('div');
+ heading.append(title,el('p',user.email||''));
+ const close=button('',()=>d.close(),'profileClose');
+ close.setAttribute('aria-label','Chiudi profilo');
+ close.append(iconNode('close'));
+ close.autofocus=true;
+ identity.append(iconNode('user',true),heading,close);
+
+ function field(form,label,type,autocomplete){
+  const wrapper=el('label',label),input=el('input');
+  input.type=type;
+  input.autocomplete=autocomplete;
+  wrapper.append(input);
+  form.append(wrapper);
+  return input;
+ }
+ function feedback(){
+  const status=el('p',undefined,'profileFeedback');
+  status.setAttribute('role','status');
+  return status;
+ }
+ function show(status,message,error=false){
+  status.classList.toggle('isError',error);
+  status.textContent=message;
+ }
+ function submit(label){
+  const b=el('button',label,'primary');
+  b.type='submit';
+  return b;
+ }
+ function checkAccount(){
+  if(!d.open||epoch!==cloudLoadEpoch)throw Error('Profilo non più disponibile. Riaprilo per riprovare.');
+ }
+
+ const profileView=el('div',undefined,'profileSection'),profileForm=el('form');
+ const name=field(profileForm,'Nome visualizzato','text','nickname');
+ name.maxLength=100;
+ name.value=user.user_metadata?.display_name||'';
+ const saveName=submit('Salva profilo'),profileStatus=feedback();
+ const profileActions=el('div',undefined,'actionsx profileSaveActions');
+ profileActions.append(saveName);
+ profileForm.append(profileActions,profileStatus);
+ profileForm.onsubmit=async e=>{
+  e.preventDefault();
+  saveName.disabled=true;
+  show(profileStatus,'');
+  try{
+   const c=await getCloudClient();
+   checkAccount();
+   const {data,error}=await c.auth.updateUser({data:{display_name:name.value.trim()}});
+   if(error)throw error;
+   if(epoch!==cloudLoadEpoch)return;
+   cloudUser=data.user;
+   $('accountEmail').textContent=cloudUser.user_metadata?.display_name||cloudUser.email||'Docente';
+   show(profileStatus,'Profilo aggiornato.');
+  }catch(e){show(profileStatus,e.message,true);}
+  finally{saveName.disabled=false;}
+ };
+
+ const passwordForm=el('form',undefined,'profileSection profilePasswordForm'),fields=el('div',undefined,'profilePasswordFields');
+ const currentPassword=field(passwordForm,'Password attuale','password','current-password');
+ currentPassword.required=true;
+ const password=field(fields,'Nuova password','password','new-password');
+ const confirmPassword=field(fields,'Conferma nuova password','password','new-password');
+ for(const input of [password,confirmPassword]){
+  input.required=true;
+  input.minLength=8;
+  input.setAttribute('aria-describedby','teacherPasswordHint');
+ }
+ const hint=el('p','Usa almeno 8 caratteri.');
+ hint.id='teacherPasswordHint';
+ const verification=el('div');
+ const nonce=field(verification,'Codice di verifica ricevuto via email','text','one-time-code');
+ nonce.inputMode='numeric';
+ verification.hidden=true;
+ const passwordStatus=feedback(),passwordActions=el('div',undefined,'actionsx'),savePassword=submit('Salva password');
+ const back=button('Torna al profilo',()=>showPasswordView(false));
+ const changePassword=button('Cambia password',()=>showPasswordView(true),'primary');
+ changePassword.prepend(iconNode('lock'));
+ function showPasswordView(showPassword){
+  profileView.hidden=showPassword;
+  passwordForm.hidden=!showPassword;
+  title.textContent=showPassword?'Cambia password':'Profilo docente';
+  if(showPassword){
+   currentPassword.focus();
+  }else{
+   passwordForm.reset();
+   verification.hidden=true;
+   nonce.required=false;
+   show(passwordStatus,'');
+   changePassword.focus();
+  }
+ }
+ function setPasswordBusy(busy){
+  for(const control of [currentPassword,password,confirmPassword,nonce,savePassword,back])control.disabled=busy;
+ }
+ passwordActions.append(back,savePassword);
+ passwordForm.append(fields,hint,verification,passwordActions,passwordStatus);
+ passwordForm.hidden=true;
+ passwordForm.onsubmit=async e=>{
+  e.preventDefault();
+  if(savePassword.disabled)return;
+  if(password.value!==confirmPassword.value){
+   show(passwordStatus,'Le due password devono coincidere.',true);
+   confirmPassword.focus();
+   return;
+  }
+  setPasswordBusy(true);
+  show(passwordStatus,'');
+  let focusField;
+  try{
+   const c=await getCloudClient();
+   checkAccount();
+   // Verify the existing credentials without replacing the active teacher session.
+   const verifier=window.supabase.createClient(cloudConfig.url.replace(/\/$/,''),cloudConfig.publishableKey,{
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'dc-examlab-password-check'}
+   });
+   const {data:verified,error:verifyError}=await verifier.auth.signInWithPassword({email:user.email,password:currentPassword.value});
+   if(verifyError?.code==='invalid_credentials'){
+    currentPassword.value='';
+    focusField=currentPassword;
+    show(passwordStatus,'La password attuale non è corretta.',true);
+    return;
+   }
+   if(verifyError)throw verifyError;
+   await verifier.auth.signOut({scope:'local'});
+   checkAccount();
+   if(verified.user?.id!==user.id)throw Error('Impossibile verificare l’identità del docente.');
+   const changes={password:password.value,current_password:currentPassword.value};
+   if(!verification.hidden)changes.nonce=nonce.value.trim();
+   const {data,error}=await c.auth.updateUser(changes);
+   if(error?.code==='reauthentication_needed'&&verification.hidden){
+    const {error:verificationError}=await c.auth.reauthenticate();
+    if(verificationError)throw verificationError;
+    verification.hidden=false;
+    nonce.required=true;
+    focusField=nonce;
+    show(passwordStatus,'Inserisci il codice inviato alla tua email e aggiorna la password.');
+    return;
+   }
+   if(error?.code==='current_password_invalid'){
+    currentPassword.value='';
+    focusField=currentPassword;
+    show(passwordStatus,'La password attuale non è corretta.',true);
+    return;
+   }
+   if(error?.code==='same_password')throw Error('Scegli una password diversa da quella attuale.');
+   if(error)throw error;
+   if(epoch!==cloudLoadEpoch)return;
+   cloudUser=data.user;
+   setPasswordBusy(false);
+   showPasswordView(false);
+   show(profileStatus,'Password aggiornata.');
+  }catch(e){show(passwordStatus,e.message,true);}
+  finally{
+   setPasswordBusy(false);
+   if(focusField&&d.open)focusField.focus();
+  }
+ };
+
+ const backup=el('section',undefined,'profileBackup'),backupStatus=feedback();
+ const exportBackup=button('Esporta backup dati',async()=>{
+  if(!confirm('Il backup include dati personali e sorgenti. Conservalo in un luogo protetto.'))return;
+  exportBackup.disabled=true;
+  show(backupStatus,'Preparazione del backup…');
+  try{
+   checkAccount();
+   const items=[];
+   for(const s of sessionsAll()){
+    const data=await teacherRpc('sources',s.code);
+    checkAccount();
+    const safe={...s};
+    delete safe.pins;
+    items.push({session:safe,participants:data.participants});
+   }
+   downloadText('examlab_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({version:1,classes:list('classes'),exams:list('exams'),security:{...getSecurity(),pin:''},sessions:items},null,2));
+   show(backupStatus,'Backup pronto.');
+  }catch(e){show(backupStatus,e.message,true);}
+  finally{exportBackup.disabled=false;}
+ });
+ exportBackup.prepend(iconNode('download'));
+ const tools=el('div',undefined,'actionsx');
+ tools.append(exportBackup,changePassword);
+ backup.append(el('h3','Backup'),el('p','Scarica una copia di classi, verifiche e sessioni.'),tools,backupStatus);
+ profileView.append(profileForm,backup);
+ d.append(identity,profileView,passwordForm);
+ d.onclose=()=>d.remove();
+ document.body.append(d);
+ d.showModal();
+}
+
 async function teacherRpc(action,code=null,body={}){const c=await getCloudClient();const {data,error}=await c.rpc('examlab_v1_teacher',{action,session_code:code,body});if(error)throw Error(error.message);return data;}
 function refreshTeacherUI(){if(page!=='teacher')return;metricsUpdate();if(tab==='monitor'){if(!['monitorSelect','unlockStudent'].includes(document.activeElement?.id)&&!document.querySelector('.rcDialog[open]'))refreshMonitor();}else if(tab==='dashboard')renderDashboard();else if(tab==='archive')renderArchive();else if(tab==='sessions')renderSessions();else if(tab==='files'&&fileTab==='submissions')renderFiles();}
 async function teacherRefresh(){if(document.hidden||!cloudUser||!teacherAuthenticated||page!=='teacher'||teacherSyncBusy||teacherActionBusy||studentCred)return;teacherSyncBusy=true;const epoch=cloudLoadEpoch,generation=teacherGeneration;try{const partial=lastFullSnapshot>0&&Date.now()-lastFullSnapshot<60000;const data=await teacherRpc('list',null,partial?{activeOnly:true,knownActive:[...new Set([...sessionsAll().filter(s=>sessionIsActive(s)||(s.closedAt==null&&s.roster.some(n=>{const r=read(partKey(s.code,n));return r&&!r.submitted;}))).map(s=>s.code),...(tab==='monitor'&&selectedMonitor?[selectedMonitor]:[])])]}:{});if(epoch!==cloudLoadEpoch||!cloudUser||teacherActionBusy||generation!==teacherGeneration)return;const before=sessionSnapshot();acceptTeacherSnapshot(data);sessionNotice('Sessioni sincronizzate · '+new Date().toLocaleTimeString('it-IT'));if(before!==sessionSnapshot()||tab==='monitor')refreshTeacherUI();}catch(e){if(epoch===cloudLoadEpoch)sessionNotice('Sessioni NON sincronizzate: '+e.message);}finally{teacherSyncBusy=false;}}
@@ -1014,7 +1269,7 @@ if(cloudMode){
  const recoverTools=el('div',undefined,'actionsx');
  recoverTools.append(recoverButton,eraseButton);
  $('joinMsg').before(recoverTools,el('small','Recupero locale disponibile su questo browser per 24 ore dall’ultimo salvataggio. Sui PC condivisi elimina la copia quando hai finito.','mutedx'));
- const profile=button('Profilo e backup',async()=>{if(!cloudUser)return;const d=document.createElement('dialog');d.className='rcDialog';const label=el('label','Nome visualizzato'),field=document.createElement('input');field.value=cloudUser.user_metadata?.display_name||'';field.maxLength=100;label.append(field);const actions=el('div',undefined,'actionsx');actions.append(button('Salva profilo',async()=>{try{const c=await getCloudClient();const {data,error}=await c.auth.updateUser({data:{display_name:field.value.trim()}});if(error)throw error;cloudUser=data.user;$('accountEmail').textContent=cloudUser.user_metadata?.display_name||cloudUser.email||'Docente';d.close();}catch(e){alert(e.message);}}),button('Esporta backup dati',async()=>{if(!confirm('Il backup include dati personali e sorgenti. Conservalo in un luogo protetto.'))return;try{const epoch=cloudLoadEpoch,items=[];for(const s of sessionsAll()){const data=await teacherRpc('sources',s.code);if(epoch!==cloudLoadEpoch)throw Error('Account cambiato');const safe={...s};delete safe.pins;items.push({session:safe,participants:data.participants});}downloadText('examlab_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({version:1,classes:list('classes'),exams:list('exams'),security:{...getSecurity(),pin:''},sessions:items},null,2));}catch(e){alert(e.message);}}),button('Chiudi',()=>d.close()));d.append(el('h2','Profilo docente'),el('p',cloudUser.email||''),label,actions);d.onclose=()=>d.remove();document.body.append(d);d.showModal();});$('securityForm').querySelector('.actionsx').append(profile);const avatar=$('teacherAccount').querySelector('.iconTile');avatar.title='Profilo e backup';avatar.style.cursor='pointer';avatar.setAttribute('role','button');avatar.tabIndex=0;avatar.onclick=()=>profile.click();avatar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();profile.click();}};
+ const profile=button('Profilo e backup',openTeacherProfile);$('securityForm').querySelector('.actionsx').append(profile);const avatar=$('teacherAccount').querySelector('.iconTile');avatar.title='Profilo e backup';avatar.style.cursor='pointer';avatar.setAttribute('role','button');avatar.tabIndex=0;avatar.onclick=()=>profile.click();avatar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();profile.click();}};
  $('portal').classList.add('cloudMode');const sidebarStatus=document.querySelector('#teacherSidebar .sidebarBottom');if(sidebarStatus){const t=sidebarStatus.lastChild;if(t?.nodeType===3)t.textContent=' Spazio docente cloud';}sessionNotice('Accesso docente · sessioni online');
  $('exitPin').disabled=true;$('exitPin').parentElement.hidden=true;$('launchPins').checked=false;$('launchPins').disabled=false;$('launchPins').parentElement.title='PIN facoltativo';const approvalLabel=el('label',undefined,'pinOption22 launchApproval'),approvalInput=document.createElement('input');approvalInput.type='checkbox';approvalInput.id='launchApproval28';approvalInput.checked=true;approvalLabel.append(approvalInput,document.createTextNode(' Autorizzazione accessi da parte del docente'));$('launchPins').parentElement.after(approvalLabel);$('joinPin').maxLength=12;$('joinPin').inputMode='text';$('joinPin').placeholder='PIN di 12 caratteri';syncJoinPin();
  const sync=el('span','');sync.id='cloudSync27';sync.hidden=true;sync.setAttribute('aria-live','polite');$('examClock').parentElement.append(sync);const style=document.createElement('style');style.textContent='#cloudSync27{font-size:10px;max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#9badbe}#cloudSync27.ok{color:#7bdaa4}#cloudSync27.warn{color:#ffb27b}';document.head.append(style);

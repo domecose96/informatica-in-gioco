@@ -26,3 +26,4 @@ Il Worker resta nell'HTML come blocco `text/plain`: `app.js` ne legge il testo e
 node exam-lab/tests/validate-exam-lab.cjs
 node exam-lab/tests/validate-cloud-contract.cjs
 ```
+
