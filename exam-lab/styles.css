@@ -1257,3 +1257,9 @@ span.CodeMirror-selectedtext { background: none; }
 #portal .heroLanguageJava{right:15%;bottom:1%;color:#b9a2ff;transform:rotate(-7deg)}
 @media(max-width:750px){#portal .heroLanguages{display:none}}
 #portal .heroCopy{max-width:55%}
+/* Fascia linguaggi più ordinata nella hero */
+#portal .heroCopy{max-width:52%}
+#portal .heroCopy p{max-width:700px;font-size:clamp(20px,2.1vw,29px)}
+#portal .heroLanguages{right:7%;top:auto;bottom:2%;width:48%;height:48px;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+#portal .heroLanguage{position:static;transform:none!important;min-width:0;height:36px;padding:0 12px;border-radius:10px;font-size:14px}
+#portal .heroLanguage::before{width:5px;height:5px;margin-right:6px;box-shadow:0 0 10px currentColor}
