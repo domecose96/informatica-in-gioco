@@ -74,10 +74,12 @@ async function runProject(check){
     if(job!==projectJob)return;
     // Bootstrap separately so large runtime data never becomes a worker URL.
     const init=`self.onmessage=({data})=>{
-      try{(0,eval)(data);}
+      try{new Function(data)();}
       catch(error){postMessage({type:'error',text:String(error)});}
     }`;
-    const thread=job.worker=new Worker('data:text/javascript;charset=utf-8,'+encodeURIComponent(init));
+    const initURL=URL.createObjectURL(new Blob([init],{type:'text/javascript'}));
+    const thread=job.worker=new Worker(initURL);
+    thread.addEventListener('message',()=>URL.revokeObjectURL(initURL),{once:true});
     thread.postMessage(source);
     thread.onerror=e=>{if(job===projectJob)finishProjectRun('Errore',e.message||'Errore del motore '+engine+'.');};
     thread.onmessage=({data:d})=>{
