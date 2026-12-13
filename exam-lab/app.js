@@ -20,7 +20,7 @@ function loadProjectRuntime(engine){
   if(!runtimeLoads[engine])runtimeLoads[engine]=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     const py=engine==='py';
-    script.src=py?'vendor/python-runtime.js?v=0293-1':'vendor/java-runtime.js?v=010-1';
+    script.src=py?'vendor/python-runtime.js?v=0293-2':'vendor/java-runtime.js?v=010-1';
     script.onload=()=>resolve(py?window.examPythonSource:window.examJavaSource);
     script.onerror=()=>{delete runtimeLoads[engine];script.remove();reject(Error('Impossibile caricare il motore. Riprova.'));};
     document.head.append(script);
