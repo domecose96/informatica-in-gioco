@@ -1247,3 +1247,13 @@ span.CodeMirror-selectedtext { background: none; }
 .examLabSignature{font-weight:800;letter-spacing:.09em}
 .examLabSignature b{color:#ff913e}
 @media(max-width:480px){#portal>header .brandWord{font-size:14px}}
+
+#portal .heroLanguages{position:absolute;z-index:2;right:9%;top:8%;width:48%;height:84%;pointer-events:none}
+#portal .heroLanguage{position:absolute;display:grid;place-items:center;min-width:76px;height:42px;padding:0 14px;border:1px solid #ffffff3b;border-radius:13px;background:#1a2535e8;box-shadow:0 12px 30px #0005;color:#f5f8ff;font:800 17px/1 system-ui;letter-spacing:-.03em;transform:rotate(-8deg)}
+#portal .heroLanguage::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 15px currentColor;margin-right:7px;display:inline-block}
+#portal .heroLanguageC{left:10%;top:7%;color:#ff9d53}
+#portal .heroLanguageCpp{right:1%;top:32%;color:#ffc071;transform:rotate(7deg)}
+#portal .heroLanguagePy{left:3%;bottom:16%;color:#7ee1d2;transform:rotate(6deg)}
+#portal .heroLanguageJava{right:15%;bottom:1%;color:#b9a2ff;transform:rotate(-7deg)}
+@media(max-width:750px){#portal .heroLanguages{display:none}}
+#portal .heroCopy{max-width:55%}
