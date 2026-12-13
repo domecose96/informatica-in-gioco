@@ -74,7 +74,7 @@ async function runProject(check){
     if(job!==projectJob)return;
     // Bootstrap separately so large runtime data never becomes a worker URL.
     const init=`self.onmessage=({data})=>{
-      try{importScripts(URL.createObjectURL(new Blob([data],{type:'text/javascript'})));}
+      try{(0,eval)(data);}
       catch(error){postMessage({type:'error',text:String(error)});}
     }`;
     const thread=job.worker=new Worker('data:text/javascript;charset=utf-8,'+encodeURIComponent(init));
