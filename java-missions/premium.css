@@ -247,6 +247,8 @@ body[data-view=home] .tile strong{overflow-wrap:anywhere}
 
 /* 3.2 — percorso unico, regia sfalsata e pannelli stabili. */
 .prologue-action{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:24px}
+.prologue-action .primary{display:inline-flex;align-items:center;justify-content:center;min-height:52px;line-height:1.2;vertical-align:middle}
+.prologue-action .btnarrow{display:inline-flex;align-items:center;justify-content:center;line-height:1;margin:0 0 0 12px}
 .prologue-action>span{font-size:11px;color:#c7d3e6;line-height:1.45}
 .cinematic .chapterstory .storytext{background:linear-gradient(145deg,#293b53c9,#102034d9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:#b6c9e64c;box-shadow:0 16px 48px #0006,inset 0 1px #ffffff12}
 .cinematic .chapter-art{background:#101b2b;border-color:#e3b78490;aspect-ratio:16/9;flex-shrink:0}
