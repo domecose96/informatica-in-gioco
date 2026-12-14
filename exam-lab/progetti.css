@@ -1,3 +1,6 @@
+#editorLayout.exam-layout #workspace :is(.section:has(#newProject),.row:has(#projects),.transfers,.versionButton,#projectSave){display:none}
+.examFiles{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+.examFiles select{min-width:0;max-width:100%;width:auto;flex:1}
 #workspace .tools{gap:8px;margin-left:auto;justify-content:flex-end}
 .projects :is(button,input,select){background:#1b2737;border:1px solid #35485f;color:#e5edf8;border-radius:8px;font:600 13px system-ui;padding:9px 13px;cursor:pointer;white-space:nowrap;min-width:0}
 .projects :is(input,select){min-height:unset;width:100%;text-overflow:ellipsis}
@@ -51,7 +54,7 @@
 #projectSave{color:#8fdac4;margin-right:auto}
 #projectSave.warn{color:#ffb69e}
 #editorApp.multifile #codePane{position:relative;display:flex;flex-direction:column}
-#editorApp.multifile #codePane>.bar,#editorApp.multifile #diagToggle{display:none}
+#editorApp.multifile #codePane>.bar{display:none}
 
 #editorApp.multifile #codePane:has(#empty:not([hidden])) .edit{display:none}
 #editorApp.multifile #codePane .edit{order:1}
@@ -328,3 +331,48 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #workspace #dialog .projectChoice:not(.downloadFile):not(.downloadProject){min-height:44px;padding:10px 12px}
 #workspace #dialog .deleteQuestion{margin:0;color:#e0e8f3;font:500 14px/1.5 system-ui}
 #workspace #dialog.deleting #ok:hover{background:#ffad98}
+.problemPath{display:block;color:#abc6e8;font:600 12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+#diagPanel{container-type:inline-size}
+@container (max-width:480px){
+  #diagPanel .bar #diagSummary{display:none}
+  #diagTable :is(th,td){padding:6px 5px}
+  #diagTable td:first-child{width:auto}
+}
+/* Panel positions and resizable docks */
+#editorApp .dock{display:flex;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
+#editorApp #panelArea{padding:14px}
+#editorApp #panelArea #editorLayout{padding:0;min-height:0}
+#editorApp #panelArea .dock[data-axis="column"],#editorApp #panelArea[data-axis="column"]{flex-direction:column}
+#editorApp #panelArea .dock[data-axis="row"],#editorApp #panelArea[data-axis="row"]{flex-direction:row}
+#editorApp #panelArea :is(#tracePane,#diagPanel,#traceSplit,#diagResize){margin:0;min-width:0}
+#editorApp #panelArea .dock[data-axis="row"]>#tracePane,
+#editorApp #panelArea[data-axis="row"]>#diagPanel{max-height:none;flex-basis:28%;max-width:65%}
+#editorApp #panelArea :is(#terminalPane,#codePane){flex-shrink:1}
+#editorApp #panelArea #codePane{flex:1 1 0}
+#editorApp #panelArea #terminalPane{flex:0 1 43.48%;max-width:80%}
+#editorApp #panelArea [data-axis="column"]>#terminalPane{max-width:none;max-height:75%;flex-basis:37%}
+#editorApp #panelArea[data-axis="column"]>.workspaceSplit,
+#editorApp #panelArea [data-axis="column"]>.workspaceSplit{cursor:row-resize}
+#editorApp #panelArea[data-axis="column"]>.workspaceSplit:after,
+#editorApp #panelArea [data-axis="column"]>.workspaceSplit:after{width:34px;height:3px}
+#editorApp #panelArea[data-axis="row"]>.workspaceSplit,
+#editorApp #panelArea [data-axis="row"]>.workspaceSplit{cursor:col-resize}
+#editorApp #panelArea[data-axis="row"]>.workspaceSplit:after,
+#editorApp #panelArea [data-axis="row"]>.workspaceSplit:after{width:3px;height:34px}
+@media(max-width:850px){#editorApp #panelArea{padding:9px}}
+#workspace[data-side="right"] aside{left:auto;right:0;border-left:1px solid var(--line);border-right:none}
+@container (min-width:575px){
+  #workspace[data-side="right"]:not(.collapsed) :is(#crumb,#empty,.projectInfo),
+  #workspace[data-side="right"]:not(.collapsed) ~ :is(.edit,#editorSearch){margin-left:0;margin-right:clamp(220px,18vw,290px)}
+}
+#editorApp>header #editorSettings{max-height:calc(100dvh - 92px);overflow-y:auto}
+#editorSettings .panelSettings{border-top:1px solid #35485f;padding-top:9px}
+.panelSettings summary{cursor:pointer;color:#ffad6e;font-weight:650;padding:4px 0}
+.panelSettings label{margin:6px 0}
+.panelSettings select,.panelSettings button{background:#1b2737;color:#e5edf8;border:1px solid #42536a;border-radius:7px;cursor:pointer;font:inherit;padding:5px 8px}
+.panelSettings select{width:104px}
+.panelSettings button{width:100%;margin:2px 0}
+.CodeMirror .CodeMirror-linenumber,.CodeMirror .CodeMirror-linenumbers{cursor:pointer}
+.CodeMirror .CodeMirror-linebackground.pinnedLine{background-image:linear-gradient(90deg,#ff982834,#ff982815);box-shadow:inset 3px 0 #ff993e}
+.CodeMirror .pinnedLine .CodeMirror-linenumber{color:#ffb86b;font-weight:700}
+.CodeMirror .CodeMirror-gutter-background.pinnedLine{background:#ff982819}
