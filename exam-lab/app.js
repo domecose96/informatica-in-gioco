@@ -20,7 +20,7 @@ function loadProjectRuntime(engine){
   if(!runtimeLoads[engine])runtimeLoads[engine]=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     const py=engine==='py';
-    script.src=py?'vendor/python-runtime.js?v=0293-2':'vendor/java-runtime.js?v=010-1';
+    script.src=py?'vendor/python-runtime.js?v=0293-3':'vendor/java-runtime.js?v=010-2';
     script.onload=()=>resolve(py?window.examPythonSource:window.examJavaSource);
     script.onerror=()=>{delete runtimeLoads[engine];script.remove();reject(Error('Impossibile caricare il motore. Riprova.'));};
     document.head.append(script);
@@ -36,11 +36,12 @@ function finishProjectRun(label,error=''){
   active=false;
   controls(false);
   $('lang').disabled=$('run').disabled=$('compile').disabled=$('importSource').disabled=false;
+  if(examCtx)$('lang').disabled=$('importSource').disabled=true;
   $('stop').disabled=true;
   if(error)log(error+'\n','err');
   status(label);
   if(session&&session===projectEditor.session()&&!examCtx&&projectMode){
-    const text=[...$('termOutput').children].filter(e=>e.className!=='in').map(e=>e.textContent).join('');
+    const text=[...$('termOutput').children].filter(e=>e.className!=='in').map(e=>e.textContent).join('')+(diagText?'\nProblemi\n'+diagText:'');
     session.share('Dal compagno · '+label+'\n'+(text.length>14000?text.slice(0,14000)+'\n… output abbreviato':text));
   }
   if(!$('pairOutput').hidden){
@@ -53,16 +54,18 @@ function resumeProjectRun(){
   projectJob.timeout=setTimeout(()=>finishProjectRun('Interrotto','Tempo massimo superato.'),15000);
 }
 async function runProject(check){
-  if(active||examCtx||!projectMode)return;
+  if(active||!projectMode||(examCtx&&(examCtx.finished||lockIncident||!isFullscreen()||$('workspace').inert)))return;
   const py=projectMode==='py',engine=py?'Python':'Java',ext=py?'.py':'.java';
+  clearProblems();
   const {main,files}=projectEditor.snapshot();
+  diagSnapshot={lang:projectMode,main,files,project:projectEditor.projectId()};
   setTerminalVisible(true);
   resetTerminal();
   if(!Object.keys(files).some(path=>path.endsWith(ext)&&files[path]!==null)){
-    log('Crea o importa un file '+ext+' per iniziare.\n','err');return status('Nessun file '+engine+'');
+    projectProblems([{message:'Crea un file '+ext+' per iniziare.'}]);return status('Nessun file '+engine);
   }
   if(!check&&(!main.endsWith(ext)||typeof files[main]!=='string')){
-    log('Seleziona la stella accanto al file '+ext+' da eseguire.\n','err');return status('Scegli il file principale');
+    projectProblems([{message:'Seleziona la stella accanto al file '+ext+' da eseguire.'}]);return status('Scegli il file principale');
   }
   active=true;
   $('lang').disabled=$('run').disabled=$('compile').disabled=$('importSource').disabled=true;
@@ -85,6 +88,7 @@ async function runProject(check){
     thread.onmessage=({data:d})=>{
       if(job!==projectJob||!d)return;
       switch(d.type){
+        case 'problems':if(diagItems.length<300)projectProblems(d.items);break;
         case 'progress':status(d.text);break;
         case 'running':
           clearTimeout(job.timeout);
@@ -96,13 +100,13 @@ async function runProject(check){
           clearTimeout(job.timeout);
           setTerminalVisible(true);status('In attesa di input');controls(true);break;
         case 'limit':finishProjectRun('Interrotto','Limite di output superato.');break;
-        case 'error':finishProjectRun('Errore',d.text);break;
+        case 'error':projectProblems([{message:d.text||'Errore del motore '+engine}]);finishProjectRun('Errore');break;
         case 'done':
           if(check){
-            if(!d.code)log(py?'Compilazione Python riuscita. Sintassi corretta in tutti i file.\n':'Compilazione Java riuscita.\n','out');
-            finishProjectRun(d.code?'Errore di sintassi':'Compilazione riuscita');
+
+            finishProjectRun(d.code?'Compilazione non riuscita':'Compilazione riuscita');
           }else{
-            log('\n\n--------------------------------\n'+engine+' · '+main+' · uscita '+d.code+'\n','terminalEnd');
+            if(!d.code||!diagItems.some(isError))log('\n\n--------------------------------\n'+engine+' · '+main+' · uscita '+d.code+'\n','terminalEnd');
             finishProjectRun(d.code?'Errore / uscita '+d.code:'Completato');
           }
       }
@@ -113,9 +117,73 @@ async function runProject(check){
 
 let projectMode='',projectEditor=null,nativeState=null;
 let examCtx=null;
+const projectLanguage=value=>value==='py'||value==='java';
+const examLimit=1048576;
+function encodeExamProject({main,files}){
+  return JSON.stringify({examProject:1,main,files});
+}
+function examCode(){
+  return examCtx&&projectMode?encodeExamProject(projectEditor.snapshot()):get();
+}
+function validExamPath(path){
+  return path.length<=1024&&path.split('/').every(part=>part&&part.trim()===part&&
+    !part.endsWith('.')&&!/[\\:*?"<>|\x00-\x1f]/.test(part)&&!['__proto__','constructor','prototype'].includes(part));
+}
+function readExamProject(engine,code){
+  // The same text column holds older plain sources and versioned project snapshots.
+  if(code?.startsWith('{"examProject":1,')){
+    try{
+      const {files,main}=JSON.parse(code);
+      if(files&&typeof files==='object'&&!Array.isArray(files)&&
+        typeof main==='string'&&(!main||Object.hasOwn(files,main)&&typeof files[main]==='string')&&
+        Object.entries(files).every(([path,content])=>validExamPath(path)&&
+          (content===null||typeof content==='string')&&
+          (!path.includes('/')||files[path.slice(0,path.lastIndexOf('/'))]===null))){
+        return {main,files};
+      }
+    }catch{}
+  }
+  return engine==='java'?{main:'src/Main.java',files:{src:null,'src/Main.java':code||''}}:
+    {main:'main.py',files:{'main.py':code||''}};
+}
+function projectArchive(name,project){
+  const entries=Object.create(null),root=safeFilename(name)+'/';
+  entries[root]=new Uint8Array();
+  for(const [path,value] of Object.entries(project.files)){
+    entries[root+path+(value===null?'/':'')]=fflate.strToU8(value??'');
+  }
+  return new Blob([fflate.zipSync(entries)],{type:'application/zip'});
+}
+function downloadExamSource(name,code){
+  const engine=name.split('.').pop();
+  if(!projectLanguage(engine))return downloadText(name,code);
+  const root=name.slice(0,name.lastIndexOf('.'));
+  downloadBlob(root+'.zip',projectArchive(root,readExamProject(engine,code)));
+}
+function projectDownloads(control,project,preview=false){
+  const id=control.id+'Files',old=$(id),last=old?.querySelector('select')?.value;
+  old?.remove();
+  control.textContent=project?'Scarica progetto ZIP':preview?'Scarica sorgente':'Scarica copia';
+  if(!project)return;
+  const paths=Object.keys(project.files).filter(p=>project.files[p]!==null).sort();
+  if(!paths.length){if(preview)setNodeText($('previewSource'),'[Progetto vuoto]');return;}
+  const group=el('div',undefined,'examFiles'),select=el('select');
+  group.id=id;
+  select.setAttribute('aria-label','File del progetto');
+  for(const path of paths)select.append(option(path,path));
+  select.value=paths.includes(last)?last:project.main||paths[0];
+  select.onchange=()=>{if(preview)setNodeText($('previewSource'),project.files[select.value]||'[File vuoto]');};
+  group.append(select,button('Scarica file',()=>downloadText(select.value.split('/').pop(),project.files[select.value])));
+  control.before(group);
+  select.onchange();
+}
+function freezeProject(frozen){
+  $('workspace').inert=frozen;
+  if(frozen)$('dialog').close();
+}
 function projectTools(enabled){
   $('workspace').hidden=!enabled;
-  $('pairButton').hidden=!enabled;
+  $('pairButton').hidden=!enabled||!!examCtx;
   $('editorApp').classList.toggle('multifile',enabled);
   $('compile').disabled=$('run').disabled=enabled;
   $('batch').hidden=enabled||interactive;
@@ -125,27 +193,28 @@ function projectTools(enabled){
   }
 }
 function enterProjects(value){
-  if(!cm||active||examCtx||projectMode===value)return;
+  if(!cm||active||projectMode===value)return;
   if(renaming)endRename(true);
   closeEditorExtras();
   if(!projectMode){
-    persist();
+    if(!examCtx)persist();
     projectEditor??=createProjectEditor(cm);
-    nativeState={stdin:$('stdin').value,doc:cm.getDoc(),output:[...$('termOutput').childNodes],scroll:$('term').scrollTop,
+    nativeState={problems:{diagItems,diagSnapshot,diagText,diagFailed},stdin:$('stdin').value,doc:cm.getDoc(),output:[...$('termOutput').childNodes],scroll:$('term').scrollTop,
       status:$('status').textContent,mode:$('mode').textContent,build:$('buildStatus').textContent,diag:!$('diagPanel').hidden};
     clearMarks();
     showDiagnostics(false);
     projectTools(true);
     $('buildStatus').textContent='';
   }
-  if(projectMode)batchInputs[projectMode]=$('stdin').value;
+  if(projectMode&&!examCtx)batchInputs[projectMode]=$('stdin').value;
   const py=value==='py';
-  $('stdin').value=batchInputs[value];
+  $('stdin').value=examCtx?'':batchInputs[value];
   resetTerminal();
   status('Pronto');
   $('mode').textContent=(py?'Python 3.13 · WebAssembly':'Java · javac + TeaVM')+' · '+(interactive?'input interattivo':'input anticipato');
   $('compile').disabled=$('run').disabled=false;
   $('batch').hidden=interactive;
+  clearProblems();showDiagnostics(false);
   projectMode=value;
   syncProjectPrefs();
   projectEditor.activate(value);
@@ -155,8 +224,9 @@ function leaveProjects(){
   if(!projectMode)return;
   closeEditorExtras();
   if(projectJob)finishProjectRun('Interrotto');
-  if(projectMode)batchInputs[projectMode]=$('stdin').value;
+  if(projectMode&&!examCtx)batchInputs[projectMode]=$('stdin').value;
   $('stdin').value=nativeState.stdin;
+  clearMarks();
   projectEditor.detach();
   cm.swapDoc(nativeState.doc);
   projectMode='';
@@ -168,6 +238,8 @@ function leaveProjects(){
   status(nativeState.status);
   $('mode').textContent=nativeState.mode;
   $('buildStatus').textContent=nativeState.build;
+  ({diagItems,diagSnapshot,diagText,diagFailed}=nativeState.problems);
+  renderDiagnostics();
   showDiagnostics(nativeState.diag);
   nativeState=null;
   sourceChanged();
@@ -241,21 +313,129 @@ fileMenu.ontoggle=()=> $('sourceToggle').setAttribute('aria-expanded',String(fil
 for(const [id,action] of [['renameSource',beginRename],['loadSource',()=>$('importSource').click()],['downloadSource',()=>$('save').click()]]){
   $(id).onclick=()=>{fileMenu.hidePopover();action();};
 }
-renderName();const interactive=typeof WebAssembly.Suspending==='function'&&typeof WebAssembly.promising==='function';$('batch').hidden=interactive;$('mode').textContent=interactive?'Clang 21 · WebAssembly · input interattivo JSPI':'Clang 21 · WebAssembly · input anticipato (browser non compatibile JSPI)';const cm=window.CodeMirror?CodeMirror.fromTextArea($('source'),{lineNumbers:true,gutters:['CodeMirror-linenumbers','dc-gutter'],mode:'text/x-csrc',indentUnit:4,tabSize:4,extraKeys:{Tab:c=>c.replaceSelection('    '), 'Ctrl-Enter':()=>run(),'Cmd-Enter':()=>run()}}):null;const get=()=>cm?cm.getValue():$('source').value;const set=s=>cm?cm.setValue(s):$('source').value=s;function persist(){if(projectMode)return;if(examCtx){saveExamDraft();}else drafts[lang]=get();$('lines').textContent=get().split('\n').length+' righe';}set(drafts[lang]);if(cm)cm.on('change',()=>{persist();sourceChanged();});else $('source').oninput=()=>{persist();sourceChanged();};persist();
+renderName();const interactive=typeof WebAssembly.Suspending==='function'&&typeof WebAssembly.promising==='function';$('batch').hidden=interactive;$('mode').textContent=interactive?'Clang 21 · WebAssembly · input interattivo JSPI':'Clang 21 · WebAssembly · input anticipato (browser non compatibile JSPI)';const cm=window.CodeMirror?CodeMirror.fromTextArea($('source'),{lineNumbers:true,gutters:['CodeMirror-linenumbers','dc-gutter'],mode:'text/x-csrc',indentUnit:4,tabSize:4,extraKeys:{Tab:c=>c.replaceSelection('    '), 'Ctrl-Enter':()=>run(),'Cmd-Enter':()=>run()}}):null;const get=()=>cm?cm.getValue():$('source').value;const set=s=>{if(cm){cm.setValue(s);restorePins();}else $('source').value=s;};function persist(){if(projectMode)return;if(examCtx){saveExamDraft();}else drafts[lang]=get();$('lines').textContent=get().split('\n').length+' righe';}
+// Keep annotations out of the sources, shared documents and submissions.
+const linePins=new Map();
+function pinKey(path){
+  const scope=examCtx?'exam:'+examCtx.session.code+':'+examCtx.name:'free';
+  return JSON.stringify([scope,projectMode||lang,projectMode?projectEditor.pinIdentity(path):null]);
+}
+function paintPin(doc,n,on){
+  for(const layer of ['background','gutter'])doc[on?'addLineClass':'removeLineClass'](n,layer,'pinnedLine');
+}
+function pinned(line){return line.bgClass?.split(' ').includes('pinnedLine');}
+function movePins(from,to){
+  const key=pinKey(from),next=to&&pinKey(to);
+  if(key===next)return;
+  let rows=linePins.get(key);
+  try{
+    const store=examCtx?sessionStorage:localStorage;
+    rows??=JSON.parse(store.getItem('dc-line:'+key));
+    store.removeItem('dc-line:'+key);
+    if(next){
+      if(rows?.length)store.setItem('dc-line:'+next,JSON.stringify(rows));
+      else store.removeItem('dc-line:'+next);
+    }
+  }catch{}
+  linePins.delete(key);
+  if(next){
+    if(rows?.length)linePins.set(next,rows);
+    else linePins.delete(next);
+  }
+}
+function savePins(){
+  const key=pinKey(),rows=[];
+  cm.eachLine(line=>{if(pinned(line))rows.push(cm.getLineNumber(line));});
+  if(rows.length)linePins.set(key,rows);else linePins.delete(key);
+  try{
+    if(!projectMode&&!examCtx)return;
+    if(rows.length)(examCtx?sessionStorage:localStorage).setItem('dc-line:'+key,JSON.stringify(rows));
+    else (examCtx?sessionStorage:localStorage).removeItem('dc-line:'+key);
+  }catch{}
+}
+function restorePins(clear=false){
+  if(!cm)return;
+  const key=pinKey();
+  let rows=linePins.get(key);
+  if(clear)rows=[];
+  if(!rows&&(projectMode||examCtx))try{rows=JSON.parse((examCtx?sessionStorage:localStorage).getItem('dc-line:'+key));}catch{}
+  if(Array.isArray(rows)&&rows.length)linePins.set(key,rows);
+  cm.operation(()=>{
+    cm.eachLine(line=>{if(pinned(line))paintPin(cm,line,false);});
+    if(Array.isArray(rows))for(const n of rows)if(Number.isInteger(n)&&n>=0&&n<cm.lineCount())paintPin(cm,n,true);
+  });
+  if(clear)savePins();
+}
+if(cm){
+  cm.on('gutterClick',(editor,n,gutter,event)=>{
+    if(gutter!=='CodeMirror-linenumbers'||event.button>0||!workspaceResizeAllowed())return;
+    editor.operation(()=>paintPin(editor,n,!pinned(editor.getLineHandle(n))));
+    savePins();
+  });
+  cm.on('changes',(editor,changes)=>{
+    if(changes.some(c=>c.origin==='setValue'))return;
+    if(linePins.has(pinKey())&&changes.some(c=>c.from.line!==c.to.line||c.text.length>1))savePins();
+  });
+  restorePins();
+}
+set(drafts[lang]);if(cm)cm.on('change',()=>{persist();if(!projectMode)sourceChanged();});else $('source').oninput=()=>{persist();sourceChanged();};persist();
 let diagText='',diagItems=[],diagMarks=[],diagLines=[],diagSnapshot=null,diagFailed=false,diagRawMode=false,didRun=false,didCompile=false,compileOnlyJob=false;
 function showDiagnostics(open){$('diagPanel').hidden=!open;$('diagToggle').setAttribute('aria-expanded',String(open));if(cm)requestAnimationFrame(()=>cm.refresh());}
-function clearMarks(){if(!cm)return;cm.operation(()=>{for(const m of diagMarks)m.clear();for(const [line,cls] of diagLines)cm.removeLineClass(line,'background',cls);cm.clearGutter('dc-gutter');});diagMarks=[];diagLines=[];}
-function sourceCurrent(){return diagSnapshot&&diagSnapshot.lang===lang&&diagSnapshot.code===get()&&diagSnapshot.filename===filename();}
-function sourceChanged(){if(projectMode)return;if(!diagSnapshot)return;clearMarks();$('diagStale').hidden=!diagText||sourceCurrent();if(sourceCurrent()&&diagItems.length)markDiagnostics();renderDiagnostics();}
+function clearMarks(){if(!cm)return;cm.operation(()=>{for(const m of diagMarks)m.clear();for(const [line,cls] of diagLines)if(cm.getLineNumber(line)!=null)cm.removeLineClass(line,'background',cls);cm.clearGutter('dc-gutter');});diagMarks=[];diagLines=[];}
+function clearProblems(){
+  clearMarks();
+  diagSnapshot=null;diagText='';diagItems=[];diagFailed=false;
+  $('diagStale').hidden=true;
+  renderDiagnostics();
+}
+function projectProblems(items){
+  if(!diagSnapshot?.files||!Array.isArray(items))return;
+  for(const item of items){
+    if(diagItems.length>=300||!item||typeof item.message!=='string')break;
+    const file=typeof item.file==='string'?item.file:'';
+    const line=Number.isSafeInteger(item.line)&&item.line>0?item.line:0;
+    const col=Number.isSafeInteger(item.col)&&item.col>0?item.col:0;
+    const kind=item.kind==='warning'?'warning':'error';
+    const message=item.message.slice(0,4000);
+    diagItems.push({file,line,col,kind,message});
+    const detail=typeof item.detail==='string'&&item.detail?item.detail.slice(-16000):
+      [file,line||'',kind,message].filter(Boolean).join(': ');
+    diagText+=detail.trimEnd()+'\n';
+  }
+  sourceChanged();
+  if(diagItems.length)showDiagnostics(true);
+}
+function sourceCurrent(){
+  if(!diagSnapshot)return false;
+  if(projectMode){
+    if(diagSnapshot.lang!==projectMode||diagSnapshot.project!==projectEditor.projectId())return false;
+    const {main,files}=projectEditor.snapshot(),prior=diagSnapshot.files;
+    return prior&&main===diagSnapshot.main&&Object.keys(files).length===Object.keys(prior).length&&
+      Object.keys(files).every(path=>files[path]===prior[path]);
+  }
+  return diagSnapshot.lang===lang&&diagSnapshot.code===get()&&diagSnapshot.filename===filename();
+}
+function sourceChanged(){
+  if(!diagSnapshot)return;
+  if(projectMode&&diagSnapshot.project!==projectEditor.projectId()){
+    clearProblems();showDiagnostics(false);return;
+  }
+  if(!diagText&&!diagFailed)return;
+  clearMarks();
+  const current=sourceCurrent();
+  $('diagStale').hidden=current;
+  if(current&&diagItems.length)markDiagnostics();
+  renderDiagnostics();
+}
 function resetDiagnostics(job){clearMarks();diagText='';diagItems=[];diagFailed=false;didRun=false;diagSnapshot={lang:job.lang,code:job.code,filename:job.filename};$('diagStale').hidden=true;renderDiagnostics();}
 function readDiagnostics(){const result=[];for(const line of diagText.split(/\r?\n/)){let m=line.match(/^(.+?):(\d+):(\d+):\s*(fatal error|error|warning|note|remark):\s*(.*)$/i);if(m){result.push({file:m[1],line:Number(m[2]),col:Number(m[3]),kind:m[4].toLowerCase(),message:m[5]});continue;}m=line.match(/^(.+?):(\d+):\s*(fatal error|error|warning|note|remark):\s*(.*)$/i);if(m){result.push({file:m[1],line:Number(m[2]),col:1,kind:m[3].toLowerCase(),message:m[4]});continue;}m=line.match(/^(?:(.*?):\s*)?(fatal error|error|warning|note|remark):\s*(.*)$/i);if(m)result.push({file:m[1]||'',line:0,col:0,kind:m[2].toLowerCase(),message:m[3]});}return result;}
-function isError(d){return d.kind==='error'||d.kind==='fatal error';}function ownLine(d){return d.line>0&&diagSnapshot&&(d.file===diagSnapshot.filename||d.file.replace(/\\/g,'/').endsWith('/'+diagSnapshot.filename));}
-function jump(d){if(!sourceCurrent()||!ownLine(d))return;const line=d.line-1;if(cm){if(line>=cm.lineCount())return;const ch=Math.min(Math.max(0,d.col-1),cm.getLine(line).length);cm.setCursor({line,ch});cm.scrollIntoView({line,ch},90);cm.focus();}else{const t=$('source'),lines=t.value.split('\n');if(line>=lines.length)return;const pos=lines.slice(0,line).reduce((a,b)=>a+b.length+1,0)+Math.min(d.col-1,lines[line].length);t.focus();t.setSelectionRange(pos,pos);}}
-function markDiagnostics(){if(!cm||!sourceCurrent())return;const byLine=new Map();cm.operation(()=>{for(const d of diagItems){if(!ownLine(d)||(!isError(d)&&d.kind!=='warning'))continue;const line=d.line-1;if(line>=cm.lineCount())continue;const prior=byLine.get(line);if(!prior||isError(d))byLine.set(line,d);const text=cm.getLine(line),ch=Math.min(Math.max(0,d.col-1),text.length);if(ch<text.length){const match=text.slice(ch).match(/^[\p{L}\p{N}_]+/u);diagMarks.push(cm.markText({line,ch},{line,ch:ch+(match?match[0].length:1)},{className:isError(d)?'dc-error-mark':'dc-warning-mark',title:d.message}));}}for(const [line,d] of byLine){const cls=isError(d)?'dc-error-line':'dc-warning-line';cm.addLineClass(line,'background',cls);diagLines.push([line,cls]);const marker=document.createElement('span');marker.className='dc-marker'+(isError(d)?'':' warning');marker.textContent=isError(d)?'●':'▲';marker.title=d.message;marker.onclick=()=>jump(d);cm.setGutterMarker(line,'dc-gutter',marker);}});}
-function renderDiagnostics(){const errors=diagItems.filter(isError).length,warnings=diagItems.filter(d=>d.kind==='warning').length;const summary=errors+' '+(errors===1?'errore':'errori')+' · '+warnings+' '+(warnings===1?'avviso':'avvisi');$('diagSummary').textContent=summary;$('diagToggle').textContent='Messaggi del compilatore'+(errors||warnings?' · '+summary:'');for(const id of ['diagSummary','diagToggle']){$(id).classList.toggle('has-errors',!!errors||diagFailed);$(id).classList.toggle('has-warnings',!errors&&!!warnings);}const rows=$('diagRows');rows.replaceChildren();for(const d of diagItems){const tr=document.createElement('tr');const kind=isError(d)?'Errore':d.kind==='warning'?'Avviso':d.kind==='note'?'Nota':'Info';const values=[kind,d.line||'—',d.col||'—',(!ownLine(d)&&d.file?d.file+': ':'')+d.message];for(let i=0;i<values.length;i++){const td=document.createElement('td');td.textContent=values[i];if(i===0)td.className=isError(d)?'diag-error':d.kind==='warning'?'diag-warning':'diag-note';tr.append(td);}if(ownLine(d)&&sourceCurrent()){tr.dataset.jump='';tr.tabIndex=0;tr.title='Vai alla riga '+d.line;tr.onclick=()=>jump(d);tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jump(d);}};}rows.append(tr);}$('diagRaw').textContent=diagText||'Nessun messaggio del compilatore.';$('diagEmpty').textContent=diagFailed?'Compilazione non riuscita. Apri Dettagli Clang per il log completo.':diagText?'Nessun messaggio con posizione. Apri Dettagli Clang.':'Nessun messaggio del compilatore.';$('diagTable').hidden=diagRawMode;$('diagEmpty').hidden=diagRawMode||diagItems.length>0;$('diagRaw').hidden=!diagRawMode;}
+function isError(d){return d.kind==='error'||d.kind==='fatal error';}function ownLine(d){if(projectMode)return d.line>0&&typeof diagSnapshot?.files?.[d.file]==='string'&&Object.hasOwn(diagSnapshot.files,d.file);return d.line>0&&diagSnapshot&&(d.file===diagSnapshot.filename||d.file.replace(/\\/g,'/').endsWith('/'+diagSnapshot.filename));}
+function jump(d){if(!sourceCurrent()||!ownLine(d))return;if(projectMode&&d.file!==projectEditor.activeFile())projectEditor.openProblem(d.file);const line=d.line-1;if(cm){if(line>=cm.lineCount())return;const ch=Math.min(Math.max(0,d.col-1),cm.getLine(line).length);cm.setCursor({line,ch});cm.scrollIntoView({line,ch},90);cm.focus();}else{const t=$('source'),lines=t.value.split('\n');if(line>=lines.length)return;const pos=lines.slice(0,line).reduce((a,b)=>a+b.length+1,0)+Math.min(d.col-1,lines[line].length);t.focus();t.setSelectionRange(pos,pos);}}
+function markDiagnostics(){if(!cm||!sourceCurrent())return;const byLine=new Map();cm.operation(()=>{for(const d of diagItems){if((projectMode&&d.file!==projectEditor.activeFile())||!ownLine(d)||(!isError(d)&&d.kind!=='warning'))continue;const line=d.line-1;if(line>=cm.lineCount())continue;const prior=byLine.get(line);if(!prior||isError(d))byLine.set(line,d);const text=cm.getLine(line),ch=Math.min(Math.max(0,d.col-1),text.length);if(ch<text.length){const match=text.slice(ch).match(/^[\p{L}\p{N}_]+/u);diagMarks.push(cm.markText({line,ch},{line,ch:ch+(match?match[0].length:1)},{className:isError(d)?'dc-error-mark':'dc-warning-mark',title:d.message}));}}for(const [line,d] of byLine){const cls=isError(d)?'dc-error-line':'dc-warning-line';cm.addLineClass(line,'background',cls);diagLines.push([cm.getLineHandle(line),cls]);const marker=document.createElement('span');marker.className='dc-marker'+(isError(d)?'':' warning');marker.textContent=isError(d)?'●':'▲';marker.title=d.message;marker.onclick=()=>jump(d);cm.setGutterMarker(line,'dc-gutter',marker);}});}
+function renderDiagnostics(){const errors=diagItems.filter(isError).length,warnings=diagItems.filter(d=>d.kind==='warning').length;const summary=errors+' '+(errors===1?'errore':'errori')+' · '+warnings+' '+(warnings===1?'avviso':'avvisi');$('diagSummary').textContent=summary;$('diagToggle').textContent='Problemi'+(errors||warnings?' · '+summary:'');for(const id of ['diagSummary','diagToggle']){$(id).classList.toggle('has-errors',!!errors||diagFailed);$(id).classList.toggle('has-warnings',!errors&&!!warnings);}const rows=$('diagRows');rows.replaceChildren();const current=sourceCurrent();for(const d of diagItems){const tr=document.createElement('tr');const kind=isError(d)?'Errore':d.kind==='warning'?'Avviso':d.kind==='note'?'Nota':'Info';const values=[kind,d.line||'—',d.col||'—',((projectMode||!ownLine(d))&&d.file?d.file+': ':'')+d.message];for(let i=0;i<values.length;i++){const td=document.createElement('td');td.textContent=values[i];if(i===0)td.className=isError(d)?'diag-error':d.kind==='warning'?'diag-warning':'diag-note';if(i===3&&projectMode&&d.file){const path=el('strong',d.file,'problemPath');td.replaceChildren(path,document.createTextNode(d.message));}tr.append(td);}if(ownLine(d)&&current){tr.dataset.jump='';tr.tabIndex=0;tr.title='Vai a '+d.file+' · riga '+d.line;tr.onclick=()=>jump(d);tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jump(d);}};}rows.append(tr);}$('diagRaw').textContent=diagText||'Nessun problema rilevato.';$('diagEmpty').textContent=diagFailed?'Compilazione non riuscita. Apri Dettagli per il log completo.':diagText?'Nessun messaggio con posizione. Apri Dettagli.':'Nessun problema rilevato.';$('diagTable').hidden=diagRawMode;$('diagEmpty').hidden=diagRawMode||diagItems.length>0;$('diagRaw').hidden=!diagRawMode;}
 function receiveDiagnostic(text){diagText+=text;diagItems=readDiagnostics();renderDiagnostics();$('diagStale').hidden=sourceCurrent();if(diagItems.length)showDiagnostics(true);}
 function completeDiagnostics(){diagItems=readDiagnostics();renderDiagnostics();clearMarks();markDiagnostics();if(diagItems.length||diagFailed)showDiagnostics(true);}
-$('diagToggle').onclick=()=>showDiagnostics($('diagPanel').hidden);$('diagClose').onclick=()=>showDiagnostics(false);$('diagView').onclick=()=>{diagRawMode=!diagRawMode;$('diagView').textContent=diagRawMode?'Elenco messaggi':'Dettagli Clang';$('diagView').setAttribute('aria-pressed',String(diagRawMode));renderDiagnostics();};
+$('diagToggle').onclick=()=>showDiagnostics($('diagPanel').hidden);$('diagClose').onclick=()=>showDiagnostics(false);$('diagView').onclick=()=>{diagRawMode=!diagRawMode;$('diagView').textContent=diagRawMode?'Elenco messaggi':'Dettagli';$('diagView').setAttribute('aria-pressed',String(diagRawMode));renderDiagnostics();};
 let termScrollFrame=0,termFollow=true,executionMs=0,executionStarted=null;
 function terminalNearEnd(){const t=$('term');return t.scrollHeight-t.scrollTop-t.clientHeight<30;}
 $('term').addEventListener('scroll',()=>{termFollow=terminalNearEnd();},{passive:true});
@@ -408,7 +588,19 @@ function sessionRow(s,compact=false){const done=recordsFor(s).length,active=sess
 function renderSessions(){sessionSignature=sessionSnapshot();const all=sessionsAll().sort((a,b)=>b.started-a.started),active=all.filter(sessionIsActive),closed=all.filter(s=>!sessionIsActive(s));$('activeSessionCount').textContent=active.length;$('closedSessionCount').textContent=closed.length;const sel=$('sessionClassFilter');selectOptions(sel,[...new Set(all.map(s=>s.className))].sort().map(n=>[n,n]),'Tutte le classi');sel.value=sessionClass;if(sel.value!==sessionClass)sessionClass='';for(const b of document.querySelectorAll('[data-session-filter]'))b.classList.toggle('sel',b.dataset.sessionFilter===sessionFilter);const q=sessionQuery.trim().toLowerCase(),rows=(sessionFilter==='active'?active:sessionFilter==='closed'?closed:all).filter(s=>(!sessionClass||s.className===sessionClass)&&(!q||(s.exam.title+' '+s.code+' '+s.className).toLowerCase().includes(q)));const box=$('sessionList');box.replaceChildren();if(!rows.length)box.append(emptyBox('history','Nessuna sessione','Nessuna verifica corrisponde ai filtri selezionati.'));const rendered=rows.map(s=>sessionRow(s));box.append(...rendered);paginateRows(box,rendered,'sessionPager',sessionPage,n=>{sessionPage=n;});}
 for(const b of document.querySelectorAll('[data-session-filter]'))b.onclick=()=>{sessionFilter=b.dataset.sessionFilter;sessionPage=0;renderSessions();};$('sessionClassFilter').onchange=e=>{sessionClass=e.target.value;sessionPage=0;renderSessions();};$('sessionSearch').oninput=e=>{sessionQuery=e.target.value;sessionPage=0;renderSessions();};$('sessionNew').onclick=()=>showTab('launch');
 function recordsFor(s){return s.roster.map(name=>({name,p:settle(s,name)})).filter(x=>x.p?.submitted);}
-function submissionInfo(p){const code=typeof p.code==='string'?p.code:null;const bytes=code===null?(p.bytes??null):new TextEncoder().encode(code).length;const lines=code===null?(p.lines??0):code?code.split('\n').length:0;const empty=code===null?(p.empty??true):!code.trim();const reason=({manual:'Consegna manuale',time:'Tempo scaduto',teacher:'Chiusura docente'})[p.reason]||'Consegna';const size=bytes===null?'Sorgente non disponibile':bytes+' B · '+lines+' '+(lines===1?'riga':'righe')+(empty?' · File vuoto':code?.trim()===starter.trim()?' · Codice iniziale':'');return {code,bytes,lines,empty,reason,size,description:reason+' · '+size};}
+function submissionInfo(p,engine){
+  const code=typeof p.code==='string'?p.code:null;
+  const project=projectLanguage(engine)&&code!==null?readExamProject(engine,code):null;
+  const sources=project?Object.values(project.files).filter(v=>v!==null):[code];
+  const bytes=code===null?(p.bytes??null):sources.reduce((n,s)=>n+new TextEncoder().encode(s).length,0);
+  const lines=code===null?(p.lines??0):sources.reduce((n,s)=>n+(s?s.split('\n').length:0),0);
+  const empty=code===null?(p.empty??true):!sources.some(s=>s.trim());
+  const reason=({manual:'Consegna manuale',time:'Tempo scaduto',teacher:'Chiusura docente'})[p.reason]||'Consegna';
+  const size=bytes===null?'Sorgente non disponibile':projectLanguage(engine)&&!project?bytes+' B · progetto':
+    (project?sources.length+' file · ':'')+bytes+' B · '+lines+' '+(lines===1?'riga':'righe')+
+    (empty?' · Nessun codice':code?.trim()===starter.trim()?' · Codice iniziale':'');
+  return {code,bytes,lines,empty,reason,size,description:reason+' · '+size,project};
+}
 let previewEntry=null,livePreview=null,previewRequest=0;
 function renderPreview(entry,live){
   previewEntry=entry;
@@ -416,13 +608,14 @@ function renderPreview(entry,live){
   const label=live?'Bozza in aggiornamento · '+entry.info.size:entry.info.description;
   setNodeText($('previewDetail'),entry.detail+' · '+label);
   const source=entry.info.code;
-  setNodeText($('previewSource'),source===null?'Sorgente non disponibile':source.trim()?source:'[Sorgente vuoto]');
+  if(!entry.project)setNodeText($('previewSource'),source===null?'Sorgente non disponibile':source.trim()?source:'[Sorgente vuoto]');
   $('previewDownload').disabled=source===null;
+  projectDownloads($('previewDownload'),entry.project,true);
 }
 async function previewSubmission(entry,live=false){
   const request=++previewRequest;
   livePreview=null;
-  if(!entry.blob&&entry.available){
+  if(entry.info.code===null&&entry.available){
     try{entry=await loadEntry(entry);}catch(e){if(request===previewRequest)alert(e.message);return;}
   }
   if(request!==previewRequest||!teacherAuthenticated)return;
@@ -477,17 +670,29 @@ async function refreshLivePreview(manual=false){
 }
 $('previewRefresh').onclick=()=>refreshLivePreview(true);
 setInterval(refreshLivePreview,4000);
-async function loadEntry(entry){if(entry.blob)return entry;const owner=cloudUser?.id,epoch=cloudLoadEpoch;const data=await teacherRpc('sources',entry.sessionCode,{name:entry.studentName});if(cloudLoadEpoch!==epoch||cloudUser?.id!==owner)throw Error('Account cambiato');const r=data.participants?.find(p=>p.name===entry.studentName)?.record,s=read('s:'+entry.sessionCode);if(!s||typeof r?.code!=='string')throw Error('Sorgente non disponibile');return submissionEntry(s,entry.studentName,r);}
+async function loadEntry(entry){if(entry.info.code!==null)return entry;const owner=cloudUser?.id,epoch=cloudLoadEpoch;const data=await teacherRpc('sources',entry.sessionCode,{name:entry.studentName});if(cloudLoadEpoch!==epoch||cloudUser?.id!==owner)throw Error('Account cambiato');const r=data.participants?.find(p=>p.name===entry.studentName)?.record,s=read('s:'+entry.sessionCode);if(!s||typeof r?.code!=='string')throw Error('Sorgente non disponibile');return submissionEntry(s,entry.studentName,r);}
 async function downloadEntry(entry){try{const x=await loadEntry(entry);downloadBlob(x.name,x.blob);}catch(e){alert(e.message);}}
 function closePreview(){++previewRequest;livePreview=null;$('filePreviewDialog').hidden=true;previewEntry=null;}
 $('previewClose').onclick=closePreview;$('previewDownload').onclick=()=>{if(previewEntry&&previewEntry.info.code!==null)downloadBlob(previewEntry.name,previewEntry.blob);};$('filePreviewDialog').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePreview();}});
-function submissionEntry(s,name,p){const info=submissionInfo(p);return {sessionCode:s.code,studentName:name,available:info.code!==null||p.bytes!=null,name:name+'.'+s.exam.lang,detail:s.exam.title+' · '+s.className+' · '+s.code,path:safeFilename(s.className)+'/'+s.code+'/'+name+'.'+s.exam.lang,blob:info.code===null?null:new Blob([info.code],{type:'text/plain;charset=utf-8'}),text:info.code,info};}
+function submissionEntry(s,name,p){
+  const engine=s.exam.lang,info=submissionInfo(p,engine),multi=projectLanguage(engine);
+  const project=info.project;
+  const file=safeFilename(name)+'.'+(multi?'zip':engine);
+  let blob;
+  return {sessionCode:s.code,studentName:name,available:info.code!==null||p.bytes!=null,
+    name:file,detail:s.exam.title+' · '+s.className+' · '+s.code,
+    path:safeFilename(s.className)+'/'+s.code+'/'+file,
+    get blob(){
+      if(info.code===null)return null;
+      return blob??=project?projectArchive(name,project):new Blob([info.code],{type:'text/plain;charset=utf-8'});
+    },text:info.code,info,project};
+}
 
 function setNodeText(node,value){
  const text=String(value);
  if(node.textContent!==text)node.textContent=text;
 }
-function metricsUpdate(){if(!teacherAuthenticated)return;const sessions=sessionsAll(),exams=list('exams'),count=sessions.reduce((a,s)=>a+recordsFor(s).length,0),activeCount=sessions.filter(sessionIsActive).length;setNodeText($('metricSessions'),activeCount);setNodeText($('metricExams'),exams.length);setNodeText($('metricFiles'),count);const all=sessions.flatMap(recordsFor),empty=all.filter(x=>submissionInfo(x.p).empty).length;$('metricFiles').title=count+' consegne, di cui '+empty+' vuote o senza sorgente';$('metricFiles').parentElement.title=$('metricFiles').title;setNodeText($('metricStatus'),activeCount?'● In corso':'Nessuna attiva');setNodeText($('quickTraceCount'),exams.reduce((a,x)=>a+x.variants.length,0)+' file');setNodeText($('quickSubmissionCount'),count+' file');}
+function metricsUpdate(){if(!teacherAuthenticated)return;const sessions=sessionsAll(),exams=list('exams'),count=sessions.reduce((a,s)=>a+recordsFor(s).length,0),activeCount=sessions.filter(sessionIsActive).length;setNodeText($('metricSessions'),activeCount);setNodeText($('metricExams'),exams.length);setNodeText($('metricFiles'),count);const empty=sessions.reduce((sum,s)=>sum+recordsFor(s).filter(x=>submissionInfo(x.p,s.exam.lang).empty).length,0);$('metricFiles').title=count+' consegne, di cui '+empty+' vuote o senza sorgente';$('metricFiles').parentElement.title=$('metricFiles').title;setNodeText($('metricStatus'),activeCount?'● In corso':'Nessuna attiva');setNodeText($('quickTraceCount'),exams.reduce((a,x)=>a+x.variants.length,0)+' file');setNodeText($('quickSubmissionCount'),count+' file');}
 function pager(target,idx,total,size,change){const box=$(target);box.replaceChildren();let pages=Math.max(1,Math.ceil(total/size));if(pages===1)return;const prev=button('‹',()=>change(idx-1)),next=button('›',()=>change(idx+1));prev.disabled=idx===0;next.disabled=idx>=pages-1;box.append(prev,el('span',(idx+1)+' / '+pages),next);}
 function paginateRows(container, rows, target, index, change, focusRow=null){
   // Measure rows in their normal layout, including gaps and the table header.
@@ -528,7 +733,7 @@ function paginateRows(container, rows, target, index, change, focusRow=null){
   show(focusIndex<0?index:starts.findIndex(start=>start>focusIndex)-1);
 }
 function emptyBox(icon,text,detail){const box=el('div',undefined,'emptyState');box.append(iconNode(icon),el('strong',text),el('span',detail,'mutedx'));return box;}
-function renderArchive(){const box=$('archiveList');box.replaceChildren();const exams=list('exams').slice().reverse();const rendered=[];const sessions=sessionsAll();if(!exams.length)box.append(emptyBox('folder','Nessuna verifica salvata','Genera la tua prima verifica per iniziare.'));for(const x of exams){const row=el('div',undefined,'examRow'),identity=el('div',undefined,'examIdentity'),info=el('div');const title=el('strong',x.title);title.title=x.title;info.append(title,el('small',x.created?new Date(x.created).toLocaleDateString('it-IT')+' · '+x.variants.length+' file':x.variants.length+' file'));const examSessions=sessions.filter(session=>session.exam.id===x.id);appendArchiveRetention(info,examSessions);identity.append(iconNode('file',true),info);const dur=el('div',undefined,'examCell'),sub=el('div',undefined,'examCell');dur.append(iconNode('clock'),el('span',x.duration+' min'));sub.append(iconNode('users'),el('span',String(examSessions.reduce((a,s)=>a+recordsFor(s).length,0))));const joined=examSessions.reduce((total,session)=>total+joinedCount(session),0);sub.append(el('small',joined+' accessi','archiveJoinCount'));const actions=el('div',undefined,'examActions');const more=button('⋯',async()=>{if(confirm('Eliminare questa verifica dall’archivio? Le sessioni già create restano disponibili.')){if(await saveTeacherData('exams',list('exams').filter(y=>y.id!==x.id)))renderArchive();}},'more');more.title='Elimina verifica';more.setAttribute('aria-label','Elimina verifica');actions.append(button('Modifica',()=>editExam(x)),button('Avvia',()=>{showTab('launch');$('launchExam').value=x.id;syncLaunchDuration();renderAssignments();},'primary'),button('Duplica',async()=>{if(await saveTeacherData('exams',[...list('exams'),{...x,id:uid(),title:x.title+' (copia)',created:Date.now()}])){archivePage=0;renderArchive();}}),more);row.append(identity,el('span',x.lang==='c'?'C':'C++','langPill'),dur,sub,actions);box.append(row);rendered.push(row);}paginateRows(box,rendered,'archivePager',archivePage,n=>{archivePage=n;});metricsUpdate();}
+function renderArchive(){const box=$('archiveList');box.replaceChildren();const exams=list('exams').slice().reverse();const rendered=[];const sessions=sessionsAll();if(!exams.length)box.append(emptyBox('folder','Nessuna verifica salvata','Genera la tua prima verifica per iniziare.'));for(const x of exams){const row=el('div',undefined,'examRow'),identity=el('div',undefined,'examIdentity'),info=el('div');const title=el('strong',x.title);title.title=x.title;info.append(title,el('small',x.created?new Date(x.created).toLocaleDateString('it-IT')+' · '+x.variants.length+' file':x.variants.length+' file'));const examSessions=sessions.filter(session=>session.exam.id===x.id);appendArchiveRetention(info,examSessions);identity.append(iconNode('file',true),info);const dur=el('div',undefined,'examCell'),sub=el('div',undefined,'examCell');dur.append(iconNode('clock'),el('span',x.duration+' min'));sub.append(iconNode('users'),el('span',String(examSessions.reduce((a,s)=>a+recordsFor(s).length,0))));const joined=examSessions.reduce((total,session)=>total+joinedCount(session),0);sub.append(el('small',joined+' accessi','archiveJoinCount'));const actions=el('div',undefined,'examActions');const more=button('⋯',async()=>{if(confirm('Eliminare questa verifica dall’archivio? Le sessioni già create restano disponibili.')){if(await saveTeacherData('exams',list('exams').filter(y=>y.id!==x.id)))renderArchive();}},'more');more.title='Elimina verifica';more.setAttribute('aria-label','Elimina verifica');actions.append(button('Modifica',()=>editExam(x)),button('Avvia',()=>{showTab('launch');$('launchExam').value=x.id;syncLaunchDuration();renderAssignments();},'primary'),button('Duplica',async()=>{if(await saveTeacherData('exams',[...list('exams'),{...x,id:uid(),title:x.title+' (copia)',created:Date.now()}])){archivePage=0;renderArchive();}}),more);row.append(identity,el('span',({c:'C',cpp:'C++',py:'Python',java:'Java'})[x.lang],'langPill'),dur,sub,actions);box.append(row);rendered.push(row);}paginateRows(box,rendered,'archivePager',archivePage,n=>{archivePage=n;});metricsUpdate();}
 function fileDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open('dc-examlab-documents',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function fileDBAction(mode,action){const db=await fileDatabase();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('files',mode),req=action(tx.objectStore('files'));tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Operazione annullata'));});}finally{db.close();}}
 const safeFilename=s=>String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^\.+/,'_').slice(0,150)||'file';
@@ -1092,7 +1297,7 @@ updateMonitorValues(box,s,now);
 paginateMonitorRows(tw,tbody);
 }
 $('monitorSelect').onchange=()=>{monitorPage=0;$('unlockFeedback').textContent='';selectedMonitor=$('monitorSelect').value;refreshMonitor();};
-function openEditor(ctx){leaveProjects();if(active)stop();if(renaming)endRename(true);if(!examCtx)freeState={lang,names:{...names},drafts:{...drafts,[lang]:get()}};examCtx=ctx;updatingEditor=true;if(ctx){lang=ctx.session.exam.lang;names={...names,[lang]:ctx.name};$('lang').value=lang;set(ctx.record.code);$('traceTitle').textContent=ctx.variant.label.toUpperCase()+' · TRACCIA';$('traceContent').textContent=ctx.variant.text;$('traceContent').scrollTop=0;$('examIdentity').textContent=ctx.name+' · '+ctx.variant.label;$('editorLayout').classList.add('exam-layout');$('editorLayout').classList.remove('trace-hidden');$('tracePane').hidden=false;$('examMeta').hidden=false;$('save').hidden=true;$('lang').disabled=true;$('file').disabled=true;}else{if(freeState){lang=freeState.lang;names={...freeState.names};drafts={...freeState.drafts};}set(drafts[lang]);$('lang').value=lang;$('tracePane').hidden=true;$('editorLayout').classList.remove('exam-layout','trace-hidden');$('examMeta').hidden=true;$('save').hidden=false;$('lang').disabled=false;$('file').disabled=false;}$('editorBrand').hidden=!!ctx;$('examBrand').hidden=!ctx;syncEditorToolbar();$('file').title=ctx?'Nome assegnato alla consegna':'Rinomina il file';renderName();if(ctx)$('file').querySelector('span')?.remove();if(cm){cm.setOption('mode',lang==='c'?'text/x-csrc':'text/x-c++src');cm.setOption('readOnly',false);}else $('source').readOnly=false;clearMarks();diagText='';diagItems=[];diagSnapshot=null;diagFailed=false;renderDiagnostics();showDiagnostics(false);resetTerminal();$('run').disabled=false;$('compile').disabled=false;$('importSource').hidden=!!ctx;$('importSource').disabled=!!ctx;$('buildStatus').textContent='';closeEditorExtras();status('Pronto');$('portal').hidden=true;$('editorApp').hidden=false;syncWorkspace();updatingEditor=false;persist();requestAnimationFrame(()=>cm?.refresh());if(ctx){updateExam();} }
+function openEditor(ctx){leaveProjects();if(active)stop();if(renaming)endRename(true);if(!examCtx)freeState={lang,names:{...names},drafts:{...drafts,[lang]:get()}};examCtx=ctx;updatingEditor=true;if(ctx){lang=ctx.session.exam.lang;names={...names,[lang]:ctx.name};$('lang').value=lang;set(projectLanguage(lang)?'':ctx.record.code);$('traceTitle').textContent=ctx.variant.label.toUpperCase()+' · TRACCIA';$('traceContent').textContent=ctx.variant.text;$('traceContent').scrollTop=0;$('examIdentity').textContent=ctx.name+' · '+ctx.variant.label;$('editorLayout').classList.add('exam-layout');$('editorLayout').classList.remove('trace-hidden');$('tracePane').hidden=false;$('examMeta').hidden=false;$('save').hidden=true;$('lang').disabled=true;$('file').disabled=true;}else{if(freeState){lang=freeState.lang;names={...freeState.names};drafts={...freeState.drafts};}set(drafts[lang]);$('lang').value=lang;$('tracePane').hidden=true;$('editorLayout').classList.remove('exam-layout','trace-hidden');$('examMeta').hidden=true;$('save').hidden=false;$('lang').disabled=false;$('file').disabled=false;}$('editorBrand').hidden=!!ctx;$('examBrand').hidden=!ctx;syncEditorToolbar();$('file').title=ctx?'Nome assegnato alla consegna':'Rinomina il file';renderName();if(ctx)$('file').querySelector('span')?.remove();if(cm){cm.setOption('mode',lang==='c'?'text/x-csrc':'text/x-c++src');cm.setOption('readOnly',false);}else $('source').readOnly=false;clearMarks();diagText='';diagItems=[];diagSnapshot=null;diagFailed=false;renderDiagnostics();showDiagnostics(false);resetTerminal();$('run').disabled=false;$('compile').disabled=false;$('importSource').hidden=!!ctx;$('importSource').disabled=!!ctx;$('buildStatus').textContent='';closeEditorExtras();status('Pronto');$('portal').hidden=true;$('editorApp').hidden=false;if(ctx&&projectLanguage(lang)){enterProjects(lang);syncEditorToolbar();}syncWorkspace();updatingEditor=false;persist();if(projectMode&&!cloudMode)saveExamDraft();requestAnimationFrame(()=>cm?.refresh());if(ctx){updateExam();} }
 $('editorBrand').onclick=returnFromEditor;
 function returnFromEditor(){if(examCtx)return;leaveProjects();if(active)stop();persist();closeLanguageMenu();closeEditorExtras();showPage('home');}
 let waitingCtx=null,waitHeartbeat=0;
@@ -1107,12 +1312,12 @@ $('waitingLeave').onclick=()=>{leaveWaiting();showPage('home');};
 $('joinForm').onsubmit=e=>{e.preventDefault();if(cloudMode)return cloudJoin();const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase(),s=read('s:'+code);if(!s)return msg('joinMsg','Codice verifica non valido.');if(!s.roster.includes(name))return msg('joinMsg','Nome utente non presente nella classe.');syncJoinPin();if(s.pins&&$('joinPin').value!==s.pins[name])return msg('joinMsg','PIN personale non corretto.');if(s.closedAt!=null||Date.now()>=(read(partKey(s.code,name))?.deadline??sessionEnd(s,name))||!sessionIsActive(s))return msg('joinMsg','La sessione è terminata.');if(settle(s,name)?.submitted)return msg('joinMsg','Questa prova è già stata consegnata.');if(waitingSession(s))startWaiting(s,name);else enterStudentExam(s,name);};
 function openJoinLink(){const m=location.hash.match(/^#join=([A-Z0-9]{6})$/i);if(m&&!examCtx){$('joinCode').value=m[1].toUpperCase();syncJoinPin();showPage('student');}}
 window.addEventListener('hashchange',openJoinLink);window.addEventListener('pagehide',leaveWaiting);
-function saveExamDraft(force=false){if(cloudMode&&examCtx)return cloudDraft(force);if(!examCtx||examCtx.finished||updatingEditor)return;const ctx=examCtx,key=partKey(ctx.session.code,ctx.name);const r=read(key);if(!r||r.submitted||Date.now()>=personalDeadline(ctx.session,r,ctx.name))return;clearTimeout(examSaveTimer);const now=Date.now();r.code=get();r.lastSeen=now;if(write(key,r)){lastSave=now;ctx.record=r;}else status('Errore di salvataggio locale');}
+function saveExamDraft(force=false){if(cloudMode&&examCtx)return cloudDraft(force);if(!examCtx||examCtx.finished||updatingEditor)return;const ctx=examCtx,key=partKey(ctx.session.code,ctx.name);const r=read(key);if(!r||r.submitted||Date.now()>=personalDeadline(ctx.session,r,ctx.name))return;clearTimeout(examSaveTimer);const now=Date.now();r.code=examCode();r.lastSeen=now;if(write(key,r)){lastSave=now;ctx.record=r;}else status('Errore di salvataggio locale');}
 function updateExam(){if(!examCtx||examCtx.finished)return;if(cloudMode){cloudUpdateExam();return;}const ctx=examCtx,s=read('s:'+ctx.session.code)||ctx.session;ctx.session=s;const r=read(partKey(s.code,ctx.name))||ctx.record;const end=personalDeadline(s,r,ctx.name),left=end-Date.now();$('examClock').textContent=fmtTime(left);$('examClock').classList.toggle('low',left<=60000);updateExitCount(r);if(r.submitted){completeExam(r);return;}if(left<=0){submitExam(s.closedAt!=null&&s.closedAt===end?'teacher':'time');return;} }
-function submitExam(reason){if(!examCtx||examCtx.finished)return;if(cloudMode){cloudSubmit(reason);return;}const ctx=examCtx,key=partKey(ctx.session.code,ctx.name),r=read(key);if(r?.submitted){completeExam(r);return;}const previous=r||ctx.record,now=Date.now(),end=personalDeadline(ctx.session,previous,ctx.name);const record={...previous,code:now>=end?previous.code:get(),lastSeen:now,submitted:Math.min(now,end),reason:now>=end?(ctx.session.closedAt!=null&&ctx.session.closedAt===end?'teacher':'time'):reason};if(!write(key,record)){status('Consegna non salvata: riprova');alert('Impossibile salvare la consegna nel browser. Conserva il codice e riprova.');return;}const saved=read(key);if(!saved||saved.submitted!==record.submitted||saved.code!==record.code){status('Consegna non verificata');alert('Il contenuto salvato non coincide con la consegna. Riprova.');return;}completeExam(saved);}
-function completeExam(r){const ctx=examCtx;ctx.finished=true;ctx.record=r;$('teacherExitDialog').hidden=true;if(lockIncident)showLock('Prova terminata','La consegna è definitiva. Torna a schermo intero o attendi l’uscita autorizzata.');clearTimeout(examSaveTimer);$('finishDialog').hidden=true;if(active)stop();if(get()!==r.code)set(typeof r.code==='string'?r.code:'');if(cm)cm.setOption('readOnly','nocursor');else $('source').readOnly=true;$('run').disabled=true;$('compile').disabled=true;closeEditorExtras();$('endExam').disabled=true;$('finishedText').textContent=(r.reason==='time'?'Tempo scaduto. ':r.reason==='teacher'?'Sessione terminata dal docente. ':'')+(cloudMode?'Consegna confermata dal server: ':'Consegna salvata localmente: ')+ctx.name+'.'+ctx.session.exam.lang+' · '+submissionInfo(r).size;$('downloadFinal').disabled=typeof r.code!=='string';$('finishedDialog').hidden=false;}
+function submitExam(reason){if(!examCtx||examCtx.finished)return;if(cloudMode){cloudSubmit(reason);return;}const ctx=examCtx,key=partKey(ctx.session.code,ctx.name),r=read(key);if(r?.submitted){completeExam(r);return;}const previous=r||ctx.record,now=Date.now(),end=personalDeadline(ctx.session,previous,ctx.name);const record={...previous,code:now>=end?previous.code:examCode(),lastSeen:now,submitted:Math.min(now,end),reason:now>=end?(ctx.session.closedAt!=null&&ctx.session.closedAt===end?'teacher':'time'):reason};if(!write(key,record)){status('Consegna non salvata: riprova');alert('Impossibile salvare la consegna nel browser. Conserva il codice e riprova.');return;}const saved=read(key);if(!saved||saved.submitted!==record.submitted||saved.code!==record.code){status('Consegna non verificata');alert('Il contenuto salvato non coincide con la consegna. Riprova.');return;}completeExam(saved);}
+function completeExam(r){const ctx=examCtx;ctx.finished=true;freezeProject(true);ctx.record=r;$('teacherExitDialog').hidden=true;if(lockIncident)showLock('Prova terminata','La consegna è definitiva. Torna a schermo intero o attendi l’uscita autorizzata.');clearTimeout(examSaveTimer);$('finishDialog').hidden=true;if(active)stop();if(!projectMode&&get()!==r.code)set(typeof r.code==='string'?r.code:'');if(cm)cm.setOption('readOnly','nocursor');else $('source').readOnly=true;$('run').disabled=true;$('compile').disabled=true;closeEditorExtras();$('endExam').disabled=true;$('finishedText').textContent=(r.reason==='time'?'Tempo scaduto. ':r.reason==='teacher'?'Sessione terminata dal docente. ':'')+(cloudMode?'Consegna confermata dal server: ':'Consegna salvata localmente: ')+ctx.name+'.'+(projectMode?'zip':lang)+' · '+submissionInfo(r,lang).size;$('downloadFinal').disabled=typeof r.code!=='string';projectDownloads($('downloadFinal'),projectMode&&typeof r.code==='string'?readExamProject(lang,r.code):null);$('finishedDialog').hidden=false;}
 function setTraceVisible(visible){if(!examCtx)return;const hadFocus=$('tracePane').contains(document.activeElement);$('tracePane').hidden=!visible;$('editorLayout').classList.toggle('trace-hidden',!visible);syncWorkspace();if(!visible&&hadFocus)$('traceToggle').focus();}
-$('traceToggle').onclick=()=>setTraceVisible($('tracePane').hidden);$('traceClose').onclick=()=>setTraceVisible(false);$('endExam').onclick=()=>{if(examCtx&&!examCtx.finished){saveExamDraft(true);$('finishEmptyWarning').hidden=!!get().trim();$('finishDialog').hidden=false;}};$('cancelFinish').onclick=()=>{$('finishDialog').hidden=true;};$('confirmFinish').onclick=()=>submitExam('manual');$('downloadFinal').onclick=()=>{if(examCtx?.finished)downloadText(examCtx.name+'.'+examCtx.session.exam.lang,examCtx.record.code);};function leaveExamView(){if(cloudMode){studentCred=null;sessionCache=Object.create(null);pendingIncident=null;pendingSubmit=null;} $('finishedDialog').hidden=true;examCtx=null;$('endExam').disabled=false;updatingEditor=true;if(freeState){lang=freeState.lang;names={...freeState.names};drafts={...freeState.drafts};set(drafts[lang]);}updatingEditor=false;showPage('home');}
+$('traceToggle').onclick=()=>setTraceVisible($('tracePane').hidden);$('traceClose').onclick=()=>setTraceVisible(false);$('endExam').onclick=()=>{if(examCtx&&!examCtx.finished){saveExamDraft(true);$('finishEmptyWarning').textContent=projectMode?'Attenzione: nessun file del progetto contiene codice.':'Attenzione: il sorgente è vuoto.';$('finishEmptyWarning').hidden=projectMode?Object.values(projectEditor.snapshot().files).some(v=>v?.trim()):!!get().trim();$('finishDialog').hidden=false;}};$('cancelFinish').onclick=()=>{$('finishDialog').hidden=true;};$('confirmFinish').onclick=()=>submitExam('manual');$('downloadFinal').onclick=()=>{if(examCtx?.finished)downloadExamSource(examCtx.name+'.'+examCtx.session.exam.lang,examCtx.record.code);};function leaveExamView(){if(cloudMode){studentCred=null;sessionCache=Object.create(null);pendingIncident=null;pendingSubmit=null;} $('finishedDialog').hidden=true;leaveProjects();freezeProject(false);examCtx=null;$('endExam').disabled=false;updatingEditor=true;if(freeState){lang=freeState.lang;names={...freeState.names};drafts={...freeState.drafts};set(drafts[lang]);}updatingEditor=false;showPage('home');}
 // Browser fullscreen + optional Escape keyboard lock. Browser emergency exit is retained.
 let lockIncident=false,lockStarting=false,lockGeneration=0,exitAuthorized=false,keyboardLocked=false,guardArmed=false;
 function examRunning(){return !!examCtx&&!examCtx.finished&&!exitAuthorized;}
@@ -1127,9 +1332,9 @@ function waitingApproval(){
     (!!read(partKey(examCtx.session.code,examCtx.name))?.blocked||(cloudMode&&!!pendingIncident));
 }
 function showPending(){showLock('Prova sospesa','Uscita non autorizzata registrata. Per riprendere è necessaria l’autorizzazione del docente dal monitoraggio.');$('returnFullscreen').disabled=isFullscreen();$('returnFullscreen').textContent=isFullscreen()?'In attesa del docente':'Torna a schermo intero';}
-function recordExit(reason='Perdita del focus'){if(!examGuarded()||lockIncident)return;lockIncident=true;const key=partKey(examCtx.session.code,examCtx.name),r=structuredClone(read(key));if(r&&!r.submitted){r.exits=(r.exits||0)+1;r.lastExit={reason,at:Date.now()};r.lastSeen=Date.now();if(strictMode())r.blocked=true;if((cloudMode?serverNow():Date.now())<personalDeadline(examCtx.session,r,examCtx.name))r.code=get();if(cloudMode){sessionCache[key]=r;pendingIncident={eventId:uid(),reason,code:r.code};cloudDraft(true);}else write(key,r);updateExitCount(r);}if(active)stop('Esecuzione interrotta per uscita dalla verifica.');if(waitingApproval())showPending();else showLock('Uscita rilevata',examCtx.finished?'La prova è già consegnata. Attendi lo sblocco del docente.':'Hai lasciato la verifica. L’uscita è stata registrata nel monitoraggio del docente. Rientra per continuare.');}
+function recordExit(reason='Perdita del focus'){if(!examGuarded()||lockIncident)return;lockIncident=true;const key=partKey(examCtx.session.code,examCtx.name),r=structuredClone(read(key));if(r&&!r.submitted){r.exits=(r.exits||0)+1;r.lastExit={reason,at:Date.now()};r.lastSeen=Date.now();if(strictMode())r.blocked=true;if((cloudMode?serverNow():Date.now())<personalDeadline(examCtx.session,r,examCtx.name))r.code=examCode();if(cloudMode){sessionCache[key]=r;pendingIncident={eventId:uid(),reason,code:r.code};cloudDraft(true);}else write(key,r);updateExitCount(r);}if(active)stop('Esecuzione interrotta per uscita dalla verifica.');if(waitingApproval())showPending();else showLock('Uscita rilevata',examCtx.finished?'La prova è già consegnata. Attendi lo sblocco del docente.':'Hai lasciato la verifica. L’uscita è stata registrata nel monitoraggio del docente. Rientra per continuare.');}
 
-function showLock(title,text){if(!examGuarded())return;$('lockTitle').textContent=title;$('lockText').textContent=text;$('lockHint').textContent=examCtx.finished?'La consegna è definitiva.':'Il timer continua anche durante l’avviso.';$('lockDialog').hidden=false;$('editorApp').inert=true;$('returnFullscreen').disabled=false;$('returnFullscreen').textContent='Torna alla prova';}
+function showLock(title,text){if(!examGuarded())return;$('dialog').close();$('lockTitle').textContent=title;$('lockText').textContent=text;$('lockHint').textContent=examCtx.finished?'La consegna è definitiva.':'Il timer continua anche durante l’avviso.';$('lockDialog').hidden=false;$('editorApp').inert=true;$('returnFullscreen').disabled=false;$('returnFullscreen').textContent='Torna alla prova';}
 function unlockIfReady(){if(!examGuarded()||!isFullscreen()||document.hidden||!document.hasFocus())return false;guardArmed=true;if(waitingApproval()){lockIncident=true;showPending();return true;}lockIncident=false;$('lockDialog').hidden=true;$('editorApp').inert=false;$('examExitCount').title=keyboardLocked?'Keyboard Lock attivo: Esc breve intercettato.':'Keyboard Lock non disponibile: le uscite vengono rilevate.';requestAnimationFrame(()=>cm?.refresh());if(!examCtx.finished&&!$('input').disabled)$('input').focus();return true;}
 async function requestExamFullscreen(){if(!examGuarded()||lockStarting)return;const gen=++lockGeneration;lockStarting=true;const root=document.documentElement;try{if(!isFullscreen()){if(root.requestFullscreen)await root.requestFullscreen();else if(root.webkitRequestFullscreen)await root.webkitRequestFullscreen();else throw new Error('Fullscreen non supportato');}if(gen!==lockGeneration||!examGuarded())return;await keyboardLock(gen);if(gen!==lockGeneration||!examGuarded())return;lockStarting=false;if(!unlockIfReady())showLock('Schermo intero richiesto','Premi il pulsante per accedere o rientrare a schermo intero.');}catch(e){if(gen!==lockGeneration||!examGuarded())return;lockStarting=false;showLock('Schermo intero richiesto','Chrome non ha consentito lo schermo intero. Premi il pulsante per riprovare.');}}
 function startExamLock(){exitAuthorized=false;guardArmed=false;lockIncident=waitingApproval();lockStarting=false;showLock('Avvio della prova','Attivazione dello schermo intero…');requestExamFullscreen();}
@@ -1146,7 +1351,7 @@ if(cloudMode&&pendingIncident&&studentCred){
 }});
 function checkGuard(){if(!examGuarded()||lockStarting)return;if(guardArmed&&!lockIncident){if(!isFullscreen())recordExit('Uscita dallo schermo intero');else if(document.hidden||!document.hasFocus())recordExit('Perdita del focus / finestra nascosta');}if(waitingApproval()){lockIncident=true;showPending();}else if(lockIncident&&isFullscreen()&&!document.hidden&&document.hasFocus()){if(strictMode()&&examRunning()&&read(partKey(examCtx.session.code,examCtx.name))?.approvedAt){unlockIfReady();}else if(examCtx.finished){unlockIfReady();}else if(!$('returnFullscreen').disabled){/* modalità normale: attendi conferma di rientro */} }else if(lockIncident&&!isFullscreen()){if(strictMode()&&examRunning()&&read(partKey(examCtx.session.code,examCtx.name))?.approvedAt){showLock('Rientro autorizzato','Il docente ha autorizzato il rientro. Torna a schermo intero per continuare la verifica.');}$('returnFullscreen').disabled=false;$('returnFullscreen').textContent='Torna a schermo intero';}}
 setInterval(checkGuard,350);
-function openTeacherExit(){if(!examGuarded())return;$('teacherExitDialog').hidden=false;$('teacherExitText').textContent=examCtx.finished?'La consegna è già definitiva. Puoi chiudere la modalità prova.':cloudMode?'Per uscire devi consegnare oppure chiedere al docente di terminare la sessione.':'La prova non verrà consegnata. Il tempo continuerà a scorrere.';$('exitPinField').hidden=!(examCtx.session.security||DEFAULT_SECURITY).pin;$('exitPinEntry').value='';msg('exitPinMsg','');if(!$('exitPinField').hidden)$('exitPinEntry').focus();}
+function openTeacherExit(){if(!examGuarded())return;$('dialog').close();$('teacherExitDialog').hidden=false;$('teacherExitText').textContent=examCtx.finished?'La consegna è già definitiva. Puoi chiudere la modalità prova.':cloudMode?'Per uscire devi consegnare oppure chiedere al docente di terminare la sessione.':'La prova non verrà consegnata. Il tempo continuerà a scorrere.';$('exitPinField').hidden=!(examCtx.session.security||DEFAULT_SECURITY).pin;$('exitPinEntry').value='';msg('exitPinMsg','');if(!$('exitPinField').hidden)$('exitPinEntry').focus();}
 $('cancelTeacherExit').onclick=()=>{$('teacherExitDialog').hidden=true;};
 $('teacherExitForm').onsubmit=e=>{e.preventDefault();if(!examGuarded())return;const c=examCtx.session.security||DEFAULT_SECURITY;
 if(examRunning()&&strictMode()&&(cloudMode||!c.pin)){
@@ -1191,36 +1396,149 @@ document.addEventListener('fullscreenchange',syncFullscreenIcons);
 syncFullscreenIcons();
 
 
-// V18: independent panel sizing, with keyboard-accessible dividers.
-const splitSizes=Object.create(null);
+// One flex container per dock keeps the separators adjacent to their panels.
 const splitMedia=matchMedia('(max-width:850px)');
-function workspaceKey(){return (examCtx?'exam':'free')+'-'+(splitMedia.matches?'stack':'wide')+'-'+($('terminalPane').hidden?'noTerm':'term');}
-function visibleWorkspacePanes(){return ['codePane','terminalPane'].filter(id=>!$(id).hidden);}
-function workspaceWeights(){const key=workspaceKey();if(!splitSizes[key])splitSizes[key]={tracePane:.7,codePane:1.3,terminalPane:1};return splitSizes[key];}
+const dockDefaults={terminalPane:'right',tracePane:'bottom',diagPanel:'bottom',explorer:'left'};
+const dockKey='dc-examlab-layout-v1';
+const docks={...dockDefaults};
+const sides={right:'Destra',left:'Sinistra',top:'Alto',bottom:'Basso'};
+const handles={terminalPane:'terminalSplit',tracePane:'traceSplit',diagPanel:'diagResize'};
+const sizes=new Map();
+try{
+  const saved=JSON.parse(localStorage.getItem(dockKey));
+  for(const id of Object.keys(docks)){
+    if(Object.hasOwn(sides,saved?.[id])&&(id!=='explorer'||['left','right'].includes(saved[id])))docks[id]=saved[id];
+  }
+}catch{}
+const settings=el('details',undefined,'panelSettings');
+settings.append(el('summary','Disposizione pannelli'));
+const positions={};
+for(const [id,title] of Object.entries({terminalPane:'Terminale',tracePane:'Traccia',diagPanel:'Problemi',explorer:'Esplora file'})){
+  const row=el('label'),select=el('select');
+  positions[id]=select;
+  select.id=id+'Position';
+  for(const [side,label] of Object.entries(sides)){
+    if(id!=='explorer'||['left','right'].includes(side))select.append(option(side,label));
+  }
+  select.onchange=()=>{docks[id]=select.value;saveLayout();syncWorkspace();};
+  row.append(el('span',title),select);
+  settings.append(row);
+}
+function saveLayout(){
+  try{localStorage.setItem(dockKey,JSON.stringify(docks));}catch{}
+}
+function resetLayout(){
+  Object.assign(docks,dockDefaults);
+  sizes.clear();saveLayout();syncWorkspace();
+}
+settings.append(button('Ripristina disposizione',resetLayout));
+$('resetEditorPrefs').before(settings);
+function dockState(id){
+  const pane=$(id),handle=$(handles[id]),box=handle.parentElement;
+  const side=docks[id],across=!splitMedia.matches&&(side==='left'||side==='right');
+  const first=side==='top'||side==='left';
+  return {pane,handle,box,across,first,axis:across?'width':'height',key:id+(across?'Width':'Height')};
+}
 let workspaceFrame=0;
-function refreshWorkspaceEditor(){cancelAnimationFrame(workspaceFrame);workspaceFrame=requestAnimationFrame(()=>{if(!$('editorApp').hidden){cm?.refresh();updateSplitAria();}});}
-function updateSplitAria(){const vertical=!splitMedia.matches,axis=vertical?'width':'height';for(const [id,left,right] of [['terminalSplit','codePane','terminalPane']]){const div=$(id);if(div.hidden)continue;const a=$(left).getBoundingClientRect()[axis],b=$(right).getBoundingClientRect()[axis];div.setAttribute('aria-orientation',vertical?'vertical':'horizontal');div.setAttribute('aria-valuemin','0');div.setAttribute('aria-valuemax','100');div.setAttribute('aria-valuenow',String(Math.round(100*a/Math.max(1,a+b))));}const tr=$('traceSplit');if(!$('tracePane').hidden)tr.setAttribute('aria-valuenow',String(Math.round(100*$('tracePane').clientHeight/Math.max(1,$('editorApp').clientHeight))));const r=$('diagResize');if(!$('diagPanel').hidden)r.setAttribute('aria-valuenow',String(Math.round(100*$('diagPanel').getBoundingClientRect().height/Math.max(1,$('editorApp').clientHeight))));}
-function syncWorkspace(){const layout=$('editorLayout'),weights=workspaceWeights();layout.style.setProperty('--trace-weight',weights.tracePane);layout.style.setProperty('--code-weight',weights.codePane);layout.style.setProperty('--term-weight',weights.terminalPane);$('traceSplit').hidden=$('tracePane').hidden;$('traceToggle').hidden=!examCtx;$('traceToggle').setAttribute('aria-pressed',String(!!examCtx&&!$('tracePane').hidden));$('traceToggle').title=$('tracePane').hidden?'Mostra traccia':'Nascondi traccia';$('terminalSplit').hidden=$('terminalPane').hidden;$('terminalToggle').setAttribute('aria-pressed',String(!$('terminalPane').hidden));$('terminalToggle').title=$('terminalPane').hidden?'Mostra terminale':'Nascondi terminale';refreshWorkspaceEditor();}
+function refreshWorkspaceEditor(){
+  cancelAnimationFrame(workspaceFrame);
+  workspaceFrame=requestAnimationFrame(()=>{
+    if($('editorApp').hidden)return;
+    cm?.refresh();
+    for(const id of Object.keys(handles)){
+      const {handle,pane,box,axis}=dockState(id);
+      if(!pane.hidden)handle.setAttribute('aria-valuenow',String(Math.round(100*pane.getBoundingClientRect()[axis]/Math.max(1,box.getBoundingClientRect()[axis]))));
+    }
+  });
+}
+function syncWorkspace(){
+  $('workspace').dataset.side=docks.explorer;
+  for(const id of Object.keys(docks))positions[id].value=docks[id];
+  for(const id of Object.keys(handles)){
+    const {box,handle,pane,first,across,key}=dockState(id);
+    box.dataset.axis=across?'row':'column';
+    pane.style.order=first?'-2':'2';
+    handle.style.order=first?'-1':'1';
+    handle.setAttribute('aria-orientation',across?'vertical':'horizontal');
+    if(id!=='diagPanel')handle.hidden=pane.hidden;
+    if(sizes.has(key))pane.style.flex='0 1 '+sizes.get(key)+'%';
+    else pane.style.removeProperty('flex');
+  }
+  $('traceToggle').hidden=!examCtx;
+  for(const [id,label] of [['trace','traccia'],['terminal','terminale']]){
+    const visible=!$(id+'Pane').hidden,control=$(id+'Toggle');
+    control.setAttribute('aria-pressed',String(visible));
+    control.title=(visible?'Nascondi ':'Mostra ')+label;
+  }
+  refreshWorkspaceEditor();
+}
+
+
+
+
+
+
+
+
+
 function setTerminalVisible(visible){if($('terminalPane').hidden===!visible)return;const hadFocus=$('terminalPane').contains(document.activeElement);$('terminalPane').hidden=!visible;syncWorkspace();if(!visible&&hadFocus)$('terminalToggle').focus();if(visible){followTerminal(true);if(!$('input').disabled)$('input').focus({preventScroll:true});}}
 $('terminalToggle').onclick=()=>setTerminalVisible($('terminalPane').hidden);
 $('terminalClose').onclick=()=>setTerminalVisible(false);
 function workspaceResizeAllowed(){return !$('editorApp').hidden&&!$('editorApp').inert&&!(examCtx&&(examCtx.finished||lockIncident));}
-function resizePair(div,left,right){
-  function measure(){const horizontal=!splitMedia.matches,axis=horizontal?'width':'height',a=$(left).getBoundingClientRect()[axis],b=$(right).getBoundingClientRect()[axis];return {horizontal,a,b,weights:{...workspaceWeights()},key:workspaceKey()};}
-  function apply(m,delta){if(!workspaceResizeAllowed()||workspaceKey()!==m.key)return;const total=m.a+m.b;if(total<=0)return;const minimum=id=>m.horizontal?(id==='tracePane'?150:id==='terminalPane'?235:240):(id==='tracePane'?75:100);const scale=Math.min(1,total/(minimum(left)+minimum(right)));const lo=minimum(left)*scale,hi=total-minimum(right)*scale;const n=Math.max(lo,Math.min(hi,m.a+delta)),pair=m.weights[left]+m.weights[right];const w=workspaceWeights();w[left]=Math.max(.001,pair*n/total);w[right]=Math.max(.001,pair*(total-n)/total);syncWorkspace();}
-  div.addEventListener('pointerdown',e=>{if(e.button!==0||!workspaceResizeAllowed())return;e.preventDefault();const m=measure(),start=m.horizontal?e.clientX:e.clientY;div.setPointerCapture(e.pointerId);div.classList.add('dragging');const move=ev=>apply(m,(m.horizontal?ev.clientX:ev.clientY)-start);const end=()=>{div.classList.remove('dragging');div.removeEventListener('pointermove',move);div.removeEventListener('lostpointercapture',end);};div.addEventListener('pointermove',move);div.addEventListener('lostpointercapture',end);});
-  div.addEventListener('keydown',e=>{const m=measure(),minus=m.horizontal?'ArrowLeft':'ArrowUp',plus=m.horizontal?'ArrowRight':'ArrowDown';if(e.key!==minus&&e.key!==plus)return;e.preventDefault();apply(m,(e.key===minus?-1:1)*(e.shiftKey?60:20));});
-  div.addEventListener('dblclick',()=>{if(!workspaceResizeAllowed())return;delete splitSizes[workspaceKey()];syncWorkspace();});
+for(const [id,handleId] of Object.entries(handles)){
+  const handle=$(handleId);
+  handle.setAttribute('aria-valuemin','0');
+  handle.setAttribute('aria-valuemax','100');
+  function measure(){
+    const state=dockState(id),{pane,box,axis}=state;
+    return {...state,start:pane.getBoundingClientRect()[axis],total:box.getBoundingClientRect()[axis]};
+  }
+  function resize(m,delta){
+    if(!workspaceResizeAllowed()||!m.total||dockState(id).key!==m.key)return;
+    const min=m.across?180:80,remaining=m.across?255:125;
+    const next=Math.max(min,Math.min(m.total-remaining,m.start+(m.first?delta:-delta)));
+    sizes.set(m.key,100*next/m.total);
+    syncWorkspace();
+  }
+  handle.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!workspaceResizeAllowed())return;
+    e.preventDefault();
+    const m=measure(),axis=m.across?'clientX':'clientY';
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add('dragging');
+    const move=ev=>resize(m,ev[axis]-e[axis]);
+    handle.addEventListener('pointermove',move);
+    handle.addEventListener('lostpointercapture',()=>{
+      handle.classList.remove('dragging');handle.removeEventListener('pointermove',move);
+    },{once:true});
+  });
+  handle.addEventListener('keydown',e=>{
+    const m=measure(),keys=m.across?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
+    if(!keys.includes(e.key))return;
+    e.preventDefault();resize(m,(e.key===keys[0]?-1:1)*(e.shiftKey?60:20));
+  });
+  handle.addEventListener('dblclick',()=>{
+    if(workspaceResizeAllowed()){sizes.delete(dockState(id).key);syncWorkspace();}
+  });
 }
-resizePair($('terminalSplit'),'codePane','terminalPane');
-function resizeTrace(height){if(!workspaceResizeAllowed()||$('tracePane').hidden)return;const max=Math.max(90,Math.min($('editorApp').clientHeight*($('diagPanel').hidden?.58:.32),$('editorLayout').clientHeight+$('tracePane').clientHeight-130));$('editorApp').style.setProperty('--trace-height',Math.max(90,Math.min(max,height))+'px');refreshWorkspaceEditor();}
-const traceHandle=$('traceSplit');traceHandle.setAttribute('aria-valuemin','0');traceHandle.setAttribute('aria-valuemax','100');
-traceHandle.addEventListener('pointerdown',e=>{if(e.button!==0||!workspaceResizeAllowed())return;e.preventDefault();const initial=$('tracePane').getBoundingClientRect().height,y=e.clientY;traceHandle.setPointerCapture(e.pointerId);traceHandle.classList.add('dragging');const move=ev=>resizeTrace(initial+y-ev.clientY);const end=()=>{traceHandle.classList.remove('dragging');traceHandle.removeEventListener('pointermove',move);traceHandle.removeEventListener('lostpointercapture',end);};traceHandle.addEventListener('pointermove',move);traceHandle.addEventListener('lostpointercapture',end);});
-traceHandle.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();resizeTrace($('tracePane').clientHeight+(e.key==='ArrowUp'?20:-20));});traceHandle.addEventListener('dblclick',()=>{if(workspaceResizeAllowed()){$('editorApp').style.removeProperty('--trace-height');refreshWorkspaceEditor();}});
-function resizeDiagnostics(height){if(!workspaceResizeAllowed()||$('diagPanel').hidden)return;const max=Math.max(90,Math.min($('editorApp').clientHeight*($('tracePane').hidden?.55:.28),$('editorLayout').clientHeight+$('diagPanel').clientHeight-130));$('editorApp').style.setProperty('--diag-height',Math.max(90,Math.min(max,height))+'px');refreshWorkspaceEditor();}
-const diagHandle=$('diagResize');diagHandle.addEventListener('pointerdown',e=>{if(e.button!==0||!workspaceResizeAllowed())return;e.preventDefault();const initial=$('diagPanel').getBoundingClientRect().height,y=e.clientY;diagHandle.setPointerCapture(e.pointerId);diagHandle.classList.add('dragging');const move=ev=>resizeDiagnostics(initial+y-ev.clientY);const end=()=>{diagHandle.classList.remove('dragging');diagHandle.removeEventListener('pointermove',move);diagHandle.removeEventListener('lostpointercapture',end);};diagHandle.addEventListener('pointermove',move);diagHandle.addEventListener('lostpointercapture',end);});
-diagHandle.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();resizeDiagnostics($('diagPanel').clientHeight+(e.key==='ArrowUp'?20:-20));});diagHandle.addEventListener('dblclick',()=>{if(workspaceResizeAllowed()){$('editorApp').style.removeProperty('--diag-height');refreshWorkspaceEditor();}});
-splitMedia.addEventListener('change',syncWorkspace);new ResizeObserver(refreshWorkspaceEditor).observe($('editorLayout'));syncWorkspace();
+splitMedia.addEventListener('change',syncWorkspace);
+new ResizeObserver(refreshWorkspaceEditor).observe($('editorLayout'));
+syncWorkspace();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // V20: local preferences, safe source import and scope guides.
 const prefDefaults={font:14,guides:true,match:true,numbers:true,indent:true,hintsPy:true,hintsJava:true};
@@ -1252,9 +1570,9 @@ function applyPrefs(){syncProjectPrefs();for(const [id,key] of Object.entries(pr
 $('editorSettingsToggle').onclick=()=>{if(!sourceAllowed())return;const open=$('editorSettings').hidden;closeLanguageMenu();$('editorSettings').hidden=!open;$('editorSettingsToggle').setAttribute('aria-expanded',String(open));};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.editorSettingsWrap')){$('editorSettings').hidden=true;$('editorSettingsToggle').setAttribute('aria-expanded','false');}});
 for(const [id,key] of Object.entries(prefChecks))$(id).onchange=()=>{editorPrefs[key]=$(id).checked;applyPrefs();};
-$('fontMinus').onclick=()=>{editorPrefs.font=Math.max(11,editorPrefs.font-1);applyPrefs();};$('fontPlus').onclick=()=>{editorPrefs.font=Math.min(24,editorPrefs.font+1);applyPrefs();};$('resetEditorPrefs').onclick=()=>{const key=hintKey();editorPrefs={...editorPrefs,font:prefDefaults.font};for(const k of Object.values(prefChecks))editorPrefs[k]=prefDefaults[k];if(projectMode)editorPrefs[key]=true;applyPrefs();};
+$('fontMinus').onclick=()=>{editorPrefs.font=Math.max(11,editorPrefs.font-1);applyPrefs();};$('fontPlus').onclick=()=>{editorPrefs.font=Math.min(24,editorPrefs.font+1);applyPrefs();};$('resetEditorPrefs').onclick=()=>{resetLayout();const key=hintKey();editorPrefs={...editorPrefs,font:prefDefaults.font};for(const k of Object.values(prefChecks))editorPrefs[k]=prefDefaults[k];if(projectMode)editorPrefs[key]=true;applyPrefs();};
 $('importSource').onclick=()=>{if(projectMode)return projectEditor.importProject();if(sourceAllowed()&&!examCtx&&!active){$('sourcePicker').value='';$('sourcePicker').click();}};
-$('sourcePicker').onchange=async()=>{const f=$('sourcePicker').files?.[0];if(!f||examCtx||active||!sourceAllowed())return;const m=f.name.match(/^(.*)\.(c|cpp)$/i);if(!m||!validName(m[1])){alert('Scegli un file .c o .cpp con un nome valido.');return;}if(f.size>1024*1024){alert('Il file supera il limite di 1 MB.');return;}try{const content=(await f.text()).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');if(content.includes('\0'))throw new Error('Il file non è un sorgente di testo.');if(projectMode||examCtx||active||!sourceAllowed())return;const target=m[2].toLowerCase();if(renaming)endRename(true);persist();const old=drafts[target];if(old!==samples[target]&&old!==content&&old.trim()&&!confirm('Importare '+f.name+' e sostituire il sorgente '+names[target]+(target==='c'?'.c':'.cpp')+'? Scarica prima il codice se desideri conservarlo.'))return;if(lang!==target){$('lang').value=target;$('lang').dispatchEvent(new Event('change',{bubbles:true}));}names[target]=m[1];set(content);renderName();persist();sourceChanged();$('buildStatus').textContent='File importato: '+filename();$('buildStatus').className='ok';cm?.focus();}catch(e){alert('Importazione non riuscita: '+e.message);}};
+$('sourcePicker').onchange=async()=>{const f=$('sourcePicker').files?.[0];if(!f||examCtx||active||!sourceAllowed())return;const m=f.name.match(/^(.*)\.(c|cpp)$/i);if(!m||!validName(m[1])){alert('Scegli un file .c o .cpp con un nome valido.');return;}if(f.size>1024*1024){alert('Il file supera il limite di 1 MB.');return;}try{const content=(await f.text()).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');if(content.includes('\0'))throw new Error('Il file non è un sorgente di testo.');if(projectMode||examCtx||active||!sourceAllowed())return;const target=m[2].toLowerCase();if(renaming)endRename(true);persist();const old=drafts[target];if(old!==samples[target]&&old!==content&&old.trim()&&!confirm('Importare '+f.name+' e sostituire il sorgente '+names[target]+(target==='c'?'.c':'.cpp')+'? Scarica prima il codice se desideri conservarlo.'))return;if(lang!==target){$('lang').value=target;$('lang').dispatchEvent(new Event('change',{bubbles:true}));}names[target]=m[1];set(content);restorePins(true);renderName();persist();sourceChanged();$('buildStatus').textContent='File importato: '+filename();$('buildStatus').className='ok';cm?.focus();}catch(e){alert('Importazione non riuscita: '+e.message);}};
 // Parse only punctuation outside strings/comments, retaining actual opening/closing brace lines.
 let scopePairs=[],braceMap=new Map(),guideFrame=0,braceMarks=[],scopeDirty=true;
 const posKey=p=>p.line+':'+p.ch;
@@ -1519,18 +1837,18 @@ function recoveryKey(cred=studentCred){return cred?recoveryPrefix+cred.code+':'+
 function recoveryRead(cred=studentCred){try{const x=JSON.parse(localStorage.getItem(recoveryKey(cred))||'null');if(x&&x.until>Date.now())return x; if(x)localStorage.removeItem(recoveryKey(cred));}catch{}return null;}
 function recoveryWrite(cred,value){try{localStorage.setItem(recoveryKey(cred),JSON.stringify({...value,until:Date.now()+86400000}));return true;}catch{return false;}}
 function recoveryPurge(){try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k?.startsWith(recoveryPrefix)){try{if(JSON.parse(localStorage.getItem(k)).until<=Date.now())localStorage.removeItem(k);}catch{localStorage.removeItem(k);}}}}catch{}}
-function storeRecovery(){if(!examCtx||!studentCred||examCtx.finished)return;const value={token:studentCred.token,lang:examCtx.session.exam.lang,code:get(),revision:examCtx.record.revision??0,pendingIncident,pendingSubmit};const ok=recoveryWrite(studentCred,value);try{sessionStorage.setItem(draftKey(),JSON.stringify(value));}catch{}if(!ok)syncLabel('Copia persistente non disponibile','warn');}
+function storeRecovery(){if(!examCtx||!studentCred||examCtx.finished)return;const value={token:studentCred.token,lang:examCtx.session.exam.lang,code:examCode(),revision:examCtx.record.revision??0,pendingIncident,pendingSubmit};const ok=recoveryWrite(studentCred,value);try{sessionStorage.setItem(draftKey(),JSON.stringify(value));}catch{}if(!ok)syncLabel('Copia persistente non disponibile','warn');}
 function clearRecovery(){try{sessionStorage.removeItem(draftKey());sessionStorage.removeItem('dc-examlab-v28-token:'+studentCred.code+':'+studentCred.name);localStorage.removeItem(recoveryKey());}catch{}}
 function syncLabel(t,cls=''){const e=$('cloudSync27');setNodeText(e,t);e.title=t;e.className=cls;e.hidden=!examCtx;}
-function applyStudentSnapshot(data){serverOffset=Number(data.now)-Date.now();studentLastContact=Date.now();const s=data.session,n=studentCred.name,k=partKey(s.code,n),local=sessionCache[k];sessionCache['s:'+s.code]=s;if(data.lobby)sessionCache[lobbyKey(s.code,n)]=data.lobby;if(data.record){sessionCache[k]=data.record;if(pendingIncident&&data.record.lastEvent!==pendingIncident.eventId&&!data.record.submitted){sessionCache[k]={...data.record,blocked:s.security.strict!==false,approvedAt:null,exits:Math.max(data.record.exits||0,local?.exits||0)};}if(examCtx){examCtx.session=s;examCtx.record=data.record;if(pendingSubmit?.reason==='time'&&!data.record.submitted&&data.record.deadline>serverNow()){pendingSubmit=null;$('endExam').disabled=false;if(!waitingApproval()&&!lockIncident){if(cm)cm.setOption('readOnly',false);else $('source').readOnly=false;$('run').disabled=false;$('compile').disabled=false;}}if(data.record.submitted){const backup=get();pendingSubmit=null;pendingIncident=null;clearRecovery();completeExam(data.record);const different=backup!==data.record.code;const extra=$('downloadRecovery27');extra.hidden=!different;extra.onclick=different?()=>downloadText(n+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,backup):null;if(different){$('finishedText').textContent+=' Attenzione: il codice locale differisce dalla versione accettata. Scarica anche la copia di recupero non consegnata.';recoveryWrite(studentCred,{code:backup,lang:s.exam.lang,unsubmitted:true});}syncLabel('Consegna confermata','ok');}}}}
-async function cloudJoin(){if(studentBusy)return;const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase(),pin=$('joinPin').value.trim().toUpperCase();if(!validUser(name)||! /^[A-Z2-9]{6}$/.test(code)||(pin&&! /^[A-Z2-9]{12}$/.test(pin)))return msg('joinMsg','Inserisci nome utente e codice di 6 caratteri. Se richiesto, inserisci il PIN di 12 caratteri.');studentBusy=true;const btn=$('joinForm').querySelector('button[type=submit]');btn.disabled=true;msg('joinMsg','Collegamento…');try{const key='dc-examlab-v28-token:'+code+':'+name;let token;try{token=sessionStorage.getItem(key);}catch{}const saved=recoveryRead({code,name});if(saved?.unsubmitted&&typeof saved.code==='string'&&confirm('È presente una copia di emergenza non consegnata. Scaricarla adesso?')){downloadText(name+'_RECUPERO_NON_CONSEGNATO.'+(saved.lang==='cpp'?'cpp':'c'),saved.code);}if(!token&&saved?.token&&confirm('Esiste una prova salvata su questo browser. Riprendere il collegamento precedente? Usalo soltanto se sei lo stesso studente.'))token=saved.token;if(!token||! /^[0-9a-f]{64}$/.test(token)){token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');try{sessionStorage.setItem(key,token);}catch{throw Error('Abilita la memoria della sessione nel browser.');}}const cred={name,code,pin,token},data=await studentCall('join',{},cred);if(data.record?.submitted){let backup=recoveryRead(cred);try{backup=backup||JSON.parse(sessionStorage.getItem(draftKey(cred))||'null');}catch{}if(backup&&typeof backup.code==='string'&&backup.code!==data.record.code&&confirm('La prova è già consegnata. Vuoi scaricare la copia locale non consegnata?'))downloadText(name+'_RECUPERO_NON_CONSEGNATO.'+data.session.exam.lang,backup.code);throw Error('Questa prova è già stata consegnata.');}if(data.session.closedAt!=null||(data.session.mode==='sync'&&data.session.openedAt!=null&&data.now>=(data.record?.deadline??sessionEnd(data.session,name))))throw Error('Sessione terminata.');studentCred=cred;sessionCache=Object.create(null);try{sessionStorage.setItem(key,token);}catch{}if(!saved||saved.token!==token){if(saved&&typeof saved.code==='string'&&!saved.unsubmitted){downloadText(name+'_RECUPERO_NON_CONSEGNATO.'+(saved.lang==='cpp'?'cpp':'c'),saved.code);}recoveryWrite(cred,{token});}applyStudentSnapshot(data);waitingCtx={code,name};$('joinPin').value='';$('waitingName').textContent=name;$('waitingClass').textContent=data.session.className;$('waitingCode').textContent=code;$('waitingDuration').textContent=studentDuration(data.session,name)+' minuti';showPage('waiting');renderCloudWaiting();msg('joinMsg','');}catch(e){if(e.message.includes('PIN_REQUIRED')){$('joinPinField').hidden=false;$('joinPin').required=true;$('joinPin').focus();msg('joinMsg','Il docente richiede il PIN personale.');}else if(e.message.includes('ACCESS_OCCUPIED'))msg('joinMsg','Questo nome è già collegato. Chiedi al docente di revocare il vecchio accesso.');else msg('joinMsg',e.message);}finally{studentBusy=false;btn.disabled=false;}}
+function applyStudentSnapshot(data){serverOffset=Number(data.now)-Date.now();studentLastContact=Date.now();const s=data.session,n=studentCred.name,k=partKey(s.code,n),local=sessionCache[k];sessionCache['s:'+s.code]=s;if(data.lobby)sessionCache[lobbyKey(s.code,n)]=data.lobby;if(data.record){sessionCache[k]=data.record;if(pendingIncident&&data.record.lastEvent!==pendingIncident.eventId&&!data.record.submitted){sessionCache[k]={...data.record,blocked:s.security.strict!==false,approvedAt:null,exits:Math.max(data.record.exits||0,local?.exits||0)};}if(examCtx){examCtx.session=s;examCtx.record=data.record;if(pendingSubmit?.reason==='time'&&!data.record.submitted&&data.record.deadline>serverNow()){pendingSubmit=null;freezeProject(false);$('endExam').disabled=false;if(!waitingApproval()&&!lockIncident){if(cm)cm.setOption('readOnly',false);else $('source').readOnly=false;$('run').disabled=false;$('compile').disabled=false;}}if(data.record.submitted){const backup=examCode();pendingSubmit=null;pendingIncident=null;clearRecovery();completeExam(data.record);const different=backup!==data.record.code;const extra=$('downloadRecovery27');extra.hidden=!different;extra.onclick=different?()=>downloadExamSource(n+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,backup):null;if(different){$('finishedText').textContent+=' Attenzione: il codice locale differisce dalla versione accettata. Scarica anche la copia di recupero non consegnata.';recoveryWrite(studentCred,{code:backup,lang:s.exam.lang,unsubmitted:true});}syncLabel('Consegna confermata','ok');}}}}
+async function cloudJoin(){if(studentBusy)return;const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase(),pin=$('joinPin').value.trim().toUpperCase();if(!validUser(name)||! /^[A-Z2-9]{6}$/.test(code)||(pin&&! /^[A-Z2-9]{12}$/.test(pin)))return msg('joinMsg','Inserisci nome utente e codice di 6 caratteri. Se richiesto, inserisci il PIN di 12 caratteri.');studentBusy=true;const btn=$('joinForm').querySelector('button[type=submit]');btn.disabled=true;msg('joinMsg','Collegamento…');try{const key='dc-examlab-v28-token:'+code+':'+name;let token;try{token=sessionStorage.getItem(key);}catch{}const saved=recoveryRead({code,name});if(saved?.unsubmitted&&typeof saved.code==='string'&&confirm('È presente una copia di emergenza non consegnata. Scaricarla adesso?')){downloadExamSource(name+'_RECUPERO_NON_CONSEGNATO.'+(['py','java','cpp'].includes(saved.lang)?saved.lang:'c'),saved.code);}if(!token&&saved?.token&&confirm('Esiste una prova salvata su questo browser. Riprendere il collegamento precedente? Usalo soltanto se sei lo stesso studente.'))token=saved.token;if(!token||! /^[0-9a-f]{64}$/.test(token)){token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');try{sessionStorage.setItem(key,token);}catch{throw Error('Abilita la memoria della sessione nel browser.');}}const cred={name,code,pin,token},data=await studentCall('join',{},cred);if(data.record?.submitted){let backup=recoveryRead(cred);try{backup=backup||JSON.parse(sessionStorage.getItem(draftKey(cred))||'null');}catch{}if(backup&&typeof backup.code==='string'&&backup.code!==data.record.code&&confirm('La prova è già consegnata. Vuoi scaricare la copia locale non consegnata?'))downloadExamSource(name+'_RECUPERO_NON_CONSEGNATO.'+data.session.exam.lang,backup.code);throw Error('Questa prova è già stata consegnata.');}if(data.session.closedAt!=null||(data.session.mode==='sync'&&data.session.openedAt!=null&&data.now>=(data.record?.deadline??sessionEnd(data.session,name))))throw Error('Sessione terminata.');studentCred=cred;sessionCache=Object.create(null);try{sessionStorage.setItem(key,token);}catch{}if(!saved||saved.token!==token){if(saved&&typeof saved.code==='string'&&!saved.unsubmitted){downloadExamSource(name+'_RECUPERO_NON_CONSEGNATO.'+(['py','java','cpp'].includes(saved.lang)?saved.lang:'c'),saved.code);}recoveryWrite(cred,{token});}applyStudentSnapshot(data);waitingCtx={code,name};$('joinPin').value='';$('waitingName').textContent=name;$('waitingClass').textContent=data.session.className;$('waitingCode').textContent=code;$('waitingDuration').textContent=studentDuration(data.session,name)+' minuti';showPage('waiting');renderCloudWaiting();msg('joinMsg','');}catch(e){if(e.message.includes('PIN_REQUIRED')){$('joinPinField').hidden=false;$('joinPin').required=true;$('joinPin').focus();msg('joinMsg','Il docente richiede il PIN personale.');}else if(e.message.includes('ACCESS_OCCUPIED'))msg('joinMsg','Questo nome è già collegato. Chiedi al docente di revocare il vecchio accesso.');else msg('joinMsg',e.message);}finally{studentBusy=false;btn.disabled=false;}}
 function renderCloudWaiting(){if(!waitingCtx||!studentCred)return;const s=read('s:'+waitingCtx.code),r=read(partKey(waitingCtx.code,waitingCtx.name));if(!s)return;const closed=s.closedAt!=null||r?.submitted||(s.mode==='sync'&&s.openedAt!=null&&serverNow()>=(r?.deadline??sessionEnd(s,waitingCtx.name)));const waiting=waitingSession(s),pending=read(lobbyKey(s.code,waitingCtx.name))?.approved===false;setNodeText($('waitingTitle'),closed?'Sessione terminata':pending?'Accesso in attesa di autorizzazione':waiting?'Sei pronto per iniziare.':'La verifica è iniziata!');setNodeText($('waitingText'),closed?'La prova non è più accessibile.':pending?'Il docente deve confermare il tuo accesso.':waiting?'Il docente avvierà la verifica per tutti.':s.mode==='sync'?'Tempo residuo: '+fmtTime((r?.deadline??sessionEnd(s,waitingCtx.name))-serverNow()):'Il timer parte quando entri nella prova.');setNodeText($('waitingStatus'),Date.now()-studentLastContact>15000?'Connessione assente · riconnessione…':closed?'Accesso chiuso':pending?'Richiesta inviata al docente':waiting?'Collegamento riuscito · in attesa':'Avvio autorizzato');$('waitingEnter').hidden=closed||waiting||pending;$('waitingEnter').disabled=studentBusy||Date.now()-studentLastContact>15000;setNodeText($('waitingHint'),closed?'':pending?'Non è necessario inserire altri dati.':waiting?'La traccia sarà disponibile soltanto dopo l’avvio.':'Premi per entrare nella prova.');setNodeText($('waitingLeave'),closed?'Torna alla Home':'Esci dalla sala');}
-async function cloudEnter(){if(studentBusy||!waitingCtx||!studentCred||read(lobbyKey(waitingCtx.code,waitingCtx.name))?.approved===false)return;studentBusy=true;const cred=studentCred;try{const data=await studentCall('enter');if(studentCred!==cred||!waitingCtx)return;applyStudentSnapshot(data);const s=data.session,r=data.record;if(!r||r.submitted||!s.exam.variants.length){renderCloudWaiting();return;}waitingCtx=null;pendingIncident=null;pendingSubmit=null;studentConflict=false;studentDirty=false;const variant=s.exam.variants[0];let restored=recoveryRead();if(restored?.token!==cred.token)restored=null;try{restored=restored||JSON.parse(sessionStorage.getItem(draftKey())||'null');}catch{}openEditor({session:s,name:cred.name,variant,record:r,finished:false});if(restored&&typeof restored.code==='string'&&restored.code!==r.code){if(restored.revision===r.revision){set(restored.code);studentDirty=true;}else{downloadText(cred.name+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,restored.code);syncLabel('Copia precedente scaricata separatamente','warn');}}if(restored?.pendingIncident&&restored.pendingIncident.eventId!==r.lastEvent){pendingIncident=restored.pendingIncident;sessionCache[partKey(s.code,cred.name)]={...r,blocked:s.security.strict!==false,approvedAt:null};}if(restored?.pendingSubmit){pendingSubmit=restored.pendingSubmit;freezeForSubmit();}startExamLock();syncLabel(studentDirty?'Copia recuperata · da sincronizzare':'Collegato · salvataggio online',studentDirty?'warn':'ok');storeRecovery();}catch(e){if(studentCred===cred&&waitingCtx){$('waitingStatus').textContent=/EXAM_EXPIRED|SUBMISSION_FINAL/.test(e.message)?'Questa prova è terminata.':e.message;}}finally{studentBusy=false;}}
-function cloudDraft(force=false){if(!examCtx||examCtx.finished||updatingEditor||!studentCred)return;studentDirty=get()!==examCtx.record.code;storeRecovery();lastSave=Date.now();if(studentDirty)syncLabel('Modifiche da sincronizzare');if(force&&!studentBusy)studentTick();}
-function freezeForSubmit(){if(active)stop();if(cm)cm.setOption('readOnly','nocursor');else $('source').readOnly=true;$('run').disabled=true;$('compile').disabled=true;$('endExam').disabled=true;$('finishDialog').hidden=true;}
-function cloudSubmit(reason){if(!examCtx||examCtx.finished||pendingSubmit)return;if(reason==='manual'&&waitingApproval())return alert('Attendi lo sblocco del docente prima di consegnare.');pendingSubmit={reason,code:get()};freezeForSubmit();storeRecovery();syncLabel('Consegna in attesa di conferma…','warn');studentTick();}
-function cloudUpdateExam(){const ctx=examCtx,r=ctx.record,left=personalDeadline(ctx.session,r,ctx.name)-serverNow();setNodeText($('examClock'),fmtTime(left));$('examClock').classList.toggle('low',left<=60000);updateExitCount(read(partKey(ctx.session.code,ctx.name))||r);if(left<=0&&!pendingSubmit){pendingSubmit={reason:'time',code:get()};freezeForSubmit();storeRecovery();syncLabel('Tempo scaduto · attesa conferma server','warn');studentTick();}if(Date.now()-studentLastContact>15000&&!pendingSubmit)syncLabel('Offline · recupero locale · riconnessione…','warn');}
-async function studentTick(){if(!studentCred||studentBusy||(!waitingCtx&&(!examCtx||examCtx.finished)))return;studentBusy=true;studentLastAttempt=Date.now();const cred=studentCred;let action='poll',body={},incident=pendingIncident,submission=pendingSubmit,ctx=examCtx,sentCode=null;try{if(ctx&&!ctx.finished){const revision=ctx.record.revision??0;if(incident){action='incident';body={...incident,revision};sentCode=body.code;}else if(submission&&!studentConflict){action='submit';body={code:submission.code,revision,reason:submission.reason};sentCode=body.code;}else if(!submission&&studentDirty&&!studentConflict&&!waitingApproval()){action='save';body={code:get(),revision};sentCode=body.code;}}const data=await studentCall(action,body);if(studentCred!==cred)return;if(action==='incident'&&pendingIncident===incident&&data.record?.lastEvent===incident.eventId)pendingIncident=null;const oldRevision=ctx?.record.revision;const oldCode=ctx?.record.code;applyStudentSnapshot(data);if(ctx&&!ctx.finished){if(data.record?.revision!==oldRevision&&data.record?.code!==oldCode&&data.record?.code!==sentCode){studentConflict=true;syncLabel('Conflitto: codice cambiato in un’altra scheda. Copia locale conservata.','warn');freezeForSubmit();}else if(action==='submit'&&!data.record?.submitted){syncLabel('Consegna non accettata: attendi lo sblocco','warn');}else if(pendingSubmit){syncLabel('Consegna in attesa di conferma…','warn');}else if(!studentConflict){studentDirty=get()!==ctx.record.code;syncLabel(studentDirty?'Modifiche da sincronizzare':'Salvato online · '+new Date().toLocaleTimeString('it-IT'),studentDirty?'':'ok');}storeRecovery();checkGuard();}else if(waitingCtx)renderCloudWaiting();}catch(e){if(studentCred===cred){if(/ACCESS_REVOKED|ACCESS_OCCUPIED/.test(e.message)){try{sessionStorage.removeItem('dc-examlab-v28-token:'+cred.code+':'+cred.name);}catch{}if(ctx&&!ctx.finished){storeRecovery();freezeForSubmit();syncLabel('Accesso revocato · copia locale conservata','warn');if(confirm('Accesso revocato dal docente. Vuoi scaricare la copia locale prima di tornare alla home?'))downloadText(ctx.name+'_RECUPERO_NON_CONSEGNATO.'+ctx.session.exam.lang,get());recoveryWrite(cred,{code:get(),lang:ctx.session.exam.lang,unsubmitted:true});releaseExamLock();leaveExamView();}else if(waitingCtx){try{localStorage.removeItem(recoveryKey(cred));}catch{}showPage('student');msg('joinMsg','Accesso revocato. Puoi richiedere un nuovo collegamento.');}return;}if(action==='incident'&&/Versione sorgente non aggiornata/.test(e.message)){
+async function cloudEnter(){if(studentBusy||!waitingCtx||!studentCred||read(lobbyKey(waitingCtx.code,waitingCtx.name))?.approved===false)return;studentBusy=true;const cred=studentCred;try{const data=await studentCall('enter');if(studentCred!==cred||!waitingCtx)return;applyStudentSnapshot(data);const s=data.session,r=data.record;if(!r||r.submitted||!s.exam.variants.length){renderCloudWaiting();return;}waitingCtx=null;pendingIncident=null;pendingSubmit=null;studentConflict=false;studentDirty=false;const variant=s.exam.variants[0];let restored=recoveryRead();if(restored?.token!==cred.token)restored=null;try{restored=restored||JSON.parse(sessionStorage.getItem(draftKey())||'null');}catch{}openEditor({session:s,name:cred.name,variant,record:r,finished:false});if(restored&&typeof restored.code==='string'&&restored.code!==r.code){if(restored.revision===r.revision){if(projectMode)projectEditor.activate(lang,restored.code);else set(restored.code);studentDirty=true;}else{downloadExamSource(cred.name+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,restored.code);syncLabel('Copia precedente scaricata separatamente','warn');}}if(restored?.pendingIncident&&restored.pendingIncident.eventId!==r.lastEvent){pendingIncident=restored.pendingIncident;sessionCache[partKey(s.code,cred.name)]={...r,blocked:s.security.strict!==false,approvedAt:null};}if(restored?.pendingSubmit){pendingSubmit=restored.pendingSubmit;freezeForSubmit();}if(projectMode&&!pendingSubmit)studentDirty=examCode()!==r.code;startExamLock();syncLabel(studentDirty?'Copia recuperata · da sincronizzare':'Collegato · salvataggio online',studentDirty?'warn':'ok');storeRecovery();}catch(e){if(studentCred===cred&&waitingCtx){$('waitingStatus').textContent=/EXAM_EXPIRED|SUBMISSION_FINAL/.test(e.message)?'Questa prova è terminata.':e.message;}}finally{studentBusy=false;}}
+function cloudDraft(force=false){if(!examCtx||examCtx.finished||updatingEditor||!studentCred)return;studentDirty=examCode()!==examCtx.record.code;storeRecovery();lastSave=Date.now();if(studentDirty)syncLabel('Modifiche da sincronizzare');if(force&&!studentBusy)studentTick();}
+function freezeForSubmit(){freezeProject(true);if(active)stop();if(cm)cm.setOption('readOnly','nocursor');else $('source').readOnly=true;$('run').disabled=true;$('compile').disabled=true;$('endExam').disabled=true;$('finishDialog').hidden=true;}
+function cloudSubmit(reason){if(!examCtx||examCtx.finished||pendingSubmit)return;if(reason==='manual'&&waitingApproval())return alert('Attendi lo sblocco del docente prima di consegnare.');pendingSubmit={reason,code:examCode()};freezeForSubmit();storeRecovery();syncLabel('Consegna in attesa di conferma…','warn');studentTick();}
+function cloudUpdateExam(){const ctx=examCtx,r=ctx.record,left=personalDeadline(ctx.session,r,ctx.name)-serverNow();setNodeText($('examClock'),fmtTime(left));$('examClock').classList.toggle('low',left<=60000);updateExitCount(read(partKey(ctx.session.code,ctx.name))||r);if(left<=0&&!pendingSubmit){pendingSubmit={reason:'time',code:examCode()};freezeForSubmit();storeRecovery();syncLabel('Tempo scaduto · attesa conferma server','warn');studentTick();}if(Date.now()-studentLastContact>15000&&!pendingSubmit)syncLabel('Offline · recupero locale · riconnessione…','warn');}
+async function studentTick(){if(!studentCred||studentBusy||(!waitingCtx&&(!examCtx||examCtx.finished)))return;studentBusy=true;studentLastAttempt=Date.now();const cred=studentCred;let action='poll',body={},incident=pendingIncident,submission=pendingSubmit,ctx=examCtx,sentCode=null;try{if(ctx&&!ctx.finished){const revision=ctx.record.revision??0;if(incident){action='incident';body={...incident,revision};sentCode=body.code;}else if(submission&&!studentConflict){action='submit';body={code:submission.code,revision,reason:submission.reason};sentCode=body.code;}else if(!submission&&studentDirty&&!studentConflict&&!waitingApproval()){action='save';body={code:examCode(),revision};sentCode=body.code;}}const data=await studentCall(action,body);if(studentCred!==cred)return;if(action==='incident'&&pendingIncident===incident&&data.record?.lastEvent===incident.eventId)pendingIncident=null;const oldRevision=ctx?.record.revision;const oldCode=ctx?.record.code;applyStudentSnapshot(data);if(ctx&&!ctx.finished){if(data.record?.revision!==oldRevision&&data.record?.code!==oldCode&&data.record?.code!==sentCode){studentConflict=true;syncLabel('Conflitto: codice cambiato in un’altra scheda. Copia locale conservata.','warn');freezeForSubmit();}else if(action==='submit'&&!data.record?.submitted){syncLabel('Consegna non accettata: attendi lo sblocco','warn');}else if(pendingSubmit){syncLabel('Consegna in attesa di conferma…','warn');}else if(!studentConflict){studentDirty=examCode()!==ctx.record.code;syncLabel(studentDirty?'Modifiche da sincronizzare':'Salvato online · '+new Date().toLocaleTimeString('it-IT'),studentDirty?'':'ok');}storeRecovery();checkGuard();}else if(waitingCtx)renderCloudWaiting();}catch(e){if(studentCred===cred){if(/ACCESS_REVOKED|ACCESS_OCCUPIED/.test(e.message)){try{sessionStorage.removeItem('dc-examlab-v28-token:'+cred.code+':'+cred.name);}catch{}if(ctx&&!ctx.finished){storeRecovery();freezeForSubmit();syncLabel('Accesso revocato · copia locale conservata','warn');if(confirm('Accesso revocato dal docente. Vuoi scaricare la copia locale prima di tornare alla home?'))downloadExamSource(ctx.name+'_RECUPERO_NON_CONSEGNATO.'+ctx.session.exam.lang,examCode());recoveryWrite(cred,{code:examCode(),lang:ctx.session.exam.lang,unsubmitted:true});releaseExamLock();leaveExamView();}else if(waitingCtx){try{localStorage.removeItem(recoveryKey(cred));}catch{}showPage('student');msg('joinMsg','Accesso revocato. Puoi richiedere un nuovo collegamento.');}return;}if(action==='incident'&&/Versione sorgente non aggiornata/.test(e.message)){
   try{
     const latest=await studentCall('poll',{},cred);
     if(studentCred!==cred)return;
@@ -1542,10 +1860,10 @@ async function studentTick(){if(!studentCred||studentBusy||(!waitingCtx&&(!examC
   }catch{}
 }
 if(/Versione sorgente non aggiornata/.test(e.message)){studentConflict=true;freezeForSubmit();}if(ctx&&!ctx.finished){storeRecovery();syncLabel('NON confermato · '+e.message,'warn');}else if(waitingCtx)$('waitingStatus').textContent='Connessione non confermata · nuovo tentativo';}}finally{studentBusy=false;}}
-async function cloudExit(){if(studentBusy||!studentCred||!examCtx)return;studentBusy=true;try{if(!examCtx.finished&&get()!==examCtx.record.code&&!waitingApproval()){const data=await studentCall('save',{code:get(),revision:examCtx.record.revision??0});applyStudentSnapshot(data);}if(!examCtx.finished&&pendingIncident)throw Error('Attendi la conferma dell’evento di sicurezza');await studentCall('exit',{exitPin:$('exitPinEntry').value});if(!examCtx.finished)storeRecovery();releaseExamLock();if(active)stop();leaveExamView();syncLabel('');}catch(e){msg('exitPinMsg',e.message);}finally{studentBusy=false;}}
+async function cloudExit(){if(studentBusy||!studentCred||!examCtx)return;studentBusy=true;try{if(!examCtx.finished&&examCode()!==examCtx.record.code&&!waitingApproval()){const data=await studentCall('save',{code:examCode(),revision:examCtx.record.revision??0});applyStudentSnapshot(data);}if(!examCtx.finished&&pendingIncident)throw Error('Attendi la conferma dell’evento di sicurezza');await studentCall('exit',{exitPin:$('exitPinEntry').value});if(!examCtx.finished)storeRecovery();releaseExamLock();if(active)stop();leaveExamView();syncLabel('');}catch(e){msg('exitPinMsg',e.message);}finally{studentBusy=false;}}
 if(cloudMode){
  recoveryPurge();
- const recoverButton=button('Recupera copia locale',()=>{const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase(),saved=recoveryRead({name,code});if(!saved||typeof saved.code!=='string')return msg('joinMsg','Nessuna copia locale disponibile per questi dati.');if(confirm('Scaricare la copia salvata su questo dispositivo? Usala soltanto se sei lo studente indicato.'))downloadText(name+'_RECUPERO.'+(saved.lang==='cpp'?'cpp':'c'),saved.code);});const eraseButton=button('Elimina copia locale',()=>{const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase();if(!validUser(name)||! /^[A-Z2-9]{6}$/.test(code))return msg('joinMsg','Inserisci nome e codice della prova.');if(confirm('Eliminare il recupero locale? Se la prova non è conclusa, il docente potrebbe dover autorizzare un nuovo accesso.')){try{localStorage.removeItem(recoveryKey({name,code}));sessionStorage.removeItem(draftKey({name,code}));sessionStorage.removeItem('dc-examlab-v28-token:'+code+':'+name);msg('joinMsg','Copia locale eliminata. I dati online non sono stati modificati.');}catch(e){msg('joinMsg','Eliminazione non riuscita.');}}});
+ const recoverButton=button('Recupera copia locale',()=>{const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase(),saved=recoveryRead({name,code});if(!saved||typeof saved.code!=='string')return msg('joinMsg','Nessuna copia locale disponibile per questi dati.');if(confirm('Scaricare la copia salvata su questo dispositivo? Usala soltanto se sei lo studente indicato.'))downloadExamSource(name+'_RECUPERO.'+(['py','java','cpp'].includes(saved.lang)?saved.lang:'c'),saved.code);});const eraseButton=button('Elimina copia locale',()=>{const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase();if(!validUser(name)||! /^[A-Z2-9]{6}$/.test(code))return msg('joinMsg','Inserisci nome e codice della prova.');if(confirm('Eliminare il recupero locale? Se la prova non è conclusa, il docente potrebbe dover autorizzare un nuovo accesso.')){try{localStorage.removeItem(recoveryKey({name,code}));sessionStorage.removeItem(draftKey({name,code}));sessionStorage.removeItem('dc-examlab-v28-token:'+code+':'+name);msg('joinMsg','Copia locale eliminata. I dati online non sono stati modificati.');}catch(e){msg('joinMsg','Eliminazione non riuscita.');}}});
  const recoverTools=el('div',undefined,'actionsx');
  recoverTools.append(recoverButton,eraseButton);
  $('joinMsg').before(recoverTools,el('small','Recupero locale disponibile su questo browser per 24 ore dall’ultimo salvataggio. Sui PC condivisi elimina la copia quando hai finito.','mutedx'));

@@ -114,6 +114,7 @@ function version(p){
   }).catch(()=>{lastVersion='';warning('Cronologia non disponibile. Esporta lo ZIP.');});
 }
 async function showHistory(){
+  if(examCtx)return;
   const source=current;
   if(dirty)save();
   try{
@@ -156,6 +157,7 @@ $('projectSave').before(historyButton);
 
 function save(){
   clearTimeout(timer);
+  if(examCtx){dirty=false;saveExamDraft();return;}
   try{
     if(conflict||localStorage.getItem(storageKey)!==snapshot){
       conflict=true;
@@ -172,6 +174,8 @@ function save(){
   }catch{warning('Spazio insufficiente. Esporta lo ZIP.');}
 }
 function changed(){
+  sourceChanged();
+  if(examCtx){saveExamDraft();return;}
   if(!applying)pair?.sync(current);
   dirty=true;clearTimeout(timer);
   if(!conflict) $('projectSave').textContent='Salvataggio…';
@@ -182,6 +186,18 @@ window.addEventListener('beforeunload',event=>{
   if(dirty){event.preventDefault();event.returnValue=true;}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)save();});
+cm.on('beforeChange',(editor,change)=>{
+  if(!mounted||!examCtx||!current.active)return;
+  if(examCtx.finished||$('workspace').inert||lockIncident){change.cancel();return;}
+  if(change.text.length===1&&change.text[0]==='')return;
+  const old=current.files[current.active], added=change.text.join('\n');
+
+  const next=old.slice(0,editor.indexFromPos(change.from))+added+old.slice(editor.indexFromPos(change.to));
+  if(encodeExamProject({main:current.main,files:{...current.files,[current.active]:next}}).length>examLimit-2048){
+    change.cancel();
+    status('Limite progetto raggiunto. Riduci il codice.');
+  }
+});
 cm.on('change',()=>{if(mounted&&current.active){current.files[current.active]=cm.getValue();changed();}});
 function cursor(){
   const pos=cm.getCursor();
@@ -283,6 +299,7 @@ for(const host of [$('tree'),$('tabs')]){
           modal('Spostamento impossibile',[element('p','Esiste già un elemento con questo nome nella cartella.')]);
           return;
         }
+        if(!fitsExam(path,next))return modal('Spostamento impossibile',[element('p','Percorso o progetto troppo lungo.')]);
         remap(path,next);
       }
       reorder(current.order,next,into?'':target,side==='after');
@@ -326,8 +343,9 @@ function tree(dir='',depth=0){
   }
 }
 function render(){
+  clearMarks();
   const {files,tabs,active}=current;
-  options($('projects'),state.list.flatMap((p,i)=>p.engine===engine?[[i,p.name]]:[]),state.index);
+  if(examCtx)$('projects').replaceChildren();else options($('projects'),state.list.flatMap((p,i)=>p.engine===engine?[[i,p.name]]:[]),state.index);
   syncOrder();
   $('tree').replaceChildren();tree();
   $('tabs').replaceChildren();
@@ -353,9 +371,13 @@ function render(){
   }else{cm.swapDoc(new CodeMirror.Doc(""));closeEditorExtras();}
   if(!applying)pair?.sync(current);
   if(paired)drawCursor();
-  state.last[engine]=current.name;cursor();dirty=true;save();
+  if(!examCtx)state.last[engine]=current.name;
+  cursor();dirty=true;save();
+  if(active)restorePins();
+  sourceChanged();
 }
 function switchTo(index){
+  if(examCtx)return;
   if(dirty&&state.list.includes(current))save();
   $('workspace').classList.remove('expanded');
   state.index=index;current=state.list[index];state.last[engine]=current.name;docs.clear();render();
@@ -425,6 +447,7 @@ function uniqueProject(name,except){
   if(state.list.some(p=>p!==except&&p.name.toLowerCase()===name.toLowerCase()))throw Error('Esiste già un progetto con questo nome.');
 }
 function newProject(){
+  if(examCtx)return;
   const input=nameInput(''),kind=element('select');
   options(kind,[['empty','Vuoto'],engine==='py'?['py','Python · main.py']:['java','Java · src/Main.java']],engine);
   modal('Nuovo progetto',[label('Nome del progetto',input),label('Struttura iniziale',kind)],'Crea',()=>{
@@ -442,6 +465,7 @@ function renameTab(path){
     const next=join(parent(path),valid(name)+suffix);
     if(next===path)return;
     if(Object.keys(current.files).some(p=>p!==path&&p.toLowerCase()===next.toLowerCase()))throw Error('Esiste già un file con questo nome.');
+    if(!fitsExam(path,next))throw Error('Percorso non valido o progetto troppo grande.');
     remap(path,next);
     reveal(next);
     render();
@@ -456,6 +480,7 @@ function edit(folder,path='',dir=parent(path)){
     const next=join(destination.value,valid(name.value.trim()));
     if(next===path)return;
     if(Object.keys(current.files).some(p=>p!==path&&p.toLowerCase()===next.toLowerCase()))throw Error('Nome già utilizzato in questa cartella.');
+    if(!fitsExam(path,next,folder))throw Error('Percorso non valido o progetto troppo grande.');
     if(path)remap(path,next);
     else current.files[next]=folder?null:'';
     reveal(next);
@@ -465,11 +490,18 @@ function edit(folder,path='',dir=parent(path)){
   modal(folder?'Nuova cartella':'Nuovo file',fields,'Crea',saveEntry,
     folder?'newDir':'newFile',folder?'Cartella':'File');
 }
+function fitsExam(path,next,folder=false){
+  if(!examCtx)return true;
+  const files=Object.fromEntries(Object.entries(current.files).map(([p,v])=>[path&&inside(p,path)?next+p.slice(path.length):p,v]));
+  if(!path)files[next]=folder?null:'';
+  return Object.keys(files).every(validExamPath)&&encodeExamProject({main:current.main,files}).length<=examLimit-2048;
+}
 function remap(path,next){
   const rename=p=>!inside(p,path)?p:next?next+p.slice(path.length):'';
   for(const p of Object.keys(current.files)){
     if(!inside(p,path))continue;
     const target=rename(p);
+    if(current.files[p]!==null)movePins(p,target);
     pair?.rename(p,target);
     if(target)current.files[target]=current.files[p];
     if(target&&docs.has(p)&&language(target)[1]===language(p)[1])docs.set(target,docs.get(p));
@@ -482,6 +514,7 @@ function remap(path,next){
   current.active=rename(current.active)||current.tabs[0]||'';
 }
 function manage(path=''){
+  if(examCtx&&!path)return;
   const folder=path&&current.files[path]===null;
   const actions=[];
   if(folder)actions.push(button('Nuovo file',()=>edit(false,'',path)),button('Nuova cartella',()=>edit(true,'',path)));
@@ -530,6 +563,7 @@ function download(name,data,type){
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 function chooseDownload(){
+  if(examCtx)return;
   const path=current.active;
   const single=button(path?'File attivo · '+base(path):'Nessun file aperto',()=>{
     download(base(path),current.files[path],'text/plain;charset=utf-8');
@@ -545,6 +579,7 @@ function chooseDownload(){
   modal('Cosa vuoi scaricare?',[single,archive],null,null,'download');
 }
 function importProject(){
+  if(examCtx)return;
   const sharing=pair;
   const input=element('input'),name=nameInput('');
   input.type='file';input.multiple=true;input.required=true;
@@ -642,6 +677,7 @@ function importProject(){
       if(replace.length&&!confirm('Sostituire questi file nel progetto '+current.name+'?\n'+replace.join('\n')))return;
       for(const [target,text] of additions){
         current.files[target]=text;
+        movePins(target,null);
         docs.delete(target);
         if(!current.tabs.includes(target))current.tabs.push(target);
       }
@@ -657,10 +693,19 @@ $('newProject').onclick=newProject;
 $('newFile').onclick=$('create').onclick=()=>edit(false,'',parent(current.active));
 $('newDir').onclick=()=>edit(true);
 for(const id of ['newFile','newDir'])$(id).append(icon(id));
-function activate(value){
+function activate(value,source=examCtx?.record.code){
   if(pair){detachPair();pairDialog.close();}
   engine=value;
   mounted=true;
+  if(examCtx){
+    const {files,main}=readExamProject(engine,source);
+    current=project(examCtx.name,files,main);
+    docs.clear();
+    $('pairBadge').hidden=true;
+    $('workspace').classList.remove('expanded','collapsed');
+    render();
+    return;
+  }
   let index=state.list.findIndex(p=>p.engine===engine&&p.name===state.last[engine]);
   if(index<0)index=state.list.findIndex(p=>p.engine===engine);
   if(index<0){
@@ -980,5 +1025,5 @@ $('pairCopy').onclick=async()=>{
   catch{$('pairCopy').textContent='Ctrl/⌘ + C';}
 };
 
-return {session:()=>paired?pair:null,snapshot:()=>({main:current.main,files:{...current.files}}),activate,importProject,chooseDownload,detach(){detachPair();if(dirty)save();mounted=false;}};
+return {activeFile:()=>current.active,projectId:()=>current,openProblem(path){reveal(path);open(path);},pinIdentity:(path=current.active)=>[examCtx?'':current.historyId||current.name,path],session:()=>paired?pair:null,snapshot:()=>({main:current.main,files:{...current.files}}),activate,importProject,chooseDownload,detach(){detachPair();if(dirty)save();mounted=false;}};
 }
