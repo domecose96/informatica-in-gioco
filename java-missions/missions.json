@@ -253,22 +253,24 @@
     "file": "Main.java",
     "img": "final",
     "story": "Sono le 20:00. Le luci del villaggio si accendono e Babbo Natale aspetta il tuo programma. Ora tutte le classi devono collaborare: solo il codice che hai scritto potrà far partire la slitta.",
-    "trace": "Conserva generaRegali(). Implementa main() e gioca(ArrayList<Regalo>, Scanner). Il menu deve offrire 1 consegna, 2 riposo, 3 situazione, 4 elenco, 5 termina. Usa LocalTime, DateTimeFormatter, 240 minuti massimi, consumo tramite polimorfismo, rimozione dei regali dopo consegna, riposo +20 min/+40 energia. Consegna esattamente a mezzanotte valida soltanto se è l’ultima. Usa le chiamate di MissioneIO (scheda Ponte grafico) per inviare gli eventi al gioco. L’esaurimento dell’input di prova termina con IN_CORSO, non con una sconfitta.",
+    "trace": "Conserva generaRegali(). Implementa main() e gioca(ArrayList<Regalo>, Scanner). Il menu deve offrire 1 consegna, 2 riposo, 3 situazione, 4 elenco, 5 termina. Quando scegli 1, stampa l’elenco numerato dei regali ancora disponibili, leggi il numero scelto, controlla che corrisponda a un regalo presente e mostra le caratteristiche del regalo. Verifica energia e tempo prima di modificare lo stato: se l’energia è insufficiente, avvisa e torna al menu; se il tempo necessario supera i 240 minuti, la partita termina con una sconfitta. Se la consegna riesce, aggiorna energia e orario e rimuovi dall’ArrayList il regalo selezionato. Un riposo dura 20 minuti e recupera 40 energia. Usa LocalTime, DateTimeFormatter e il polimorfismo. Consegna esattamente a mezzanotte valida soltanto se è l’ultima. Usa MissioneIO per inviare gli eventi al gioco. L’esaurimento dell’input di prova termina con IN_CORSO, non con una sconfitta.",
     "objectives": [
       "Avvio: 20:00 e otto regali",
-      "Consegna: polimorfismo, rimozione, stato",
-      "Riposo e verifica dell’energia",
-      "Menu: situazione, elenco e abbandono",
-      "Vittoria, sconfitta e mezzanotte"
+      "Scelta libera: elenco numerato e numero valido",
+      "Consegna: polimorfismo, controlli, rimozione",
+      "Riposo e gestione dell’energia",
+      "Menu, vittoria, sconfitta e mezzanotte"
     ],
     "hints": [
-      "Conserva i minuti trascorsi oltre all’orario LocalTime: ti aiuteranno a distinguere la mezzanotte dal giorno successivo.",
-      "Prima di aggiornare lo stato, controlla insieme energia disponibile e tempo rimanente.",
-      "Rimuovi dalla lista un regalo soltanto quando la consegna è effettivamente riuscita.",
-      "Gestisci i cinque casi del menu. Se non ci sono altri dati in input, termina il ciclo senza attendere indefinitamente.",
-      "Invia al ponte grafico gli eventi dopo ogni aggiornamento reale dello stato. Alla fine comunica l’esito previsto dalla traccia."
+      "Conserva i minuti trascorsi oltre all’orario LocalTime: ti aiutano a distinguere la mezzanotte dal giorno successivo.",
+      "Nel caso 1, stampa destinatario, tipo, tempo ed energia di ogni regalo ancora disponibile, preceduti da un indice da 1.",
+      "Controlla che il numero scelto sia compreso tra 1 e regali.size() prima di accedere alla lista; un numero non valido non deve cambiare lo stato.",
+      "Prima di aggiornare lo stato, controlla energia e tempo. Se l’energia non basta, avvisa e torna al menu senza rimuovere il regalo.",
+      "Rimuovi con l’indice selezionato soltanto dopo una consegna riuscita; dopo il riposo aggiorna energia e orario.",
+      "Gestisci i cinque casi del menu. Se finisce l’input, termina senza attendere indefinitamente.",
+      "Invia al ponte grafico gli eventi dopo ogni aggiornamento reale. Alla fine comunica l’esito previsto dalla traccia."
     ],
-    "starter": "\n    public static void main(String[] args) {\n        gioca(generaRegali(), new Scanner(System.in));\n    }\n\n    public static void gioca(ArrayList<Regalo> regali, Scanner input) {\n        Slitta slitta = new Slitta();\n        LocalTime orario = LocalTime.of(20, 0);\n        DateTimeFormatter formato = DateTimeFormatter.ofPattern(\"HH:mm\");\n        int minuti = 0, consegnati = 0;\n        MissioneIO.inizio(regali, slitta, orario);\n        // Sviluppa il menu e aggiorna lo stato.\n        // Usa MissioneIO per comunicare gli eventi al gioco.\n    }\n",
+    "starter": "\n    public static void main(String[] args) {\n        gioca(generaRegali(), new Scanner(System.in));\n    }\n\n    public static void gioca(ArrayList<Regalo> regali, Scanner input) {\n        Slitta slitta = new Slitta();\n        LocalTime orario = LocalTime.of(20, 0);\n        DateTimeFormatter formato = DateTimeFormatter.ofPattern(\"HH:mm\");\n        int minuti = 0, consegnati = 0;\n        MissioneIO.inizio(regali, slitta, orario);\n        // Sviluppa il menu e aggiorna lo stato.\n        // Nel caso 1, mostra l’elenco numerato e leggi il numero del regalo scelto.\n        // Valida l’indice prima di accedere o rimuovere un elemento dall’ArrayList.\n        // Usa MissioneIO per comunicare gli eventi al gioco.\n    }\n",
     "tests": [],
     "track": "all"
   }

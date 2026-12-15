@@ -8,6 +8,7 @@ public class Scenario {
         else if(mode.equals("energy")) for(int i=0;i<8;i++)list.add(new RegaloGigante("Bambino "+i,15,15));
         else if(mode.equals("deadline")) for(int i=0;i<8;i++) list.add(new RegaloMagico("Bambino "+i,10,10));
         else if(mode.equals("midnight")) {for(int i=0;i<7;i++)list.add(new RegaloMagico("Bambino "+i,8,8));list.add(new RegaloGigante("Ultimo",10,8));}
+        else if(mode.equals("late")) list.add(new RegaloGigante("Luca",15,10));
         else {
             // Percorso calibrato: la rotta perfetta arriva a mezzanotte esatta
             // con due riposi ben piazzati. Un riposo in più fa scadere il tempo.
