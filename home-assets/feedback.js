@@ -4,6 +4,7 @@
     ['programma-il-robot/index.html', 'programma-il-robot'],
     ['rete-zero/index.html', 'rete-zero'],
     ['atelier-java/index.html', 'atelier-java'],
+    ['java-missions/index.html', 'java-missions'],
     ['lezioni/sql/index.html', 'sql'],
     ['exam-lab/index.html', 'exam-lab']
   ]);
