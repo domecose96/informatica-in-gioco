@@ -693,3 +693,11 @@ body[data-view=simulation] .sim-wow{width:min(100%,1740px);max-width:1740px;marg
 .sim-festive-art{position:absolute;display:block;left:0;right:0;bottom:-2px;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 -5px 14px #dceaff24)}
 @media(max-width:760px){.sim-festive-frame{height:clamp(100px,18vh,150px)}}
 @media(prefers-reduced-motion:reduce){.sim-festive-frame img{animation:none!important}}
+
+/* Dialog action: a clear, high contrast close control. */
+#modal form{margin-top:20px;padding-top:14px;border-top:1px solid #d5e3fc20}
+#modal .modal-close{min-width:112px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 16px;border:1px solid #ffc48775;border-radius:11px;background:linear-gradient(145deg,#283b56,#1b2b42);color:#fff0d9;font-size:13px;font-weight:700;box-shadow:inset 0 1px #ffffff18,0 5px 16px #0003;transition:background .16s,border-color .16s,transform .16s,box-shadow .16s}
+#modal .modal-close span[aria-hidden=true]{font-size:21px;line-height:1;color:#ffd096}
+#modal .modal-close:hover{background:linear-gradient(145deg,#344b69,#223752);border-color:#ffd096;box-shadow:inset 0 1px #ffffff22,0 7px 20px #0004;transform:translateY(-1px)}
+#modal .modal-close:active{transform:translateY(0)}
+#modal .modal-close:focus-visible{outline:2px solid #ffd096;outline-offset:3px}
