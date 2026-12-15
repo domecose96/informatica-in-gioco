@@ -126,14 +126,18 @@ const state = e => [e[1], ...e.slice(2,6).map(Number)];
 const outcome = list => select(list, 'ESITO').map(e => e[1]);
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
-async function scenario(files, mode, input) {
+async function scenarioResult(files, mode, input) {
   const source = (files['Scenario.java'] || '').replace(
     'String mode=args.length==0?"demo":args[0];',
     `String mode=${JSON.stringify(mode)};`
   );
   const result = await javaJob({...files, 'Scenario.java':source}, 'Scenario.java', input, false);
   if (result.code !== 0) throw new Error(result.output || 'Esecuzione dello scenario interrotta.');
-  return parseEvents(result.output);
+  return {events:parseEvents(result.output), output:result.output};
+}
+
+async function scenario(files, mode, input) {
+  return (await scenarioResult(files, mode, input)).events;
 }
 
 async function finalChecks(files, track) {
@@ -152,16 +156,18 @@ async function finalChecks(files, track) {
     requireValue(main.code === 0 && select(parseEvents(main.output), 'REGALO').length === 8, 'main() deve avviare la partita con otto regali.');
   });
   await test(async () => {
-    const es = await run('normal', '1\n1\n1\n1\n');
-    const ds = select(es, 'CONSEGNA').map(state);
+    const result = await scenarioResult(files, 'normal', '1\n3\n1\n2\n1\n1\n1\n1\n');
+    const es = result.events, ds = select(es, 'CONSEGNA').map(state);
+    requireValue(JSON.stringify(select(es, 'PACCO').map(e=>e[1])) === JSON.stringify(['Nora','Mia','Luca','Leo']), 'Permetti di scegliere i regali in un ordine diverso da quello della lista.');
+    requireValue(['1. Luca - RegaloNormale','2. Mia - RegaloGigante','3. Nora - RegaloMagico'].every(x=>result.output.includes(x)), 'Mostra l’elenco numerato con le caratteristiche dei regali disponibili.');
     requireValue(ds.length === 4, 'Attese quattro consegne.');
-    requireValue(JSON.stringify(ds.map(d=>d[1])) === JSON.stringify([10,34,34,58]), 'Tempo di consegna non coerente con le sottoclassi.');
-    requireValue(JSON.stringify(ds.map(d=>d.slice(3))) === JSON.stringify([[1,3],[2,2],[3,1],[4,0]]), 'Aggiorna i contatori e rimuovi il regalo.');
+    requireValue(JSON.stringify(ds.map(d=>d[1])) === JSON.stringify([0,24,34,58]), 'Tempo di consegna non coerente con le sottoclassi.');
+    requireValue(JSON.stringify(ds.map(d=>d.slice(3))) === JSON.stringify([[1,3],[2,2],[3,1],[4,0]]), 'Aggiorna i contatori e rimuovi il regalo selezionato.');
     requireValue(ds[3][0] === '20:58' && JSON.stringify(outcome(es)) === JSON.stringify(['VITTORIA']), 'Esito o orario finale non validi.');
-    if (track === 'basic') requireValue(JSON.stringify(ds.map(d=>d[2])) === JSON.stringify([90,68,68,60]), 'Aggiorna l’energia usando il consumo polimorfico.');
+    if (track === 'basic') requireValue(JSON.stringify(ds.map(d=>d[2])) === JSON.stringify([100,78,68,60]), 'Aggiorna l’energia usando il consumo polimorfico.');
   });
   await test(async () => {
-    const es = await run('energy', '1\n1\n1\n1\n1\n2\n3\n5\n'), rs = select(es,'RIPOSO'), ds = select(es,'CONSEGNA');
+    const es = await run('energy', '1\n1\n'.repeat(5)+'2\n3\n5\n'), rs = select(es,'RIPOSO'), ds = select(es,'CONSEGNA');
     requireValue(rs.length === 1 && ds.length < 5, 'Una consegna senza energia deve essere impedita.');
     requireValue(select(es,'AVVISO').length > 0, 'Mostra un avviso per energia insufficiente.');
     const prev = state(ds.at(-1)), now = state(rs[0]);
@@ -172,13 +178,21 @@ async function finalChecks(files, track) {
     const es = await run('normal', '3\n4\n5\n');
     requireValue(select(es,'STATO').length > 0 && select(es,'ELENCO').length >= 2, 'Implementa visualizza situazione ed elenco.');
     requireValue(JSON.stringify(outcome(es)) === JSON.stringify(['ABBANDONO']) && !select(es,'CONSEGNA').length, 'Il menu non rispetta situazione, elenco e abbandono.');
+    const invalid = await run('normal', '1\n99\n3\n5\n');
+    const finalState = state(select(invalid,'FINE')[0]);
+    requireValue(!select(invalid,'CONSEGNA').length && select(invalid,'AVVISO').some(e=>e[1].includes('Numero')), 'Rifiuta un numero che non corrisponde a un regalo disponibile.');
+    requireValue(finalState[1] === 0 && finalState[3] === 0 && finalState[4] === 4, 'Una scelta non valida non deve modificare la partita.');
   });
   await test(async () => {
     let es = await run('deadline', '2\n'.repeat(12));
     requireValue(JSON.stringify(outcome(es)) === JSON.stringify(['SCONFITTA']), 'Alla mezzanotte, con regali residui, la partita deve terminare.');
     let end = state(select(es,'FINE')[0]);
     requireValue(end[0] === '00:00' && end[1] === 240, 'Mezzanotte: 240 minuti.');
-    es = await run('midnight', '1\n'.repeat(7)+'2\n'.repeat(11)+'1\n');
+    es = await run('late', '2\n'.repeat(11)+'1\n1\n');
+    end = state(select(es,'FINE')[0]);
+    requireValue(JSON.stringify(outcome(es)) === JSON.stringify(['SCONFITTA']) && !select(es,'PACCO').length, 'Una consegna che supera la mezzanotte deve fallire senza rimuovere il regalo.');
+    requireValue(end[1] === 220 && end[3] === 0 && end[4] === 1, 'Il tentativo fuori tempo non deve aggiornare l’orario o i contatori.');
+    es = await run('midnight', ('1\n1\n').repeat(7)+'2\n'.repeat(11)+'1\n1\n');
     requireValue(JSON.stringify(outcome(es)) === JSON.stringify(['VITTORIA']), 'Ultima consegna esattamente a mezzanotte: vittoria.');
     end = state(select(es,'FINE')[0]);
     requireValue(end[0] === '00:00' && end[1] === 240, 'Verifica il caso limite.');
@@ -187,7 +201,7 @@ async function finalChecks(files, track) {
 }
 
 const addFile = (files, name, source) => ({...files, [name]:source});
-const getRuntimeFile = name => fetch(new URL('runtime/'+name, engineBase)).then(r => {
+const getRuntimeFile = name => fetch(new URL('runtime/'+name, engineBase), {cache:'no-store'}).then(r => {
   if (!r.ok) throw new Error('Runtime di supporto non disponibile: '+name);
   return r.text();
 });
