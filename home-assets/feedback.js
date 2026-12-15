@@ -110,7 +110,7 @@
 
     // A cached 404 can still contain zero after GoatCounter has recorded visits.
     if (!Number.isSafeInteger(views) || views === 0) {
-      publicCounts ||= fetchCounts('https://raw.githubusercontent.com/domecose96/informatica-in-gioco/public-view-counts/views.json');
+      publicCounts ||= fetchCounts('https://raw.githubusercontent.com/domecose96/informatica-in-gioco/public-view-counts/views.json?v=20261215-1');
       const published = (await publicCounts)?.[path];
       if (Number.isSafeInteger(published) && published >= 0) views = published;
     }
