@@ -102,7 +102,7 @@
 
   async function readPathCount(path) {
     const endpoint = 'https://domecose.goatcounter.com/counter/';
-    const data = await fetchCounts(endpoint + encodeURIComponent(path) + '.json', true);
+    const data = await fetchCounts(endpoint + encodeURIComponent(path) + '.json?start=1970-01-01', true);
     const count = data?.count;
     let views = typeof count === 'string' && /^\d[\d.,\s]*$/.test(count)
       ? Number(count.replace(/\D/g, ''))
