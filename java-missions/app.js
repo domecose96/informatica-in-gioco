@@ -209,14 +209,21 @@ async function execute(mode,stdin=null){
     refreshExecutionResults();
   }
 }
-function simData(){let d={time:'20:00',minutes:0,energy:null,delivered:0,remaining:8,gifts:[],log:[],outcome:null,renne:{}};let p=null;for(let e of events.slice(0,simIndex+1)){let [k,...a]=e;if(k==='INIZIO'){d.gifts=[];d.log.push('La slitta è pronta.');}if(k==='PACCO')p=a;if(['INIZIO','CONSEGNA','RIPOSO','STATO','FINE'].includes(k)){d.time=a[0];d.minutes=Number(a[1]);d.energy=Number(a[2]);d.delivered=Number(a[3]);d.remaining=Number(a[4]);if(k==='CONSEGNA')d.log.push('Consegna: '+(p?.[0]||'regalo')+' · '+d.time);if(k==='RIPOSO')d.log.push('Riposo completato · '+d.time)}if(k==='ELENCO')d.gifts=[];if(k==='REGALO')d.gifts.push(a);if(k==='RENNA')d.renne[a[0]]=a[1];if(k==='AVVISO')d.log.push(a[0]);if(k==='ESITO')d.outcome=a[0]}return d}
+function simData(){let d={time:'20:00',minutes:0,energy:null,delivered:0,remaining:8,gifts:[],initialGifts:[],deliveredTo:[],log:[],outcome:null,renne:{}};let p=null;for(let e of events.slice(0,simIndex+1)){let [k,...a]=e;if(k==='INIZIO'){d.gifts=[];d.log.push('La slitta è pronta.');}if(k==='PACCO')p=a;if(['INIZIO','CONSEGNA','RIPOSO','STATO','FINE'].includes(k)){d.time=a[0];d.minutes=Number(a[1]);d.energy=Number(a[2]);d.delivered=Number(a[3]);d.remaining=Number(a[4]);if(k==='CONSEGNA'){const name=p?.[0]||'regalo';d.deliveredTo.push(name);d.log.push('Consegna: '+name+' · '+d.time)}if(k==='RIPOSO')d.log.push('Riposo completato · '+d.time)}if(k==='ELENCO')d.gifts=[];if(k==='REGALO'){d.gifts.push(a);if(!d.initialGifts.some(g=>g[0]===a[0]))d.initialGifts.push(a)}if(k==='RENNA')d.renne[a[0]]=a[1];if(k==='AVVISO')d.log.push(a[0]);if(k==='ESITO')d.outcome=a[0]}return d}
 const routeStops=[
  {x:18,y:52},{x:37.5,y:45},{x:61.5,y:48},{x:84,y:52},
  {x:41,y:66},{x:63.5,y:70},{x:17.5,y:79},{x:84,y:79}
 ];
 function mapSvg(d){
- const done=Math.max(0,Math.min(Number(d.delivered)||0,8));
- const destination=done-1;
+ const fallbackNames=['Luca','Mia','Nora','Leo','Emma','Anna','Noah','Sofia'];
+ const visited=new Set(),deliveryStops=[];
+ for(const name of d.deliveredTo){
+  let stop=d.initialGifts.findIndex((gift,i)=>gift[0]===name&&!visited.has(i));
+  if(stop<0)stop=fallbackNames.findIndex((gift,i)=>gift===name&&!visited.has(i));
+  if(stop<0)stop=Array.from({length:8},(_,i)=>i).find(i=>!visited.has(i))??7;
+  visited.add(stop);deliveryStops.push(stop);
+ }
+ const destination=deliveryStops.length?deliveryStops[deliveryStops.length-1]:-1;
  const position=destination<0?{x:7,y:46}:routeStops[destination];
  if(!sleighMotion||sleighMotion.destination!==destination){
   const from=lastMapDelivered<0?{x:7,y:46}:routeStops[lastMapDelivered];
@@ -227,11 +234,11 @@ function mapSvg(d){
  const flip=to.x<from.x?-1:1;
  const route='M 180 290 C 245 260 305 230 375 250 S 540 275 615 270 S 780 270 840 292 C 760 330 520 350 410 370 S 545 400 635 392 S 330 455 175 443 S 560 440 840 443';
  const stops=routeStops.map((point,i)=>{
-  const recipient=d.gifts[i]?.[0]||`Casa ${String(i+1).padStart(2,'0')}`;
-  const state=i<done?'delivered':i===done?'next':'';
+  const recipient=d.initialGifts[i]?.[0]||fallbackNames[i];
+  const state=visited.has(i)?'delivered':'';
   return `<div class="route-stop ${state}" style="--stop-x:${point.x}%;--stop-y:${point.y}%" aria-label="Tappa ${i+1}: ${esc(recipient)}" title="${esc(recipient)}"><span>${String(i+1).padStart(2,'0')}</span></div>`;
  }).join('');
- const targetName=done?d.gifts[done-1]?.[0]||`Casa ${String(done).padStart(2,'0')}`:'Polo Nord';
+ const targetName=destination>=0?(d.initialGifts[destination]?.[0]||fallbackNames[destination]):'Polo Nord';
  lastMapDelivered=destination;
  return `<div class="village-world" role="img" aria-label="Paesaggio innevato con otto case. La slitta è diretta verso ${esc(targetName)}.">
   <img class="village-backdrop" src="assets/paesaggio.webp" alt="">
@@ -276,7 +283,14 @@ function randomAutoInput(){
  else if(roll<.78)rests=[1+Math.floor(Math.random()*7)];
  else{rests=[];while(rests.length<3){const n=1+Math.floor(Math.random()*7);if(!rests.includes(n))rests.push(n)}}
  const commands=[];
- for(let i=1;i<=8;i++){commands.push('1');if(rests.includes(i))commands.push('2');if(Math.random()<.14)commands.push('3')}
+ let remaining=8;
+ for(let i=1;i<=8;i++){
+  commands.push('1');
+  commands.push(String(1+Math.floor(Math.random()*remaining)));
+  remaining--;
+  if(rests.includes(i))commands.push('2');
+  if(Math.random()<.14)commands.push('3');
+ }
  commands.push('5');
  return commands.join('\n')+'\n';
 }
@@ -285,7 +299,6 @@ function simulation(){
  const manual=simMode==='manual';
  const waiting=manual&&simWaiting&&busy;
  const running=busy||Boolean(simTimer);
- const nextGift=d.gifts[d.delivered]?.[0]||'—';
  const terminalText=simOutput|| (manual?'Avvia il terminale: il programma Java mostrerà qui il suo menu.':'Pronto per la sequenza di consegna.');
  const status=waiting?'IN ATTESA DELLA TUA SCELTA':busy?'JAVA IN ESECUZIONE':simTimer?'ROTTA IN CORSO':d.outcome?'MISSIONE CONCLUSA':'SISTEMA PRONTO';
  const showResult=['VITTORIA','SCONFITTA','ABBANDONO'].includes(d.outcome);
@@ -308,7 +321,7 @@ function simulation(){
    <article class="route-card">
     <div class="route-card-head"><div><div class="eyebrow">LA ROTTA · POLO NORD</div><h2>Un villaggio, otto tappe.</h2></div><span class="sim-live ${running?'is-live':''}"><i></i>${status}</span></div>
     ${mapSvg(d)}
-    <div class="route-card-foot"><span class="route-count">${String(Math.min(d.delivered+1,8)).padStart(2,'0')} <i>/</i> 08</span></div>
+    <div class="route-card-foot"><span class="route-count">${String(Math.max(d.delivered,1)).padStart(2,'0')} <i>/</i> 08</span></div>
    </article>
    <aside class="mission-console">
     <div class="console-head"><div><div class="eyebrow">RADIO · POLO NORD</div><h2>Console di bordo</h2></div><span class="console-signal"><i></i> JAVA</span></div>
@@ -316,11 +329,11 @@ function simulation(){
      <button type="button" class="mode-card ${manual?'':'active'}" data-sim-mode="auto" aria-pressed="${!manual}" ${running?'disabled':''}><span class="mode-icon">▶</span><span><b>Automatica</b><small>Riproduci la rotta</small></span></button>
      <button type="button" class="mode-card ${manual?'active':''}" data-sim-mode="manual" aria-pressed="${manual}" ${running?'disabled':''}><span class="mode-icon terminal-mode-icon">›_</span><span><b>Da terminale</b><small>Scegli i comandi</small></span></button>
     </div>
-    <p class="mode-intro">${manual?'Esegui Main.java e digita nel terminale il numero della voce mostrata dal menu Java.':'Avvia il tuo programma con una sequenza di prova automatica e guarda la slitta completare il percorso.'}</p>
+    <p class="mode-intro">${manual?'Scegli una voce del menu; per una consegna, inserisci poi il numero del regalo nell’elenco.':'Avvia il tuo programma con una sequenza di prova automatica e guarda la slitta completare il percorso.'}</p>
     <div class="java-terminal">
      <div class="terminal-chrome"><span class="terminal-lights"><i></i><i></i><i></i></span><b>MAIN.JAVA</b><span class="terminal-state ${waiting?'waiting':''}"><i></i>${waiting?'INPUT RICHIESTO':busy?'IN ESECUZIONE':'TERMINALE'}</span></div>
      <pre class="terminal-output" id="simTerminal" aria-live="polite">${esc(terminalText)}</pre>
-     ${manual?`<form class="terminal-entry" id="terminalForm"><span aria-hidden="true">›</span><input id="terminalInput" type="text" inputmode="numeric" autocomplete="off" placeholder="${waiting?'Inserisci una scelta da 1 a 5':'In attesa del menu Java…'}" aria-label="Comando del menu Java" ${waiting?'':'disabled'}><button class="send-command" type="submit" ${waiting?'':'disabled'}>Invia <span aria-hidden="true">↵</span></button></form>`:''}
+     ${manual?`<form class="terminal-entry" id="terminalForm"><span aria-hidden="true">›</span><input id="terminalInput" type="text" inputmode="numeric" autocomplete="off" placeholder="${waiting?'Inserisci il numero richiesto dal programma':'In attesa del menu Java…'}" aria-label="Comando del menu Java" ${waiting?'':'disabled'}><button class="send-command" type="submit" ${waiting?'':'disabled'}>Invia <span aria-hidden="true">↵</span></button></form>`:''}
     </div>
     ${manual?'':`<div class="auto-controls"><button class="primary auto-launch" id="autosim" ${busy||simTimer?'disabled':''}><span class="launch-icon">${simTimer?'◌':'▶'}</span>${busy?'Esecuzione Java…':simTimer?'Rotta in corso…':'Avvia automazione'}<span class="btnarrow" aria-hidden="true">→</span></button><button class="secondary sim-step" id="step" ${simIndex>=events.length-1||busy||!events.length?'disabled':''}>Prossimo passo <span aria-hidden="true">→</span></button><button class="secondary sim-pause" id="pause" ${!simTimer?'disabled':''}>Pausa <span aria-hidden="true">Ⅱ</span></button><div class="auto-note"><span class="season-dot"></span> Scenario fisso · 8 regali</div></div>`}
     ${manual&&!busy?`<button class="primary manual-launch" id="manualStart"><span>${simStarted?'Ricomincia dal terminale':'Avvia il programma nel terminale'}</span><span class="btnarrow" aria-hidden="true">→</span></button>`:''}
