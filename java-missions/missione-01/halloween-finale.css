@@ -166,3 +166,10 @@ body[data-mission=halloween][data-view=simulation] #app{max-width:none;padding:0
 @media(max-width:760px){.hv-ghost-speech{top:43px;right:5%;max-width:76%;padding:8px 11px}.hv-speech-name{font-size:9px;margin-bottom:3px}.hv-ghost-speech p{font-size:13px}.hv-ghost-speech small{font-size:10px}.hv-gem-award{right:5%;bottom:8%;padding:8px 10px;gap:8px}.hv-award-crystal{width:37px;height:37px}}
 @media(min-width:761px) and (max-height:790px){.hv-ghost-speech{top:48px;padding:8px 12px}.hv-ghost-speech p{font-size:14px}.hv-gem-award{padding:8px 12px}}
 @media(prefers-reduced-motion:reduce){.hv-ghost-speech,.hv-gem-award,.hv-med-celebrate,.hv-med-celebrate .hv-med-svg{animation:none!important}}
+
+/* Position is calculated against the rendered, mirrored guardian portrait. */
+.hv-ghost-speech{right:auto;left:9px;top:56px;border-radius:13px;animation:hvSpeechFade .24s ease-out}
+.hv-ghost-speech::after{right:-7px;bottom:auto;top:var(--speech-tail-y,50%);transform:translateY(-50%) rotate(-45deg)}
+@keyframes hvSpeechFade{from{opacity:0}to{opacity:1}}
+@media(max-width:760px){.hv-ghost-speech{right:auto;left:9px}}
+@media(prefers-reduced-motion:reduce){.hv-ghost-speech{animation:none!important}}
