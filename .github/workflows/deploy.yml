@@ -1,0 +1,62 @@
+name: DomeCose Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: domecose-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Genera e verifica il sito
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Scarica i sorgenti
+        uses: actions/checkout@v6
+
+      - name: Configura GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Genera il sito
+        run: python3 scripts/build-site.py
+
+      - name: Verifica la build
+        run: |
+          test -f dist/index.html
+          test -f dist/CNAME
+          test -f dist/.nojekyll
+          test -f dist/exam-lab/index.html
+          test -f dist/java-missions/index.html
+          test -f dist/java-missions/missione-01/index.html
+          test -f dist/java-missions/missione-02/index.html
+          test ! -f dist/lezioni/assembly/index.html
+          test ! -d dist/il-calendario-del-codice
+          grep -qx 'www.domecose.it' dist/CNAME
+          echo "Build verificata correttamente"
+
+      - name: Prepara la pubblicazione
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Pubblica DomeCose
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Pubblica il sito
+        id: deployment
+        uses: actions/deploy-pages@v4
