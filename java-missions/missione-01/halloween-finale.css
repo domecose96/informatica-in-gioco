@@ -187,3 +187,7 @@ body[data-mission=halloween][data-view=simulation] #app{max-width:none;padding:0
 .hv-ghost-speech p{font:italic 600 clamp(12px,1vw,14px)/1.25 Georgia,serif;overflow:visible}
 .hv-ghost-speech::after{width:10px;height:10px;bottom:-6px}
 @media(max-width:760px){.hv-ghost-speech{padding:6px 10px 7px;border-radius:19px 23px 18px 22px}.hv-ghost-speech p{font-size:12px}}
+
+/* Orient the balloon's tail towards the speaking guardian on the chosen edge. */
+.hv-ghost-speech[data-tail="right"]::after{left:auto;right:-6px;top:var(--speech-tail-y,50%);bottom:auto;transform:translateY(-50%) rotate(-45deg)}
+.hv-ghost-speech[data-tail="left"]::after{left:-6px;right:auto;top:var(--speech-tail-y,50%);bottom:auto;transform:translateY(-50%) rotate(135deg)}
