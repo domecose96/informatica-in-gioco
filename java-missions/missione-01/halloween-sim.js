@@ -94,8 +94,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    // Guardians begin at 18% and Boo at 27% of the original actor area.
    const safeBottom=top+bh+19;
    const reserve=Math.max(0,Math.ceil((safeBottom-.18*sh)/.82));
-   const previous=Number.parseFloat(stage.style.getPropertyValue('--hv-speech-reserve'))||0;
-   stage.style.setProperty('--hv-speech-reserve',Math.max(previous,reserve)+'px');
+   stage.style.setProperty('--hv-speech-reserve',reserve+'px');
    const g=guardian.getBoundingClientRect();
    const scale=guardian.naturalWidth&&guardian.naturalHeight?Math.min(g.width/guardian.naturalWidth,g.height/guardian.naturalHeight):1;
    const w=guardian.naturalWidth?guardian.naturalWidth*scale:g.width;
