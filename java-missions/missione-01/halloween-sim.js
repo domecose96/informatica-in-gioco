@@ -8,6 +8,7 @@ window.HollowSim=(()=>{
  {name:'Sala della musica',guardian:'Melody',role:'La musicista',art:'music',gem:'#bd8cfd'},
  {name:'Armeria',guardian:'Arthur',role:'Il guardiano',art:'armory',gem:'#ef777c'},
  {name:'Soffitta',guardian:'Oliver',role:'Il piccolo custode',art:'attic',gem:'#ffc35d'}];
+ const gemNames=['blu','verde','viola','rossa','ambra'];
  const items={libro:'Antico libro',ricettario:'Ricettario',carillon:'Carillon',medaglia:'Medaglia d’onore',orsacchiotto:'Orsacchiotto'};
  const example='1\n1\n2\n1\n2\n2\n1\n3\n2\n1\n4\n2\n1\n5\n2\n1\n1\n4\n2\n1\n2\n4\n5\n1\n3\n4\n1\n1\n4\n4\n3\n1\n5\n4\n4\n5\n';
  const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,9 +40,13 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
  function mount({root,files,ready,busy,back,notify,playSfx}){
   jmTerminalStyle();
   let working=false,waiting=false,playing=false,paused=false,timer=null,queue=[],pos=0,mode='auto',stopped=false,terminal='',lastMessage='Gli aggiornamenti dell’indagine compariranno qui.',lastPrompt='',promptBuffer='',lastRoom=-2,clock=false,complete=false,freed='00000',collected='00000',bagItems=[],slotItems=Array(5).fill(null),visited=new Set();
+  let visualEpoch=0,frameBusy=false,manualChain=Promise.resolve(),rewardFlight=null;
+  const clues=new Map();
   const $=s=>root.querySelector(s);
+  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   root.innerHTML=`<section class="hv-game"><header class="hv-heading"><div><div class="eyebrow">CAPITOLO FINALE · IL CODICE IN AZIONE</div><h1>L’orologio dei ricordi<span>.</span></h1><p>Restituisci i ricordi ai custodi e riattiva l’Orologio dei Ricordi.</p></div><div class="hv-stats">${[['ghost','CUSTODI LIBERATI','hsFreed','0','5'],['bag','OGGETTI RECUPERATI','hsCollected','0','5'],['shield','TENTATIVI RIMASTI','hsAttempts','3','3']].map(([ic,name,id,v,max])=>`<div class="hv-stat">${icon(ic)}<div><span>${name}</span><strong id="${id}">${v} <small>/ ${max}</small></strong></div></div>`).join('')}</div><button id="hsBack" class="secondary hv-back">← Progetto Java</button></header>
-  <div class="hv-grid"><section class="hv-stage hv-panel" id="hvStage" data-room="-1"><div class="hv-bg" id="hvBg"></div><div class="hv-light"></div><div class="hv-room-tag"><span class="hv-dot"></span><span id="hsRoomLabel">Ingresso della villa</span><small id="hvVisit">0 / 5 esplorate</small></div><div class="hv-actors"><img class="hv-detective" src="${art}detective.webp" alt="Investigatore"><img class="hv-boo" src="${art}boo.webp" alt="Boo"><img class="hv-guardian" id="hvGuardian" hidden alt=""><div class="hv-freed" id="hvFreed" hidden>${icon('check')}<span>Ricordo restituito</span></div><div class="hv-spark" id="hvSpark" aria-hidden="true"></div><div id="hvItem" class="hv-item" hidden><img alt="" id="hvItemImage"><span id="hvItemName"></span></div></div></section>
+  <div class="hv-grid"><section class="hv-stage hv-panel" id="hvStage" data-room="-1"><div class="hv-bg" id="hvBg"></div><div class="hv-light"></div><div class="hv-room-tag"><span class="hv-dot"></span><span id="hsRoomLabel">Ingresso della villa</span><small id="hvVisit">0 / 5 esplorate</small></div><div class="hv-actors"><img class="hv-detective" src="${art}detective.webp" alt="Investigatore"><img class="hv-boo" src="${art}boo.webp" alt="Boo"><img class="hv-guardian" id="hvGuardian" hidden alt=""><div class="hv-freed" id="hvFreed" hidden>${icon('check')}<span id="hvFreedLabel">Ricordo restituito</span></div><div class="hv-spark" id="hvSpark" aria-hidden="true"></div><div id="hvItem" class="hv-item" hidden><img alt="" id="hvItemImage"><span id="hvItemName"></span></div></div><div id="hvGhostSpeech" class="hv-ghost-speech" hidden role="status"><span class="hv-speech-name" id="hvSpeechName"></span><p id="hvSpeechText"></p><small id="hvSpeechHint" hidden></small></div><div id="hvGemAward" class="hv-gem-award" hidden><span class="hv-award-crystal" aria-hidden="true"></span><div><small>RICOMPENSA DEL CUSTODE</small><strong id="hvGemAwardText"></strong></div></div></section>
   <aside class="hv-panel hv-sidebar"><div class="hv-panel-title">IL MEDAGLIONE DEI RICORDI</div><div class="hv-medallion">${medallion()}<div class="hv-med-info"><span>Gemme raccolte</span><strong id="hsGemCount">0 / 5</strong><small id="hsDialStatus">Medaglione incompleto</small></div></div></aside>
   <section class="hv-panel hv-inventory"><div class="hv-panel-title">${icon('bag')} INVENTARIO DELL’INVESTIGATORE <small id="hvBagCount">0 / 5</small></div><div id="hsBag" class="hv-slots"></div><p id="hvBagHint">Gli oggetti raccolti appariranno qui.</p></section>
   <section class="hv-panel hv-console"><div class="hv-console-head"><div><div class="hv-panel-title">RADIO · VILLA HOLLOW</div><h2>Console dell’indagine</h2></div><span class="hv-java-status" id="hsStatus">In attesa</span></div><div class="hv-mode-switch" role="group" aria-label="Modalità di esecuzione"><button type="button" class="hv-mode" id="hsAuto" aria-pressed="true">${icon('play')}<span><b>Automatica</b><small>Riproduci l’indagine</small></span></button><button type="button" class="hv-mode" id="hsManual" aria-pressed="false">${icon('terminal')}<span><b>Da terminale</b><small>Scegli i comandi</small></span></button></div><p id="hsPrompt" class="hv-prompt">Avvia il tuo programma con una sequenza di prova automatica.</p><div class="hv-terminal-shell"><div class="hv-terminal-bar"><span class="hv-terminal-dots"><i></i><i></i><i></i></span><b>MAIN.JAVA</b><span class="hv-terminal-state" id="hvTerminalState"><i></i><span>TERMINALE</span></span></div><div id="hsTerminal" class="jm-inline-terminal" aria-label="Terminale Java"><span id="hsTranscript" aria-live="polite">Pronto per la sequenza di prova.</span><form id="hsForm" class="jm-inline-form" hidden><input id="hsInput" class="jm-inline-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Comando Java, premi Invio" disabled></form></div></div><div class="hv-runbar"><button class="primary" id="hsStart">Avvia automazione ${icon('arrow')}</button><button class="secondary" id="hsStep" disabled>Prossimo passo</button><button class="secondary" id="hsPause" disabled>Pausa</button></div><div class="hv-log"><span class="hv-panel-title">DIARIO DELL’INDAGINE</span><p id="hsMessage" role="status">${safe(lastMessage)}</p></div></section></div>
@@ -55,7 +60,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    $('#hsForm').hidden=!live;$('#hsInput').disabled=!live;
    if(live){$('#hsTranscript').textContent=jmPromptTail(terminal);jmFitInput($('#hsInput'));$('#hsTerminal').scrollTop=$('#hsTerminal').scrollHeight;}else if(terminal){$('#hsTranscript').textContent=terminal;}
    const state=$('#hvTerminalState');state.classList.toggle('waiting',live);state.lastElementChild.textContent=live?'INPUT RICHIESTO':active?'IN ESECUZIONE':'TERMINALE';
-   $('#hsStep').hidden=manual;$('#hsPause').hidden=manual;$('#hsStep').disabled=!playing;$('#hsPause').disabled=!playing;
+   $('#hsStep').hidden=manual;$('#hsPause').hidden=manual;$('#hsStep').disabled=!playing||frameBusy;$('#hsPause').disabled=!playing;
    $('#hsPause').textContent=paused?'Riprendi':'Pausa';
    $('#hvBagHint').textContent='Gli oggetti vengono aggiornati dal programma Java.';
   }
@@ -63,8 +68,60 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   function setMessage(t){lastMessage=t;$('#hsMessage').textContent=t;}
   function terminalUpdate(text,append=true){terminal=append?terminal+String(text):String(text);if(terminal.length>60000)terminal=terminal.slice(-60000);$('#hsTranscript').textContent=terminal;$('#hsTerminal').scrollTop=$('#hsTerminal').scrollHeight;}
   function bag(str){bagItems=String(str||'').split('|').filter(Boolean).map(x=>{const i=x.indexOf(':');return {code:x.slice(0,i),label:x.slice(i+1)}});const remaining=new Map(bagItems.map(a=>[a.code,a]));slotItems=slotItems.map(a=>{if(!a||!remaining.has(a.code))return null;const item=remaining.get(a.code);remaining.delete(a.code);return item;});for(const item of remaining.values()){const slot=slotItems.indexOf(null);if(slot>=0)slotItems[slot]=item;}$('#hvBagCount').textContent=`${bagItems.length} / 5`;$('#hsBag').innerHTML=Array.from({length:5},(_,i)=>{const a=slotItems[i];return a?`<div class="hv-slot filled" data-item="${safe(a.code)}" title="Codice: ${safe(a.code)}">${itemArt(a.code)?`<img src="${itemArt(a.code)}" alt="">`:icon('bag')}<b>${i+1}. ${safe(a.label)}</b></div>`:`<div class="hv-slot"><span>+</span><small>${i+1}. Slot libero</small></div>`}).join('');}
+  function hideSpeech(){ $('#hvGhostSpeech').hidden=true; }
+  function showSpeech(n,message,hint=''){
+   const r=rooms[n];if(!r||n!==lastRoom)return;
+   const box=$('#hvGhostSpeech');
+   box.style.setProperty('--gem-color',r.gem);
+   $('#hvSpeechName').textContent=clues.get(n)?.name||r.guardian;
+   $('#hvSpeechText').textContent=message;
+   $('#hvSpeechHint').textContent=hint;
+   $('#hvSpeechHint').hidden=!hint;
+   box.hidden=false;
+  }
+  function setFreedBadge(n){
+   if(!rooms[n])return;
+   $('#hvFreed').style.setProperty('--gem-color',rooms[n].gem);
+   $('#hvFreedLabel').textContent='Gemma '+gemNames[n]+' ottenuta';
+  }
+  function cancelVisuals(){
+   visualEpoch++;frameBusy=false;
+   if(rewardFlight){rewardFlight.cancel();rewardFlight=null;}
+   $('#hvGemAward').hidden=true;hideSpeech();
+   root.querySelectorAll('.hv-flight').forEach(x=>x.remove());
+   root.querySelectorAll('.hv-med-celebrate').forEach(x=>x.classList.remove('hv-med-celebrate'));
+  }
+  async function awardGem(n,code){
+   const epoch=visualEpoch,r=rooms[n],name=clues.get(n)?.name||r.guardian;
+   const valid=()=>epoch===visualEpoch&&root.isConnected&&lastRoom===n;
+   if(!valid())return;
+   showSpeech(n,'Finalmente ricordo! Accetta questa gemma in segno di gratitudine.');
+   setMessage(name+' ha ritrovato il suo ricordo e ti offre una gemma '+gemNames[n]+'.');
+   fly(code,[...root.querySelectorAll('[data-item]')].find(x=>x.dataset.item===code),$('#hvGuardian'),'release');
+   effect('release');playSfx('success');
+   await delay(reduced()?450:700);if(!valid())return;
+   const award=$('#hvGemAward');award.style.setProperty('--gem-color',r.gem);
+   $('#hvGemAwardText').textContent='Gemma '+gemNames[n]+' ricevuta';
+   award.hidden=false;showSpeech(n,'Grazie, investigatore!');
+   await delay(reduced()?450:850);if(!valid())return;
+   const crystal=award.querySelector('.hv-award-crystal'),target=$('[data-gem="'+n+'"]');
+   const a=crystal.getBoundingClientRect(),b=target?.getBoundingClientRect();
+   if(!reduced()&&b&&b.width&&a.width&&b.top>=0&&b.bottom<=window.innerHeight&&typeof crystal.animate==='function'){
+    const copy=crystal.cloneNode(true);copy.classList.add('hv-award-flight');copy.style.setProperty('--gem-color',r.gem);
+    Object.assign(copy.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});
+    document.body.appendChild(copy);
+    const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
+    const animation=copy.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx*.45+'px,'+(dy*.45-36)+'px) scale(1.2)',opacity:1,offset:.5},{transform:'translate('+dx+'px,'+dy+'px) scale(.38)',opacity:.9}],{duration:720,easing:'ease-in-out',fill:'forwards'});
+    rewardFlight=animation;
+    try{await animation.finished;}catch(e){}finally{copy.remove();if(rewardFlight===animation)rewardFlight=null;}
+   }else{await delay(reduced()?250:400);}
+   if(!valid())return;
+   award.hidden=true;
+   // The next real STATO event, not this animation, lights the gem and frees the guardian.
+   setMessage('Gemma '+gemNames[n]+' ricevuta da '+name+'.');
+  }
   function roomItem(label){const code=Object.keys(items).find(k=>items[k].toLowerCase().replace(/’/g,"'")===String(label).toLowerCase().replace(/’/g,"'"));$('#hvItem').hidden=!label;$('#hvItemName').textContent=label||'';const img=$('#hvItemImage');img.hidden=!itemArt(code);if(itemArt(code))img.src=itemArt(code);}
-  function move(n){if(!Number.isInteger(n)||n<-1||n>5)n=-1;if(clock&&n!==5)return;if(n===lastRoom)return;lastRoom=n;const r=rooms[n],stage=$('#hvStage');stage.dataset.room=n;stage.classList.toggle('detail-room',n>=2&&n<=4);$('#hvBg').style.backgroundImage=`url('${roomArt(n)}')`;stage.classList.remove('arrive');void stage.offsetWidth;stage.classList.add('arrive');$('#hsRoomLabel').textContent=n===5?'Laboratorio segreto':r?.name||'Ingresso della villa';const g=$('#hvGuardian');g.hidden=!r||freed[n]==='1';g.classList.toggle('departed',!r||freed[n]==='1');if(r){g.src=art+'guardian-'+r.guardian.toLowerCase()+'.webp';g.alt=r.guardian;}$('#hvFreed').hidden=!r||freed[n]!=='1';roomItem('');}
+  function move(n){if(!Number.isInteger(n)||n<-1||n>5)n=-1;if(clock&&n!==5)return;if(n===lastRoom)return;hideSpeech();$('#hvGemAward').hidden=true;lastRoom=n;const r=rooms[n],stage=$('#hvStage');stage.dataset.room=n;stage.classList.toggle('detail-room',n>=2&&n<=4);$('#hvBg').style.backgroundImage=`url('${roomArt(n)}')`;stage.classList.remove('arrive');void stage.offsetWidth;stage.classList.add('arrive');$('#hsRoomLabel').textContent=n===5?'Laboratorio segreto':r?.name||'Ingresso della villa';const g=$('#hvGuardian');g.hidden=!r||freed[n]==='1';g.classList.toggle('departed',!r||freed[n]==='1');if(r){g.src=art+'guardian-'+r.guardian.toLowerCase()+'.webp';g.alt=r.guardian;}$('#hvFreed').hidden=!r||freed[n]!=='1';if(r&&freed[n]==='1')setFreedBadge(n);roomItem('');}
   function fly(code,from,to,kind){
    if(!from||!to||!itemArt(code)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();if(!a.width||!b.width)return;
@@ -75,16 +132,17 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   function effect(name){const el=$('#hvStage');el.classList.remove('collect','release','reject','clock-on');void el.offsetWidth;el.classList.add(name);}
   function apply(event){let [k,...a]=event;let n=Number(a[0]);
    if(k==='INIZIO')setMessage('Il dispositivo è operativo. Inizia l’indagine!');
-   if(k==='STANZA'&&rooms[n]){visited.add(n);$('#hvVisit').textContent=`${visited.size} / 5 esplorate`;move(n);setMessage(`${a[2]}${a[3]?' · Oggetto presente: '+a[3]:''}`);roomItem(a[3]);}
+   if(k==='STANZA'&&rooms[n]){visited.add(n);clues.set(n,{name:a[1],hint:a[2]});$('#hvVisit').textContent=visited.size+' / 5 esplorate';move(n);if(freed[n]!=='1'){showSpeech(n,a[2]);setMessage(a[2]+(a[3]?' · Oggetto presente: '+a[3]:''));}else{hideSpeech();setMessage((a[1]||rooms[n].guardian)+' è già libero.');}roomItem(a[3]);}
    if(k==='RACCOLTA'&&rooms[n]){setMessage(`Hai raccolto: ${a[2]}`);fly(a[1],$('#hvItem'),root.querySelector('.hv-slot:not(.filled)'),'collect');effect('collect');roomItem('');playSfx('tap');}
-   if(k==='CONSEGNA'&&rooms[n]){setMessage(`${rooms[n].guardian} ha ritrovato il suo ricordo!`);fly(a[1],[...root.querySelectorAll('[data-item]')].find(x=>x.dataset.item===a[1]),$('#hvGuardian'),'release');effect('release');playSfx('success');}
-   if(k==='RIFIUTO'&&rooms[n]){setMessage(`${rooms[n].guardian} non riconosce questo oggetto.`);effect('reject');playSfx('error');}
+   if(k==='CONSEGNA'&&rooms[n]&&freed[n]!=='1'){return awardGem(n,a[1]);}
+   if(k==='RIFIUTO'&&rooms[n]){showSpeech(n,'No, questo non è il mio ricordo…',clues.get(n)?.hint||'');setMessage((clues.get(n)?.name||rooms[n].guardian)+' non riconosce questo oggetto.');effect('reject');playSfx('error');}
    if(k==='AVVISO')setMessage(a[0]||'');
    if(k==='STATO'){
+     const previouslyComplete=complete;
      freed=a[3]||'00000';collected=a[4]||'00000';if(!clock)move(n);$('#hsFreed').innerHTML=`${safe(a[2])} <small>/ 5</small>`;$('#hsCollected').innerHTML=`${collected.split('').filter(x=>x==='1').length} <small>/ 5</small>`;$('#hsAttempts').innerHTML=`${safe(3-Number(a[1]))} <small>/ 3</small>`;$('#hsGemCount').textContent=`${a[2]} / 5`;
      rooms.forEach((r,i)=>{const free=freed[i]==='1';$(`[data-gem="${i}"]`).classList.toggle('lit',free);});
-     if(rooms[lastRoom]){const isFree=freed[lastRoom]==='1';$('#hvGuardian').classList.toggle('departed',isFree);$('#hvFreed').hidden=!isFree;if(collected[lastRoom]==='1')roomItem('');}
-     bag(a[5]);complete=freed==='11111';$('#hsDialStatus').textContent=complete?'Medaglione completo':'Medaglione incompleto';$('#hvMedLock').style.display=complete?'none':'';$('#hvMedCheck').style.display=complete?'':'none';
+     if(rooms[lastRoom]){const isFree=freed[lastRoom]==='1';$('#hvGuardian').classList.toggle('departed',isFree);$('#hvFreed').hidden=!isFree;if(isFree){hideSpeech();setFreedBadge(lastRoom);}if(collected[lastRoom]==='1')roomItem('');}
+     bag(a[5]);complete=freed==='11111';$('#hsDialStatus').textContent=complete?'Medaglione completo':'Medaglione incompleto';$('#hvMedLock').style.display=complete?'none':'';$('#hvMedCheck').style.display=complete?'':'none';if(complete&&!previouslyComplete){const med=$('.hv-sidebar');med.classList.remove('hv-med-celebrate');void med.offsetWidth;med.classList.add('hv-med-celebrate');setMessage('Cinque gemme recuperate! Il medaglione è completo. Ora puoi attivare l’Orologio dei Ricordi.');}
    }
    if(k==='OROLOGIO'){move(5);clock=true;effect('clock-on');setMessage('L’Orologio dei Ricordi riparte. Boo ricorda finalmente chi è!');}
    if(k==='ESITO'){
@@ -95,7 +153,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    }
    updateControls();
   }
-  function clear(){root.querySelectorAll('.hv-flight').forEach(x=>x.remove());visited=new Set();slotItems=Array(5).fill(null);lastRoom=-2;lastPrompt='';promptBuffer='';clock=false;complete=false;freed='00000';collected='00000';$('#hvVisit').textContent='0 / 5 esplorate';$('#hsResult').hidden=true;$('#hvStage').classList.remove('clock-on','release','reject','collect');$('#hvGuardian').classList.remove('departed');move(-1);apply(['STATO','-1','0','0','00000','00000','']);setMessage('In attesa del programma Java.');terminalUpdate('',false);}
+  function clear(){cancelVisuals();clues.clear();manualChain=Promise.resolve();visited=new Set();slotItems=Array(5).fill(null);lastRoom=-2;lastPrompt='';promptBuffer='';clock=false;complete=false;freed='00000';collected='00000';$('#hvVisit').textContent='0 / 5 esplorate';$('#hsResult').hidden=true;$('#hvStage').classList.remove('clock-on','release','reject','collect');$('#hvGuardian').classList.remove('departed');move(-1);apply(['STATO','-1','0','0','00000','00000','']);setMessage('In attesa del programma Java.');terminalUpdate('',false);}
   // The fixed stdin sequence is not echoed by Java. Reconstruct the visible
   // input lines at the corresponding prompts, without modifying stdout or events.
   function playbackFrames(timeline, stdin=example){
@@ -133,8 +191,26 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    if(frame.length)frames.push(frame);
    return frames;
   }
-  function finishPlayback(interrupted=false){playing=false;paused=false;clearInterval(timer);timer=null;busy(false);updateControls();if(interrupted)$('#hsStatus').textContent='Riproduzione interrotta';else if(!queue.some(frame=>frame.some(x=>x.event?.[0]==='ESITO')))$('#hsStatus').textContent='Esecuzione conclusa senza esito';}
-  function tick(){if(!playing)return;if(pos>=queue.length){finishPlayback();return;}for(const entry of queue[pos++]){if(entry.event)apply(entry.event);else if(entry.input!==undefined)terminalUpdate(jmEcho(terminal,entry.input),false);else if(entry.text)terminalUpdate(entry.text);}if(pos>=queue.length)finishPlayback();}
+  function finishPlayback(interrupted=false){if(interrupted)cancelVisuals();playing=false;paused=false;clearInterval(timer);timer=null;busy(false);updateControls();if(interrupted)$('#hsStatus').textContent='Riproduzione interrotta';else if(!queue.some(frame=>frame.some(x=>x.event?.[0]==='ESITO')))$('#hsStatus').textContent='Esecuzione conclusa senza esito';}
+  async function tick(){
+   if(!playing||frameBusy)return;
+   if(pos>=queue.length){finishPlayback();return;}
+   frameBusy=true;const epoch=visualEpoch;updateControls();
+   try{
+    for(const entry of queue[pos++]){
+     if(!playing||epoch!==visualEpoch)return;
+     if(entry.event)await apply(entry.event);
+     else if(entry.input!==undefined)terminalUpdate(jmEcho(terminal,entry.input),false);
+     else if(entry.text)terminalUpdate(entry.text);
+    }
+    if(playing&&epoch===visualEpoch&&pos>=queue.length)finishPlayback();
+   }catch(e){if(epoch===visualEpoch){finishPlayback(true);setMessage('Errore nella riproduzione: '+e.message);}}
+   finally{if(epoch===visualEpoch){frameBusy=false;updateControls();}}
+  }
+  function enqueueManual(action){
+   const epoch=visualEpoch;
+   manualChain=manualChain.then(()=>{if(!stopped&&epoch===visualEpoch)return action();}).catch(e=>{if(!stopped&&epoch===visualEpoch){setMessage('Errore nella scena: '+e.message);}});
+  }
   function startPlayback(){playing=true;paused=false;pos=0;busy(true);updateControls();tick();if(playing)timer=setInterval(()=>{if(!paused)tick()},1100);}
   function detectPrompt(text){
    const lines=String(text).trim().split(/\r?\n/);const last=lines.at(-1)||'';
@@ -155,13 +231,14 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
     if(stopped){$('#hsStatus').textContent='Interrotto';return;}
     const result=await JavaEngine.execute({chapter:'finale',track:'advanced',mode:'simulate',files,stdin:m==='auto'?example:null,
      onOutput:text=>{if(m==='manual'&&!stopped){terminalUpdate(text);promptBuffer=(promptBuffer+text).slice(-6000);lastPrompt=detectPrompt(promptBuffer);}},
-     onEvent:e=>{if(m==='manual'&&!stopped)apply(e)},
-     onWaiting:()=>{if(m==='manual'&&!stopped){
+     onEvent:e=>{if(m==='manual'&&!stopped)enqueueManual(()=>apply(e))},
+     onWaiting:()=>{if(m==='manual'&&!stopped)enqueueManual(()=>{
       waiting=true;$('#hsStatus').textContent='Java attende input';
       $('#hsPrompt').textContent=lastPrompt==='room'?'Inserisci una stanza da 1 a 5.':lastPrompt==='item'?'Inserisci il numero indicato nell’inventario Java (0 per annullare).' :'Inserisci il comando richiesto dal tuo Main.';
       updateControls();$('#hsInput').focus({preventScroll:true});
-     }}
+     })}
     });
+    if(m==='manual')await manualChain;
     if(stopped){$('#hsStatus').textContent='Interrotto';setMessage('Esecuzione interrotta. Puoi riavviare la missione.');return;}
     if(!result.compiled||!result.ok){
      terminalUpdate(result.output||terminal,false);$('#hsStatus').textContent='Errore Java';setMessage('Controlla il terminale: il programma non ha concluso correttamente l’esecuzione.');return;
@@ -178,7 +255,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    }catch(e){if(!stopped){terminalUpdate('\nErrore: '+e.message);$('#hsStatus').textContent='Errore del motore Java';}}
    finally{working=false;waiting=false;if(!playing)busy(false);updateControls();}
   }
-  $('#hsBack').onclick=back;$('#hsManual').onclick=()=>selectMode('manual');$('#hsAuto').onclick=()=>selectMode('auto');$('#hsStart').onclick=()=>{if(!working&&!playing){run(mode);return;}if(working){stopped=true;JavaEngine.stop();waiting=false;updateControls();}else if(playing){finishPlayback(true);}};
+  $('#hsBack').onclick=back;$('#hsManual').onclick=()=>selectMode('manual');$('#hsAuto').onclick=()=>selectMode('auto');$('#hsStart').onclick=()=>{if(!working&&!playing){run(mode);return;}if(working){stopped=true;cancelVisuals();JavaEngine.stop();waiting=false;updateControls();}else if(playing){finishPlayback(true);}};
   $('#hsStep').onclick=()=>{paused=true;tick();updateControls()};$('#hsPause').onclick=()=>{paused=!paused;updateControls()};$('#hsForm').onsubmit=e=>{e.preventDefault();send($('#hsInput').value)};$('#hsInput').oninput=e=>jmFitInput(e.target);$('#hsTerminal').addEventListener('click',()=>{if(manualReady()&&!String(window.getSelection?.()||''))$('#hsInput').focus({preventScroll:true});});$('#hsCloseResult').onclick=()=>{$('#hsResult').hidden=true};
   // All game commands come from the Java terminal; the scene reflects HollowIO events.
   move(-1);bag('');updateControls();
