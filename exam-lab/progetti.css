@@ -1,0 +1,378 @@
+#editorLayout.exam-layout #workspace :is(.section:has(#newProject),.row:has(#projects),.transfers,.versionButton,#projectSave){display:none}
+.examFiles{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+.examFiles select{min-width:0;max-width:100%;width:auto;flex:1}
+#workspace .tools{gap:8px;margin-left:auto;justify-content:flex-end}
+.projects :is(button,input,select){background:#1b2737;border:1px solid #35485f;color:#e5edf8;border-radius:8px;font:600 13px system-ui;padding:9px 13px;cursor:pointer;white-space:nowrap;min-width:0}
+.projects :is(input,select){min-height:unset;width:100%;text-overflow:ellipsis}
+.projects input{cursor:text}
+.projects button:hover{background:#26364b;color:white}
+.projects :focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.projects :is(#ok,#create){background:linear-gradient(120deg,#ffa04e,#ff8828);color:#211306;border-color:#ffb06a}
+.projects :is(#ok,#create):hover{filter:brightness(1.09)}
+.projects :is(#newFile,#newDir,#toggle,.more,.close,.filename,.tab button){background:transparent;border:0;border-radius:5px;padding:6px;color:var(--muted);display:flex;align-items:center}
+.projects :is(#newFile,#newDir,#toggle,.more,.close,.filename,.tab button):hover{background:#ffffff0d;color:white}
+.projects svg{width:17px;height:17px;flex:none}
+.projects dialog{background:#141f2f;border:1px solid #405573;color:#edf3fb;padding:24px;border-radius:16px;width:min(410px,94vw)}
+.projects dialog::backdrop{background:#030712b8}
+#workspace #fields{display:grid;gap:10px;margin:18px 0;overflow-wrap:anywhere}
+#workspace #fields label{display:grid;gap:6px;color:#c1cede;font-size:13px}
+#workspace #fields button{text-align:left}
+#workspace #error:not(:empty){margin-bottom:14px}
+.projects .danger{color:#ffab96}
+#editorApp.multifile .cm-s-default .cm-builtin,#editorApp.multifile .cm-s-default .cm-variable-2{color:#81d6ff}
+#editorApp.multifile .cm-s-default .cm-atom,#editorApp.multifile .cm-s-default .cm-number{color:#ffb27b}
+#editorApp.multifile .cm-s-default .cm-meta,#editorApp.multifile .cm-s-default .cm-property{color:#b4d6fd}
+#editorApp.multifile .cm-s-default .cm-def,#editorApp.multifile .cm-s-default .cm-type{color:#86e1cc}
+#workspace .section{display:flex;align-items:center;letter-spacing:1.55px;font-size:10px;font-weight:750;color:var(--muted);margin:18px 4px 9px}
+#workspace .row{gap:6px}
+#workspace #newFile{margin-left:auto}
+#workspace #tree{overflow:auto;flex:1}
+#workspace .node{border-radius:7px;margin:2px 0}
+#workspace .node:hover{background:#1c293c}
+#workspace .node.active{background:#27384e}
+#workspace .node.active .filename{color:white}
+#workspace .node .filename{flex:1;gap:8px;text-align:left;min-height:34px;font-weight:500;color:#cfdbeb}
+#workspace .filename span,#workspace #crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#workspace .node .more{letter-spacing:1px;font-size:11px}
+
+#workspace .strip{background:#111926;border-bottom:1px solid var(--line);padding-left:8px}
+#workspace #toggle{font-size:17px}
+#workspace #tabs{overflow:auto;scrollbar-width:thin;min-height:43px}
+#workspace .tab{padding:0 8px;gap:4px;height:43px;border-right:1px solid var(--line);border-top:2px solid transparent}
+#workspace .tab.active{background:#0b111c;border-top-color:var(--orange)}
+#workspace .tab.active button{color:white}
+#workspace .tab button{gap:7px;font-weight:500}
+#workspace .tab .close{font-size:16px}
+#workspace #crumb{font-size:12px;padding:6px 12px;color:var(--muted);border-bottom:1px solid #1c2635}
+#workspace #empty{height:100%;display:grid;place-items:center;text-align:center;padding:20px}
+#workspace #empty p{color:var(--muted);margin:12px 0 20px}
+#workspace{--muted:#a1b3c9;--side:clamp(220px,18vw,290px);display:contents}
+#workspace aside{display:flex;flex-direction:column;position:absolute;inset:44px auto 0 0;width:var(--side);background:#121b29;border-right:1px solid var(--line);padding:12px;z-index:6}
+#workspace .strip{min-height:44px;flex-shrink:0;order:-3}
+#workspace #crumb{order:-2;flex-shrink:0}
+#workspace .projectInfo{order:5;display:flex;align-items:center;gap:12px;min-height:31px;padding:5px 12px;border-top:1px solid var(--line);color:#acbfd6;font-size:11px;flex-wrap:wrap}
+#projectSave{color:#8fdac4;margin-right:auto}
+#projectSave.warn{color:#ffb69e}
+#editorApp.multifile #codePane{position:relative;display:flex;flex-direction:column}
+#editorApp.multifile #codePane>.bar{display:none}
+
+#editorApp.multifile #codePane:has(#empty:not([hidden])) .edit{display:none}
+#editorApp.multifile #codePane .edit{order:1}
+#editorApp.multifile .projectInfo,#workspace #crumb,#workspace #empty{min-width:0}
+#workspace aside .row{display:flex;align-items:center}
+#workspace .strip,#workspace #tabs,#workspace .tab,#workspace .node{display:flex;align-items:center}
+#workspace #tabs{min-width:0}
+#workspace aside #newProject{width:100%;color:#ffac69}
+#workspace .section{margin-top:12px}
+#workspace .node button{margin:0}
+#workspace .node .filename{min-width:0}
+#workspace .tab button{margin:0}
+#workspace .tab{flex:none}
+#workspace #empty{flex:1}
+#workspace #tree{min-height:60px}
+#workspace aside{overflow:auto}
+#workspace .tools{display:flex}
+#workspace #dialog{overflow:auto}
+#workspace #dialog button{margin:0}
+#workspace .tools button{min-width:0}
+#workspace .tab .close{padding:5px}
+#workspace #dialog form{display:block}
+#workspace .section{flex-shrink:0}
+#workspace #projects{flex:1}
+#editorApp.multifile #codePane{container-type:inline-size}
+@container (min-width:575px){
+  #workspace:not(.collapsed) :is(#crumb,#empty,.projectInfo),#workspace:not(.collapsed) ~ :is(.edit,#editorSearch){margin-left:clamp(220px,18vw,290px)}
+  #workspace.collapsed aside{display:none}
+}
+@container (max-width:574.99px){
+  #workspace:not(.expanded) aside{display:none}
+  #workspace aside{width:min(270px,94%);box-shadow:8px 0 22px #0005}
+}
+/* Single-source tab in the free C/C++ editor */
+#editorLayout:not(.exam-layout) #codePane>.bar>.dot,
+#editorLayout:not(.exam-layout) #codePane #file span{display:none}
+#editorLayout:not(.exam-layout) #codePane>.bar>#file{
+  border:0;border-inline:1px solid var(--line);border-top:2px solid var(--orange);
+  border-radius:0;height:100%;padding:0 15px!important;color:white;background:#0b111c;
+  font:600 13px system-ui;cursor:pointer
+}
+#editorLayout:not(.exam-layout) #file:before{
+  content:'';display:inline-block;width:17px;height:17px;vertical-align:-4px;margin-right:8px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378c7ff' stroke-width='1.65'%3E%3Cpath d='M14 2H4v20h16V8z M14 2v6h6 M8 13h8 M8 17h5'/%3E%3C/svg%3E")
+}
+#workspace aside{padding:0 8px 8px}
+#workspace .section{margin:5px 2px;letter-spacing:1.15px;height:29px}
+#workspace .section:nth-of-type(3){border-top:1px solid var(--line);margin-top:9px;padding-top:6px;height:35px}
+#workspace .examSelect{flex:1}
+#workspace .examSelectTrigger,#workspace #projects{height:31px;padding:0 8px;font-size:12px}
+#workspace :is(#manage,#newProject,#newFile,#newDir,.more,.star){
+  flex:none;display:grid;place-items:center;min-width:0;min-height:0;
+  width:24px;height:24px;margin:0;padding:0!important;border-radius:5px;
+  background:transparent;border:0;color:#9aacc2;font:600 10px/1 system-ui;letter-spacing:0
+}
+#workspace aside #newProject,#workspace aside #newFile{margin-left:auto}
+#workspace aside #newProject{width:24px;font-size:18px}
+#workspace #manage{width:30px;height:30px;border:1px solid #35485f;background:#1b2737}
+#workspace .node{margin:0;border-radius:4px;position:relative}
+#workspace .node .filename{min-height:27px;height:27px;font-size:12px;gap:5px;padding:0 0 0 16px}
+#workspace .node .filename:has(.branch){padding-left:0}
+#workspace .branch{flex:none;width:11px;text-align:center;color:#99b2ce;font-size:16px}
+#workspace .filename svg{width:15px;height:15px}
+#workspace .node .star{font-size:15px;color:#8596aa}
+
+#workspace aside :is(#manage,#newProject,#newFile,#newDir,.more,.star):hover{background:#37465a;color:#fff}
+#workspace [draggable]{user-select:none;cursor:grab}
+#workspace [data-drop=inside]{outline:1px solid var(--orange);outline-offset:-1px;background:#ff902519}
+#workspace [data-drop=before]{box-shadow:inset 0 2px var(--orange)}
+#workspace [data-drop=after]{box-shadow:inset 0 -2px var(--orange)}
+#workspace [data-drop=left]{box-shadow:inset 2px 0 var(--orange)}
+#workspace [data-drop=right]{box-shadow:inset -2px 0 var(--orange)}
+#editorApp #workspace #tree .node button.star[aria-pressed=true]{color:#ffdc38}
+#editorApp #workspace #tree .node button.star{font-size:15px}
+#workspace aside .node button.more{font-size:9px}
+
+#editorLayout.exam-layout #sourceToggle{display:none}
+#editorLayout:not(.exam-layout) #codePane>.bar{padding-left:8px;gap:6px}
+#editorApp #codePane #sourceToggle{width:28px;padding:0!important;background:transparent;border:0;color:#a1b3c9;font:17px system-ui}
+#editorApp #codePane #sourceToggle:is(:hover,[aria-expanded=true]){background:#26364b;color:white}
+#sourceMenu,#renameDialog{color:#eef4fc;background:#141e2e;border:1px solid #394d66;box-shadow:0 12px 40px #0007}
+#sourceMenu{position:fixed;inset:auto;margin:0;padding:5px;border-radius:10px;width:185px}
+#sourceMenu button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;background:transparent;border:0;padding:9px 10px;color:inherit;font:500 13px system-ui}
+#sourceMenu button:hover{background:#29394d}
+#sourceMenu small,#fileExt{color:#a7bad1}
+#renameDialog{margin:auto;padding:22px;border-radius:16px;width:min(380px,92vw)}
+#renameDialog::backdrop{background:#040913ad}
+#renameDialog h2{font-size:19px;margin:0 0 18px}
+#renameDialog label{font-size:13px;color:#bccce0}
+#renameForm .nameField{display:flex;align-items:center;gap:6px;background:#0b121d;padding:0 12px;border:1px solid #465975;border-radius:8px;margin-top:6px}
+#renameForm .nameField:focus-within{border-color:var(--orange)}
+#renameForm #fileName{width:100%;min-width:0;max-width:none;padding:11px 0;color:white;background:transparent;outline:0;border:0;box-shadow:none;font:14px system-ui}
+#fileExt{font:14px monospace}
+#renameError{color:#ffb79b;font-size:12px;margin:6px 0}
+#renameForm .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#renameForm button{padding:9px 14px;font:600 13px system-ui}
+#confirmRename{background:var(--orange);color:#17120e;border-color:transparent}
+
+#editorLayout:not(.exam-layout) #codePane>.bar,#workspace .strip{padding-left:0;gap:0}
+#editorApp #codePane #sourceToggle,#workspace #toggle{
+  width:var(--number-column,48px);flex:none;height:100%;margin:0;padding:0!important;
+  display:grid;place-items:center;border-radius:0;background:#101827;box-shadow:inset -1px 0 var(--line)
+}
+#workspace #toggle{height:43px}
+#editorLayout:not(.exam-layout) #codePane>.bar>#file{border-left:0}
+#editorApp #codePane #sourceToggle:hover,#workspace #toggle:hover{background:#273548}
+#editorApp #codePane #sourceToggle svg,#workspace #toggle svg{width:17px;height:17px}
+#sourceMenu button{justify-content:flex-start;gap:10px}
+#sourceMenu small{margin-left:auto}
+#sourceMenu svg,#workspace .transfers svg{width:16px;height:16px;color:#a8bed5}
+#workspace .transfers{display:flex;gap:4px;padding-top:6px}
+#workspace .transfers button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;padding:6px 2px;font-size:12px}
+#editorApp>header #languageTrigger{min-width:0;width:68px;padding:0 8px;justify-content:center;gap:8px}
+#editorApp>header #languageValue{display:none}
+#editorApp>header #languageTrigger::before,#editorApp>header #languageMenu button[data-lang] .languageMark{
+  content:'';display:block;width:25px;min-width:25px;height:25px;border:0;border-radius:0;
+  background:transparent var(--language-logo) center/contain no-repeat
+}
+#editorApp>header #languageMenu button{min-height:38px}
+
+/* Devicon v2.16.0 https://github.com/devicons/devicon
+The MIT License (MIT)
+
+Copyright (c) 2015 konpa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+*/
+#languageTrigger[data-engine="c"],#languageMenu [data-lang="c"]{--language-logo:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBmaWxsPSIjNjU5QUQzIiBkPSJNMTE1LjQgMzAuN0w2Ny4xIDIuOWMtLjgtLjUtMS45LS43LTMuMS0uNy0xLjIgMC0yLjMuMy0zLjEuN2wtNDggMjcuOWMtMS43IDEtMi45IDMuNS0yLjkgNS40djU1LjdjMCAxLjEuMiAyLjQgMSAzLjVsMTA2LjgtNjJjLS42LTEuMi0xLjUtMi4xLTIuNC0yLjd6Ii8+PHBhdGggZmlsbD0iIzAzNTk5QyIgZD0iTTEwLjcgOTUuM2MuNS44IDEuMiAxLjUgMS45IDEuOWw0OC4yIDI3LjljLjguNSAxLjkuNyAzLjEuNyAxLjIgMCAyLjMtLjMgMy4xLS43bDQ4LTI3LjljMS43LTEgMi45LTMuNSAyLjktNS40VjM2LjFjMC0uOS0uMS0xLjktLjYtMi44bC0xMDYuNiA2MnoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNODUuMyA3Ni4xQzgxLjEgODMuNSA3My4xIDg4LjUgNjQgODguNWMtMTMuNSAwLTI0LjUtMTEtMjQuNS0yNC41czExLTI0LjUgMjQuNS0yNC41YzkuMSAwIDE3LjEgNSAyMS4zIDEyLjVsMTMtNy41Yy02LjgtMTEuOS0xOS42LTIwLTM0LjMtMjAtMjEuOCAwLTM5LjUgMTcuNy0zOS41IDM5LjVzMTcuNyAzOS41IDM5LjUgMzkuNWMxNC42IDAgMjcuNC04IDM0LjItMTkuOGwtMTIuOS03LjZ6Ii8+PC9zdmc+")}
+#languageTrigger[data-engine="cpp"],#languageMenu [data-lang="cpp"]{--language-logo:url("data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTI4IDEyOCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cGF0aCBmaWxsPSIjMDA1OTljIiBkPSJNMTE4Ljc2NiA5NS44MmMuODktMS41NDMgMS40NDEtMy4yOCAxLjQ0MS00Ljg0M1YzNi43OGMwLTEuNTU4LS41NS0zLjI5Ny0xLjQ0MS00Ljg0bC01NS4zMiAzMS45NFptMCAwIi8+CiAgPHBhdGggZmlsbD0iIzAwNDQ4MiIgZD0ibTY4LjM2IDEyNi41ODYgNDYuOTMzLTI3LjA5NGMxLjM1Mi0uNzgxIDIuNTgyLTIuMTI5IDMuNDczLTMuNjcybC01NS4zMi0zMS45NEw4LjEyIDk1LjgyYy44OSAxLjU0MyAyLjEyMSAyLjg5IDMuNDczIDMuNjcybDQ2LjkzMyAyNy4wOTRjMi43MDMgMS41NjIgNy4xMyAxLjU2MiA5LjgzMiAwWm0wIDAiLz4KICA8cGF0aCBmaWxsPSIjNjU5YWQyIiBkPSJNMTE4Ljc2NiAzMS45NDFjLS44OTEtMS41NDYtMi4xMjEtMi44OTQtMy40NzMtMy42NzFMNjguMzU5IDEuMTcyYy0yLjcwMy0xLjU2My03LjEyOS0xLjU2My05LjgzMiAwTDExLjU5NCAyOC4yN0M4Ljg5IDI5LjgyOCA2LjY4IDMzLjY2IDYuNjggMzYuNzh2NTQuMTk2YzAgMS41NjIuNTUgMy4zIDEuNDQxIDQuODQzTDYzLjQ0NSA2My44OFptMCAwIi8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTYzLjQ0NSAyNi4wMzVjLTIwLjg2NyAwLTM3Ljg0MyAxNi45NzctMzcuODQzIDM3Ljg0NHMxNi45NzYgMzcuODQ0IDM3Ljg0MyAzNy44NDRjMTMuNDY1IDAgMjYuMDI0LTcuMjQ3IDMyLjc3LTE4LjkxTDc5Ljg0IDczLjMzNWMtMy4zOCA1Ljg0LTkuNjYgOS40NjUtMTYuMzk1IDkuNDY1LTEwLjQzMyAwLTE4LjkyMi04LjQ4OC0xOC45MjItMTguOTIyIDAtMTAuNDM0IDguNDktMTguOTIyIDE4LjkyMi0xOC45MjIgNi43MyAwIDEzLjAxNyAzLjYyOSAxNi4zOSA5LjQ2NWwxNi4zOC05LjQ3N2MtNi43NS0xMS42NjQtMTkuMzA1LTE4LjkxLTMyLjc3LTE4Ljkxek05Mi44OCA1Ny41N3Y0LjIwN2gtNC4yMDd2NC4yMDNoNC4yMDd2NC4yMDdoNC4yMDNWNjUuOThoNC4yMDN2LTQuMjAzaC00LjIwM1Y1Ny41N0g5Mi44OHptMTUuNzY2IDB2NC4yMDdoLTQuMjA0djQuMjAzaDQuMjA0djQuMjA3aDQuMjA3VjY1Ljk4aDQuMjAzdi00LjIwM2gtNC4yMDNWNTcuNTdoLTQuMjA3eiIvPgo8L3N2Zz4K")}
+#languageTrigger[data-engine="py"],#languageMenu [data-lang="py"]{--language-logo:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48bGluZWFyR3JhZGllbnQgaWQ9InB5dGhvbi1vcmlnaW5hbC1hIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjcwLjI1MiIgeTE9IjEyMzcuNDc2IiB4Mj0iMTcwLjY1OSIgeTI9IjExNTEuMDg5IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KC41NjMgMCAwIC0uNTY4IC0yOS4yMTUgNzA3LjgxNykiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzVBOUZENCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzMwNjk5OCIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJweXRob24tb3JpZ2luYWwtYiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIyMDkuNDc0IiB5MT0iMTA5OC44MTEiIHgyPSIxNzMuNjIiIHkyPSIxMTQ5LjUzNyIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCguNTYzIDAgMCAtLjU2OCAtMjkuMjE1IDcwNy44MTcpIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkQ0M0IiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGRkU4NzMiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjcHl0aG9uLW9yaWdpbmFsLWEpIiBkPSJNNjMuMzkxIDEuOTg4Yy00LjIyMi4wMi04LjI1Mi4zNzktMTEuOCAxLjAwNy0xMC40NSAxLjg0Ni0xMi4zNDYgNS43MS0xMi4zNDYgMTIuODM3djkuNDExaDI0LjY5M3YzLjEzN0gyOS45NzdjLTcuMTc2IDAtMTMuNDYgNC4zMTMtMTUuNDI2IDEyLjUyMS0yLjI2OCA5LjQwNS0yLjM2OCAxNS4yNzUgMCAyNS4wOTYgMS43NTUgNy4zMTEgNS45NDcgMTIuNTE5IDEzLjEyNCAxMi41MTloOC40OTFWNjcuMjM0YzAtOC4xNTEgNy4wNTEtMTUuMzQgMTUuNDI2LTE1LjM0aDI0LjY2NWM2Ljg2NiAwIDEyLjM0Ni01LjY1NCAxMi4zNDYtMTIuNTQ4VjE1LjgzM2MwLTYuNjkzLTUuNjQ2LTExLjcyLTEyLjM0Ni0xMi44MzctNC4yNDQtLjcwNi04LjY0NS0xLjAyNy0xMi44NjYtMS4wMDh6TTUwLjAzNyA5LjU1N2MyLjU1IDAgNC42MzQgMi4xMTcgNC42MzQgNC43MjEgMCAyLjU5My0yLjA4MyA0LjY5LTQuNjM0IDQuNjktMi41NiAwLTQuNjMzLTIuMDk3LTQuNjMzLTQuNjktLjAwMS0yLjYwNCAyLjA3My00LjcyMSA0LjYzMy00LjcyMXoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTAuMjYpIi8+PHBhdGggZmlsbD0idXJsKCNweXRob24tb3JpZ2luYWwtYikiIGQ9Ik05MS42ODIgMjguMzh2MTAuOTY2YzAgOC41LTcuMjA4IDE1LjY1NS0xNS40MjYgMTUuNjU1SDUxLjU5MWMtNi43NTYgMC0xMi4zNDYgNS43ODMtMTIuMzQ2IDEyLjU0OXYyMy41MTVjMCA2LjY5MSA1LjgxOCAxMC42MjggMTIuMzQ2IDEyLjU0NyA3LjgxNiAyLjI5NyAxNS4zMTIgMi43MTMgMjQuNjY1IDAgNi4yMTYtMS44MDEgMTIuMzQ2LTUuNDIzIDEyLjM0Ni0xMi41NDd2LTkuNDEySDYzLjkzOHYtMy4xMzhoMzcuMDEyYzcuMTc2IDAgOS44NTItNS4wMDUgMTIuMzQ4LTEyLjUxOSAyLjU3OC03LjczNSAyLjQ2Ny0xNS4xNzQgMC0yNS4wOTYtMS43NzQtNy4xNDUtNS4xNjEtMTIuNTIxLTEyLjM0OC0xMi41MjFoLTkuMjY4ek03Ny44MDkgODcuOTI3YzIuNTYxIDAgNC42MzQgMi4wOTcgNC42MzQgNC42OTIgMCAyLjYwMi0yLjA3NCA0LjcxOS00LjYzNCA0LjcxOS0yLjU1IDAtNC42MzMtMi4xMTctNC42MzMtNC43MTkgMC0yLjU5NSAyLjA4My00LjY5MiA0LjYzMy00LjY5MnoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTAuMjYpIi8+PHJhZGlhbEdyYWRpZW50IGlkPSJweXRob24tb3JpZ2luYWwtYyIgY3g9IjE4MjUuNjc4IiBjeT0iNDQ0LjQ1IiByPSIyNi43NDMiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoMCAtLjI0IC0xLjA1NSAwIDUzMi45NzkgNTU3LjU3NikiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNCOEI4QjgiIHN0b3Atb3BhY2l0eT0iLjQ5OCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzdGN0Y3RiIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48cGF0aCBvcGFjaXR5PSIuNDQ0IiBmaWxsPSJ1cmwoI3B5dGhvbi1vcmlnaW5hbC1jKSIgZD0iTTk3LjMwOSAxMTkuNTk3YzAgMy41NDMtMTQuODE2IDYuNDE2LTMzLjA5MSA2LjQxNi0xOC4yNzYgMC0zMy4wOTItMi44NzMtMzMuMDkyLTYuNDE2IDAtMy41NDQgMTQuODE1LTYuNDE3IDMzLjA5Mi02LjQxNyAxOC4yNzUgMCAzMy4wOTEgMi44NzIgMzMuMDkxIDYuNDE3eiIvPjwvc3ZnPgo=")}
+#languageTrigger[data-engine="java"],#languageMenu [data-lang="java"]{--language-logo:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBmaWxsPSIjMDA3NEJEIiBkPSJNNDcuNjE3IDk4LjEycy00Ljc2NyAyLjc3NCAzLjM5NyAzLjcxYzkuODkyIDEuMTMgMTQuOTQ3Ljk2OCAyNS44NDUtMS4wOTIgMCAwIDIuODcxIDEuNzk1IDYuODczIDMuMzUxLTI0LjQzOSAxMC40Ny01NS4zMDgtLjYwNy0zNi4xMTUtNS45Njl6bS0yLjk4OC0xMy42NjVzLTUuMzQ4IDMuOTU5IDIuODIzIDQuODA1YzEwLjU2NyAxLjA5MSAxOC45MSAxLjE4IDMzLjM1NC0xLjYgMCAwIDEuOTkzIDIuMDI1IDUuMTMyIDMuMTMxLTI5LjU0MiA4LjY0LTYyLjQ0Ni42OC00MS4zMDktNi4zMzZ6Ii8+PHBhdGggZmlsbD0iI0VBMkQyRSIgZD0iTTY5LjgwMiA2MS4yNzFjNi4wMjUgNi45MzUtMS41OCAxMy4xNy0xLjU4IDEzLjE3czE1LjI4OS03Ljg5MSA4LjI2OS0xNy43NzdjLTYuNTU5LTkuMjE1LTExLjU4Ny0xMy43OTIgMTUuNjM1LTI5LjU4IDAgLjAwMS00Mi43MzEgMTAuNjctMjIuMzI0IDM0LjE4N3oiLz48cGF0aCBmaWxsPSIjMDA3NEJEIiBkPSJNMTAyLjEyMyAxMDguMjI5czMuNTI5IDIuOTEtMy44ODggNS4xNTljLTE0LjEwMiA0LjI3Mi01OC43MDYgNS41Ni03MS4wOTQuMTcxLTQuNDUxLTEuOTM4IDMuODk5LTQuNjI1IDYuNTI2LTUuMTkyIDIuNzM5LS41OTMgNC4zMDMtLjQ4NSA0LjMwMy0uNDg1LTQuOTUzLTMuNDg3LTMyLjAxMyA2Ljg1LTEzLjc0MyA5LjgxNSA0OS44MjEgOC4wNzYgOTAuODE3LTMuNjM3IDc3Ljg5Ni05LjQ2OHpNNDkuOTEyIDcwLjI5NHMtMjIuNjg2IDUuMzg5LTguMDMzIDcuMzQ4YzYuMTg4LjgyOCAxOC41MTguNjM4IDMwLjAxMS0uMzI2IDkuMzktLjc4OSAxOC44MTMtMi40NzQgMTguODEzLTIuNDc0cy0zLjMwOCAxLjQxOS01LjcwNCAzLjA1M2MtMjMuMDQyIDYuMDYxLTY3LjU0NCAzLjIzOC01NC43MzEtMi45NTggMTAuODMyLTUuMjM5IDE5LjY0NC00LjY0MyAxOS42NDQtNC42NDN6bTQwLjY5NyAyMi43NDdjMjMuNDIxLTEyLjE2NyAxMi41OTEtMjMuODYgNS4wMzItMjIuMjg1LTEuODQ4LjM4NS0yLjY3Ny43Mi0yLjY3Ny43MnMuNjg4LTEuMDc5IDItMS41NDNjMTQuOTUzLTUuMjU1IDI2LjQ1MSAxNS41MDMtNC44MjMgMjMuNzI1IDAtLjAwMi4zNTktLjMyNy40NjgtLjYxN3oiLz48cGF0aCBmaWxsPSIjRUEyRDJFIiBkPSJNNzYuNDkxIDEuNTg3Uzg5LjQ1OSAxNC41NjMgNjQuMTg4IDM0LjUxYy0yMC4yNjYgMTYuMDA2LTQuNjIxIDI1LjEzLS4wMDcgMzUuNTU5LTExLjgzMS0xMC42NzMtMjAuNTA5LTIwLjA3LTE0LjY4OC0yOC44MTVDNTguMDQxIDI4LjQyIDgxLjcyMiAyMi4xOTUgNzYuNDkxIDEuNTg3eiIvPjxwYXRoIGZpbGw9IiMwMDc0QkQiIGQ9Ik01Mi4yMTQgMTI2LjAyMWMyMi40NzYgMS40MzcgNTctLjggNTcuODE3LTExLjQzNiAwIDAtMS41NzEgNC4wMzItMTguNTc3IDcuMjMxLTE5LjE4NiAzLjYxMi00Mi44NTQgMy4xOTEtNTYuODg3Ljg3NCAwIC4wMDEgMi44NzUgMi4zODEgMTcuNjQ3IDMuMzMxeiIvPjwvc3ZnPg==")}
+
+#editorSettings #pairButton{width:100%;margin:10px 0 0;color:#ffad6e;display:flex;align-items:center;justify-content:center;gap:8px}
+#editorSettings #pairButton[hidden],#workspace [hidden]{display:none!important}
+#workspace #pairDialog{box-sizing:border-box;width:min(648px,94vw);height:min(486px,92dvh);max-height:92vh;overflow:auto;background:#111b29;border:1px solid #40556c;border-radius:16px;color:#e5edf8;padding:22px 26px;font:14px/1.45 system-ui;box-shadow:0 24px 80px #0007}
+#workspace #pairDialog[open]{display:flex;flex-direction:column}
+#pairDialog::backdrop{background:#050a12bc}
+#pairDialog .pairHead,#pairDialog .pairRow,#pairDialog .pairPerson{display:flex;align-items:center;gap:12px}
+#pairDialog .pairHead{border-bottom:1px solid #334359;padding-bottom:16px;margin-bottom:18px}
+#pairDialog .pairHead>svg{width:42px;height:42px;padding:8px;color:#ffa458;border-radius:12px;background:#ff923518;border:1px solid #ff92354d}
+#pairDialog .pairHead>div,#pairDialog .pairPerson strong{flex:1;min-width:0}
+#workspace #pairDialog h2{margin:0;font:750 21px/1.3 system-ui}
+#pairDialog #pairEngine,#pairDialog #pairCount{font:650 12px system-ui;color:#ffaf69;margin-left:6px;vertical-align:middle}
+#pairDialog #pairName,#pairDialog .pairPerson strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pairDialog #pairName{color:#adbed4;font:500 13px/1.6 system-ui}
+#workspace #pairDialog h3{margin:0 0 12px;font:700 16px system-ui}
+#workspace #pairDialog label,#workspace #pairDialog small{display:block;color:#b4c6db;font:500 12px/1.55 system-ui;letter-spacing:normal}
+#workspace #pairDialog label{margin-bottom:6px;font-size:13px}
+#pairDialog .pairColumns,#pairRoster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#pairDialog .pairColumns>* ,#pairDialog .pairPerson{min-width:0;background:#0d1521;border:1px solid #2c3b4e;padding:15px;border-radius:10px}
+#workspace #pairDialog input,#workspace #pairDialog .examSelectTrigger,#workspace #pairDialog .pairColumns button,#workspace #pairDialog .pairRow button{height:38px;min-width:0;box-sizing:border-box;border-radius:8px;padding:0 12px;font:600 14px system-ui}
+#workspace #pairDialog input,#workspace #pairDialog .pairColumns button{width:100%}
+#workspace #pairDialog :is(#pairInput,#pairCode){font:600 14px monospace;text-transform:uppercase}
+#workspace #pairDialog #pairCreate,#workspace #pairDialog #pairBack{background:#ff943e;color:#16100c;border-color:#ffaa61}
+#workspace #pairDialog #pairCreate:hover,#workspace #pairDialog #pairBack:hover{background:#ffae66}
+#workspace #pairDialog .examSelect,#workspace #pairCapacity{height:38px;box-sizing:border-box;margin:0}
+#workspace #pairDialog .pairColumns>div>#pairCreate,#workspace #pairJoin button{margin-top:14px}
+#workspace #pairDialog #pairJoin button{border-color:#527290;background:#20354b}
+#workspace #pairDialog #pairJoin button:hover{background:#2c4660}
+#pairDialog .pairRow{justify-content:space-between}
+#pairDialog #pairLive{display:flex;flex-direction:column;flex:1 0 auto}
+#pairDialog #pairLive>.pairRow{justify-content:flex-end;gap:8px;margin-top:auto}
+#workspace #pairDialog .pairRosterHead{display:flex;align-items:center;justify-content:space-between;min-height:28px}
+#workspace #pairDialog .pairRosterHead h3{margin:0}
+#workspace #pairDialog #pairAdd{height:28px;padding:0 10px;color:#ffaf69;font-size:13px}
+#pairDialog #pairStatus.redundant{display:none}
+#pairDialog #pairLive{padding-bottom:16px}
+#workspace #pairDialog .pairRemove{flex:none;padding:0;width:22px;height:22px;border-radius:6px;font:600 16px/1 system-ui;color:#b4c6db}
+#workspace #pairDialog .pairRemove:is(:hover,:focus-visible,.confirm){color:#ffac98;background:#44262b;border-color:#985047}
+#workspace #pairDialog .pairRemove.confirm{width:auto;padding:0 6px;font-size:11px}
+#pairDialog .pairPerson:has(.confirm) small{display:none}
+#pairInvite{margin-bottom:10px}
+#pairDialog #pairRoster{margin:12px 0}
+#workspace #pairDialog #pairCode{color:#ffb36b;font-size:17px;letter-spacing:1px}
+#pairDialog .pairPerson{padding:12px;gap:9px}
+#pairDialog .pairCheck{display:grid;place-items:center;width:22px;height:22px;border:2px solid var(--peer);border-radius:50%;font-weight:900;color:#111b29}
+#pairDialog .online .pairCheck{background:var(--peer)}
+#workspace #pairDialog .online small{color:var(--peer)}
+#workspace #pairDialog #pairClose{padding:0;width:32px;height:32px;font-size:18px}
+#workspace #pairLeave,#pairDialog #pairStatus{color:#ffb376}
+#pairDialog #pairStatus{font-size:13px;margin:6px 0}
+#workspace #pairDialog .pairFoot{margin-top:auto;border-top:1px solid #334359;padding-top:12px}
+#editorApp .pairCaret.hovered::after{content:attr(data-nick);position:absolute;bottom:100%;left:-3px;background:var(--peer);font:700 12px/1.5 system-ui;color:#0d1521;padding:2px 7px;border-radius:5px;max-width:145px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#editorApp .pairCaret.hovered.below::after{top:100%;bottom:auto}
+#editorApp .pairCaret.hovered.nearRight::after{left:auto;right:-3px}
+#workspace .projectInfo button.pairJump{color:var(--peer)}
+#workspace .peer0{--peer:var(--peer0)}
+#workspace .peer1:not(.peer0){--peer:var(--peer1)}
+#workspace .peer2:not(.peer0,.peer1){--peer:var(--peer2)}
+#workspace :is(.peer0.peer1,.peer0.peer2,.peer1.peer2) :is(.filename,button:first-child)::after{box-shadow:9px 0 var(--peer2,var(--peer1));margin-right:9px}
+#workspace .peer0.peer1.peer2 :is(.filename,button:first-child)::after{box-shadow:9px 0 var(--peer1),18px 0 var(--peer2);margin-right:18px}
+@media(max-width:620px){
+  #workspace #pairDialog{padding:16px;height:92dvh}
+  #pairDialog .pairColumns,#pairRoster{grid-template-columns:1fr}
+  #workspace #pairDialog #pairCode{font-size:12px;letter-spacing:0;padding:0 4px}
+  #workspace #pairDialog .pairRow button{font-size:12px;padding:0 6px;white-space:normal}
+}
+#workspace #pairBadge{padding:2px 7px;font-size:11px;color:#ffc07a}
+#workspace #pairBadge.connected{color:#62dfa7;border-color:#327a62;background:#102e2a}
+
+#editorApp .pairCaret{position:absolute;z-index:6;width:2px;background:var(--peer,var(--orange));pointer-events:none;border-radius:1px}
+#editorApp .pairCaret::before{content:"";position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:8px;height:8px;border-radius:50%;background:var(--peer,var(--orange))}
+#workspace .pairHere .filename::after,#workspace .pairHere.tab button:first-child::after,#workspace .pairJump::before{content:"";display:inline-block;width:7px;height:7px;flex:none;border-radius:50%;background:var(--peer,var(--orange))}
+#workspace .pairJump::before{margin-right:5px}
+#workspace .projectInfo .pairJump{font-size:11px;color:#ffb578;background:transparent;padding:2px 4px;border:0;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+
+.memberHints{position:absolute;z-index:12;box-sizing:border-box;width:min(385px,calc(100% - 6px));overflow:auto;overscroll-behavior:contain;border:1px solid #415570;border-radius:8px;background:#141e2e;box-shadow:0 10px 24px #0007;padding:4px;font:13px/1.45 ui-monospace,Menlo,monospace;color:#e3edff}
+.memberHints [role=option]{display:flex;align-items:center;gap:8px;padding:4px 7px;border-radius:4px;cursor:pointer}
+.memberHints [aria-selected=true]{background:#2c405b;box-shadow:inset 2px 0 var(--orange)}
+.memberHints [role=option]:hover{background-color:#354962}
+.memberHints span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memberHints b{color:#ffad6e;font-size:11px}
+.memberHints small{margin-left:auto;color:#89dfce}
+
+#editorSettings #hintSetting[hidden]{display:none}
+#editorApp.multifile>header #editorSettings{max-height:calc(100dvh - 92px);overflow-y:auto}
+
+#workspace .projectInfo .versionButton{font-size:11px;padding:2px 6px}
+#workspace #pairDialog .pausePair{margin-right:auto}
+#workspace .versionFiles{overflow:auto;max-height:42vh}
+#workspace .versionFiles summary{cursor:pointer;padding:7px;color:#ffaf69}
+#workspace .versionFiles pre{overflow:auto;font:12px/1.5 monospace;background:#0d1521;padding:8px}
+#workspace #fields .versionRow{white-space:normal}
+@media(max-width:540px){#pairDialog #pairLive>.pairRow{flex-wrap:wrap}}
+
+/* Pannelli del progetto Python e Java */
+#workspace #dialog{width:min(480px,94vw);box-sizing:border-box;padding:clamp(16px,4vw,24px);background:#111b29;box-shadow:0 22px 65px #0007}
+#dialog .projectHeading{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid #304255}
+#dialog .projectHeading>svg{box-sizing:content-box;width:22px;height:22px;padding:10px;border:1px solid #ff994451;background:#ff994416;color:#ffab65;border-radius:12px}
+#dialog .projectHeading>div{flex:1;min-width:0}
+#dialog .projectHeading span{color:#ffb16d;font-size:12px;font-weight:700}
+#workspace #dialog #title{font-size:20px;line-height:1.3;margin:3px 0 0;overflow-wrap:anywhere}
+#workspace #dialog .dismiss{display:grid;place-items:center;padding:0;width:32px;height:32px;flex:none}
+#workspace #dialog #fields{grid-template-columns:minmax(0,1fr);gap:12px;margin:20px 0}
+#workspace #dialog .projectChoice{display:flex;align-items:center;justify-content:flex-start;gap:13px;width:100%;height:auto;min-height:50px;padding:12px 15px;white-space:normal;font-size:14px;border-radius:10px}
+#dialog .projectChoice svg:first-child{width:20px;height:20px;color:#ffad68}
+#dialog .projectChoice svg:last-child{margin-left:auto;color:#aec1d6}
+#workspace #dialog .projectChoice.danger{color:#ffab9d;background:#ff775509;border-color:#ff836437}
+#workspace #dialog .danger svg{color:inherit}
+#workspace #dialog .danger:is(:hover,:focus-visible){background:#ff775521;border-color:#fa957e}
+#workspace #dialog.deleting #ok{background:#ff957d;border-color:#ffac98;color:#230f0b}
+#dialog.deleting .projectHeading>svg{color:#ff9782;background:#ff77551a;border-color:#ff836456}
+#workspace #dialog small{display:block;color:#b1c3d6;font:500 12px/1.5 system-ui}
+#dialog .projectChoice small{margin-top:3px}
+#workspace #dialog .projectPicker{position:relative;place-items:center;text-align:center;padding:18px 10px;border:1px dashed #56738e;background:#0d1521;border-radius:10px}
+#workspace #dialog .projectPicker:is(:hover,:focus-within){background:#ff943e0b;border-color:#ffad68}
+#dialog .projectPicker svg{color:#ffad68;width:24px;height:24px}
+#dialog .projectPicker strong{color:#edf3fb;font-size:14px}
+#workspace #dialog .projectPicker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#workspace #dialog #fields :is(.examSelect,select,.examSelectTrigger,input:not([type=file])){box-sizing:border-box;width:100%;min-width:0;height:40px;margin:0;font:600 14px system-ui}
+#workspace #dialog .examSelectTrigger{padding:0 12px}
+#workspace #dialog .tools{justify-content:flex-end;gap:8px}
+#workspace #dialog .tools button{height:38px;padding:0 16px}
+
+/* Gestione di progetti, cartelle e file */
+#workspace #dialog[data-item]:not([data-item=""]){width:min(440px,94vw);padding:clamp(16px,4vw,20px)}
+#dialog[data-item]:not([data-item=""]) .projectHeading{padding-bottom:14px}
+#workspace #dialog[data-item]:not([data-item=""]) #fields{margin:14px 0 16px;gap:9px}
+#workspace #dialog .projectChoice:not(.downloadFile):not(.downloadProject){min-height:44px;padding:10px 12px}
+#workspace #dialog .deleteQuestion{margin:0;color:#e0e8f3;font:500 14px/1.5 system-ui}
+#workspace #dialog.deleting #ok:hover{background:#ffad98}
+.problemPath{display:block;color:#abc6e8;font:600 12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+#diagPanel{container-type:inline-size}
+@container (max-width:480px){
+  #diagPanel .bar #diagSummary{display:none}
+  #diagTable :is(th,td){padding:6px 5px}
+  #diagTable td:first-child{width:auto}
+}
+/* Panel positions and resizable docks */
+#editorApp .dock{display:flex;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
+#editorApp #panelArea{padding:14px}
+#editorApp #panelArea #editorLayout{padding:0;min-height:0}
+#editorApp #panelArea .dock[data-axis="column"],#editorApp #panelArea[data-axis="column"]{flex-direction:column}
+#editorApp #panelArea .dock[data-axis="row"],#editorApp #panelArea[data-axis="row"]{flex-direction:row}
+#editorApp #panelArea :is(#tracePane,#diagPanel,#traceSplit,#diagResize){margin:0;min-width:0}
+#editorApp #panelArea .dock[data-axis="row"]>#tracePane,
+#editorApp #panelArea[data-axis="row"]>#diagPanel{max-height:none;flex-basis:28%;max-width:65%}
+#editorApp #panelArea :is(#terminalPane,#codePane){flex-shrink:1}
+#editorApp #panelArea #codePane{flex:1 1 0}
+#editorApp #panelArea #terminalPane{flex:0 1 43.48%;max-width:80%}
+#editorApp #panelArea [data-axis="column"]>#terminalPane{max-width:none;max-height:75%;flex-basis:37%}
+#editorApp #panelArea[data-axis="column"]>.workspaceSplit,
+#editorApp #panelArea [data-axis="column"]>.workspaceSplit{cursor:row-resize}
+#editorApp #panelArea[data-axis="column"]>.workspaceSplit:after,
+#editorApp #panelArea [data-axis="column"]>.workspaceSplit:after{width:34px;height:3px}
+#editorApp #panelArea[data-axis="row"]>.workspaceSplit,
+#editorApp #panelArea [data-axis="row"]>.workspaceSplit{cursor:col-resize}
+#editorApp #panelArea[data-axis="row"]>.workspaceSplit:after,
+#editorApp #panelArea [data-axis="row"]>.workspaceSplit:after{width:3px;height:34px}
+@media(max-width:850px){#editorApp #panelArea{padding:9px}}
+#workspace[data-side="right"] aside{left:auto;right:0;border-left:1px solid var(--line);border-right:none}
+@container (min-width:575px){
+  #workspace[data-side="right"]:not(.collapsed) :is(#crumb,#empty,.projectInfo),
+  #workspace[data-side="right"]:not(.collapsed) ~ :is(.edit,#editorSearch){margin-left:0;margin-right:clamp(220px,18vw,290px)}
+}
+#editorApp>header #editorSettings{max-height:calc(100dvh - 92px);overflow-y:auto}
+#editorSettings .panelSettings{border-top:1px solid #35485f;padding-top:9px}
+.panelSettings summary{cursor:pointer;color:#ffad6e;font-weight:650;padding:4px 0}
+.panelSettings label{margin:6px 0}
+.panelSettings select,.panelSettings button{background:#1b2737;color:#e5edf8;border:1px solid #42536a;border-radius:7px;cursor:pointer;font:inherit;padding:5px 8px}
+.panelSettings select{width:104px}
+.panelSettings button{width:100%;margin:2px 0}
+.CodeMirror .CodeMirror-linenumber,.CodeMirror .CodeMirror-linenumbers{cursor:pointer}
+.CodeMirror .CodeMirror-linebackground.pinnedLine{background-image:linear-gradient(90deg,#ff982834,#ff982815);box-shadow:inset 3px 0 #ff993e}
+.CodeMirror .pinnedLine .CodeMirror-linenumber{color:#ffb86b;font-weight:700}
+.CodeMirror .CodeMirror-gutter-background.pinnedLine{background:#ff982819}
