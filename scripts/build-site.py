@@ -66,7 +66,7 @@ def build():
     exam_index = exam_lab / "index.html"
     if exam_index.is_file():
         html = exam_index.read_text(encoding="utf-8")
-        for asset in ("styles.css", "app.js"):
+        for asset in ("styles.css", "app.js", "progetti.js", "progetti.css", "collabora.js", "java-hints.js", "member-hints.js", "vendor/python-parser.js", "python-hints.js", "vendor/pair.js"):
             asset_path = exam_lab / asset
             if asset_path.is_file():
                 version = hashlib.sha256(asset_path.read_bytes()).hexdigest()[:12]

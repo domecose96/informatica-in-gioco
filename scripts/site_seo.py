@@ -100,8 +100,8 @@ PAGES = {
         "le verifiche scolastiche e contatti del progetto DomeCose.",
     ),
     "exam-lab/index.html": Metadata(
-        "Exam Lab · Laboratorio C e C++ | DomeCose",
-        "Ambiente di programmazione per esercitazioni e verifiche in C e C++, "
+        "Exam Lab · C, C++, Python e Java | DomeCose",
+        "Ambiente di programmazione per esercitazioni e verifiche in C, C++, Python e Java, "
         "con accessi e sessioni per studenti e docenti.",
     ),
     "programma-il-robot/robot-livello.html": Metadata(
