@@ -74,27 +74,45 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   function positionSpeech(){
    const box=$('#hvGhostSpeech'),guardian=$('#hvGuardian'),stage=$('#hvStage');
    if(!box||!guardian||!stage||box.hidden||guardian.hidden||!rooms[lastRoom])return;
-   const sw=stage.clientWidth,sh=stage.clientHeight;
-   if(!sw||!sh)return;
-   const scene=stage.getBoundingClientRect(),g=guardian.getBoundingClientRect(),boo=$('.hv-boo').getBoundingClientRect();
-   const offsetX=scene.left+stage.clientLeft,offsetY=scene.top+stage.clientTop;
-   const margin=10,tag=$('.hv-room-tag').getBoundingClientRect();
-   const tagRight=tag.right-offsetX,freeRight=sw-tagRight-2*margin-6;
-   const sideBySide=freeRight>=Math.min(230,sw*.52);
-   const maxWidth=Math.min(300,sideBySide?freeRight:sw-2*margin,sw*.83);
-   const top=sideBySide?margin:Math.max(margin,tag.bottom-offsetY+8);
-   // The actor lane is fixed in CSS for the entire visit; dialogue never changes it.
-   const actorTop=Math.min(g.top,boo.top,$('.hv-detective').getBoundingClientRect().top)-offsetY;
-   box.style.maxWidth=Math.max(100,maxWidth)+'px';
-   box.style.maxHeight=Math.max(58,Math.min(150,actorTop-top-16))+'px';
-   const bw=box.offsetWidth;
-   const scale=guardian.naturalWidth&&guardian.naturalHeight?Math.min(g.width/guardian.naturalWidth,g.height/guardian.naturalHeight):1;
-   const w=guardian.naturalWidth?guardian.naturalWidth*scale:g.width;
-   const anchor=faceAnchors[lastRoom],faceX=g.left+(g.width-w)/2+w*(1-anchor[0])-offsetX;
-   const leftLimit=sideBySide?tagRight+8:margin;
-   const left=Math.max(leftLimit,Math.min(sw-bw-margin,faceX-bw*.66));
-   box.style.left=left+'px';box.style.top=top+'px';
-   box.style.setProperty('--speech-tail-x',Math.max(18,Math.min(bw-18,faceX-left))+'px');
+   const sw=stage.clientWidth,sh=stage.clientHeight;if(!sw||!sh)return;
+   const scene=stage.getBoundingClientRect(),ox=scene.left+stage.clientLeft,oy=scene.top+stage.clientTop;
+   const clamp=(v,min,max)=>Math.max(min,Math.min(Math.max(min,max),v));
+   const rect=(el,sprite=false)=>{
+    const g=el.getBoundingClientRect();
+    let w=g.width,h=g.height;
+    if(sprite&&el.naturalWidth&&el.naturalHeight){
+     const scale=Math.min(w/el.naturalWidth,h/el.naturalHeight);
+     w=el.naturalWidth*scale;h=el.naturalHeight*scale;
+    }
+    const x=g.left+(g.width-w)/2-ox,y=g.bottom-h-oy;
+    return {x,y,w,h};
+   };
+   const g=rect(guardian,true),boo=rect($('.hv-boo'),true),detective=rect($('.hv-detective'),true),tag=rect($('.hv-room-tag'));
+   const a=faceAnchors[lastRoom],fx=g.x+g.w*(1-a[0]),fy=g.y+g.h*a[1];
+   const face={x:fx-g.w*.24,y:fy-g.h*.16,w:g.w*.48,h:g.h*.23};
+   const overlap=(p,q)=>Math.max(0,Math.min(p.x+p.w,q.x+q.w)-Math.max(p.x,q.x))*Math.max(0,Math.min(p.y+p.h,q.y+q.h)-Math.max(p.y,q.y));
+   const m=9,max=Math.min(245,sw-2*m);
+   // Choose the compact balloon's position, not the characters' position.
+   // Protect Boo, the speaker's face and room label first; prefer a short tail.
+   box.style.maxHeight='none';
+   let best=null;
+   for(const cap of [...new Set([max,Math.min(max,205),Math.min(max,175),Math.min(max,Math.max(125,sw-boo.x-boo.w-2*m))])]){
+    box.style.maxWidth=cap+'px';
+    const w=box.offsetWidth,h=box.offsetHeight;
+    for(const xx of [fx-w*.65,sw-w-m,tag.x+tag.w+8,boo.x+boo.w+10,boo.x-w-10]){
+     for(const yy of [m,tag.y+tag.h+8,Math.min(fy-h-12,boo.y-h-12),fy-h-15]){
+      const x=clamp(xx,m,sw-w-m),y=clamp(yy,m,sh-h-m);
+      const p={x,y,w,h:h+9};
+      const tail=clamp(fx-x,15,w-15)+x;
+      const score=overlap(p,tag)*12+overlap(p,boo)*16+overlap(p,face)*18+overlap(p,detective)*3+overlap(p,g)*.65+
+       Math.abs(tail-fx)*2+Math.abs(fy-y-h-8)*.7+Math.max(0,y+h-fy)*18+(max-cap)*.25;
+      if(!best||score<best.score)best={x,y,cap,score};
+     }
+    }
+   }
+   if(!best)return;
+   box.style.maxWidth=best.cap+'px';box.style.left=best.x+'px';box.style.top=best.y+'px';
+   box.style.setProperty('--speech-tail-x',clamp(fx-best.x,15,box.offsetWidth-15)+'px');
   }
   const speechObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
    if(!root.isConnected||!$('#hvStage')){speechObserver.disconnect();return;}
