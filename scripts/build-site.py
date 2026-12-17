@@ -43,7 +43,7 @@ def build():
         for file in source.iterdir():
             if file.is_file() and file.suffix in (".html", ".css", ".js"):
                 shutil.copy2(file, target / file.name)
-            if file.is_dir() and (file.name in {"assets", "vendor"} or (
+            if file.is_dir() and (file.name in {"assets", "vendor", "runtime", "shared"} or (
                 not nonpublic_path(f"{source.name}/{file.name}/index.html")
                 and any(file.rglob("*.html"))
             )):

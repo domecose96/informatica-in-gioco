@@ -3,7 +3,7 @@
 'use strict';
 
 const engineBase = new URL('./', document.currentScript?.src || document.baseURI);
-const runtimeUrl = new URL('../exam-lab/vendor/java-runtime.js?v=010-2', engineBase);
+const runtimeUrl = new URL('../../exam-lab/vendor/java-runtime.js?v=010-2', engineBase);
 const manifestUrl = new URL('missions.json', engineBase);
 let runtimeLoad;
 let manifestLoad;
@@ -121,6 +121,8 @@ async function javaJob(files, main, input, check=false, hooks={}) {
 const parseEvents = text => String(text).split(/\r?\n/)
   .filter(line => line.startsWith('@JM\t'))
   .map(line => line.split('\t').slice(1));
+const parseTimeline = text => (String(text).match(/[^\n]*\n|[^\n]+$/g) || [])
+  .map(line => line.startsWith('@JM\t') ? {event:line.replace(/\r?\n$/, '').slice(4).split('\t')} : {text:line});
 const select = (list, key) => list.filter(e => e[0] === key);
 const state = e => [e[1], ...e.slice(2,6).map(Number)];
 const outcome = list => select(list, 'ESITO').map(e => e[1]);
@@ -277,7 +279,7 @@ async function execute(payload) {
   });
   const rawEvents = parseEvents(result.output);
   const display = result.output.split(/\r?\n/).filter(line => !line.startsWith('@JM\t')).join('\n');
-  return {compiled:true,ok:result.code === 0,output:prefix+display,tests:[],events:rawEvents};
+  return {compiled:true,ok:result.code === 0,output:prefix+display,tests:[],events:rawEvents,timeline:[{text:prefix},...parseTimeline(result.output)]};
 }
 
 window.JavaEngine = {

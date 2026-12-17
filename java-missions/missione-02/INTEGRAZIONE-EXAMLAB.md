@@ -1,6 +1,6 @@
 # Integrazione con il motore Java di ExamLab
 
-Java Missions usa il runtime Java TeaVM/WebAssembly già pubblicato da ExamLab in `../exam-lab/vendor/java-runtime.js`. Il progetto non contiene un runtime Java duplicato e non include `server.py`.
+Java Missions usa il runtime Java TeaVM/WebAssembly già pubblicato da ExamLab in `../../exam-lab/vendor/java-runtime.js`. Il progetto non contiene un runtime Java duplicato e non include `server.py`.
 
 ## Obiettivo
 
