@@ -76,30 +76,24 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    if(!box||!guardian||!stage||box.hidden||guardian.hidden||!rooms[lastRoom])return;
    const sw=stage.clientWidth,sh=stage.clientHeight;
    if(!sw||!sh)return;
-   const scene=stage.getBoundingClientRect(),offsetX=scene.left+stage.clientLeft,offsetY=scene.top+stage.clientTop;
+   const scene=stage.getBoundingClientRect(),g=guardian.getBoundingClientRect(),boo=$('.hv-boo').getBoundingClientRect();
+   const offsetX=scene.left+stage.clientLeft,offsetY=scene.top+stage.clientTop;
    const margin=10,tag=$('.hv-room-tag').getBoundingClientRect();
-   // Prefer the upper right, above the speaker. Never put a dialogue over Boo.
    const tagRight=tag.right-offsetX,freeRight=sw-tagRight-2*margin-6;
    const sideBySide=freeRight>=Math.min(230,sw*.52);
    const maxWidth=Math.min(300,sideBySide?freeRight:sw-2*margin,sw*.83);
-   box.style.maxWidth=Math.max(100,maxWidth)+'px';
-   box.style.maxHeight=Math.max(84,Math.min(150,sh-140))+'px';
-   const bw=box.offsetWidth,bh=box.offsetHeight;
-   const leftLimit=sideBySide?tagRight+8:margin;
    const top=sideBySide?margin:Math.max(margin,tag.bottom-offsetY+8);
-   const left=Math.max(leftLimit,sw-bw-margin);
-   box.style.left=left+'px';box.style.top=top+'px';
-   // Keep the original floor line. Only reduce the actors' available vertical
-   // area as much as necessary to leave a safe gap below the speech balloon.
-   // Guardians begin at 18% and Boo at 27% of the original actor area.
-   const safeBottom=top+bh+19;
-   const reserve=Math.max(0,Math.ceil((safeBottom-.18*sh)/.82));
-   stage.style.setProperty('--hv-speech-reserve',reserve+'px');
-   const g=guardian.getBoundingClientRect();
+   // The actor lane is fixed in CSS for the entire visit; dialogue never changes it.
+   const actorTop=Math.min(g.top,boo.top,$('.hv-detective').getBoundingClientRect().top)-offsetY;
+   box.style.maxWidth=Math.max(100,maxWidth)+'px';
+   box.style.maxHeight=Math.max(58,Math.min(150,actorTop-top-16))+'px';
+   const bw=box.offsetWidth;
    const scale=guardian.naturalWidth&&guardian.naturalHeight?Math.min(g.width/guardian.naturalWidth,g.height/guardian.naturalHeight):1;
    const w=guardian.naturalWidth?guardian.naturalWidth*scale:g.width;
-   const anchor=faceAnchors[lastRoom];
-   const faceX=g.left+(g.width-w)/2+w*(1-anchor[0])-offsetX;
+   const anchor=faceAnchors[lastRoom],faceX=g.left+(g.width-w)/2+w*(1-anchor[0])-offsetX;
+   const leftLimit=sideBySide?tagRight+8:margin;
+   const left=Math.max(leftLimit,Math.min(sw-bw-margin,faceX-bw*.66));
+   box.style.left=left+'px';box.style.top=top+'px';
    box.style.setProperty('--speech-tail-x',Math.max(18,Math.min(bw-18,faceX-left))+'px');
   }
   const speechObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
@@ -136,15 +130,18 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    const epoch=visualEpoch,r=rooms[n],name=clues.get(n)?.name||r.guardian;
    const valid=()=>epoch===visualEpoch&&root.isConnected&&lastRoom===n;
    if(!valid())return;
+   hideSpeech();
+   setMessage('Stai restituendo il ricordo a '+name+'…');
+   fly(code,[...root.querySelectorAll('[data-item]')].find(x=>x.dataset.item===code),$('#hvGuardian'),'release');
+   await delay(reduced()?250:700);if(!valid())return;
    showSpeech(n,'Grazie, investigatore! Finalmente ricordo. Accetta questa gemma.');
    setMessage(name+' ha ritrovato il suo ricordo e ti offre una gemma '+gemNames[n]+'.');
-   fly(code,[...root.querySelectorAll('[data-item]')].find(x=>x.dataset.item===code),$('#hvGuardian'),'release');
    effect('release');playSfx('success');
-   await delay(reduced()?450:700);if(!valid())return;
+   await delay(750);if(!valid())return;
    const award=$('#hvGemAward');award.style.setProperty('--gem-color',r.gem);
    $('#hvGemAwardText').textContent='Gemma '+gemNames[n]+' ricevuta';
    award.hidden=false;
-   await delay(2400);if(!valid())return;
+   await delay(2200);if(!valid())return;
    const crystal=award.querySelector('.hv-award-crystal'),target=$('[data-gem="'+n+'"]');
    const a=crystal.getBoundingClientRect(),b=target?.getBoundingClientRect();
    if(!reduced()&&b&&b.width&&a.width&&b.top>=0&&b.bottom<=window.innerHeight&&typeof crystal.animate==='function'){
@@ -162,7 +159,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    setMessage('Gemma '+gemNames[n]+' ricevuta da '+name+'.');
   }
   function roomItem(label){const code=Object.keys(items).find(k=>items[k].toLowerCase().replace(/’/g,"'")===String(label).toLowerCase().replace(/’/g,"'"));$('#hvItem').hidden=!label;$('#hvItemName').textContent=label||'';const img=$('#hvItemImage');img.hidden=!itemArt(code);if(itemArt(code))img.src=itemArt(code);}
-  function move(n){if(!Number.isInteger(n)||n<-1||n>5)n=-1;if(clock&&n!==5)return;if(n===lastRoom)return;hideSpeech();$('#hvStage').style.removeProperty('--hv-speech-reserve');$('#hvGemAward').hidden=true;lastRoom=n;const r=rooms[n],stage=$('#hvStage');stage.dataset.room=n;stage.classList.toggle('detail-room',n>=2&&n<=4);$('#hvBg').style.backgroundImage=`url('${roomArt(n)}')`;stage.classList.remove('arrive');void stage.offsetWidth;stage.classList.add('arrive');$('#hsRoomLabel').textContent=n===5?'Laboratorio segreto':r?.name||'Ingresso della villa';const g=$('#hvGuardian');g.hidden=!r||freed[n]==='1';g.classList.toggle('departed',!r||freed[n]==='1');if(r){g.src=art+'guardian-'+r.guardian.toLowerCase()+'.webp';g.alt=r.guardian;}$('#hvFreed').hidden=!r||freed[n]!=='1';if(r&&freed[n]==='1')setFreedBadge(n);roomItem('');}
+  function move(n){if(!Number.isInteger(n)||n<-1||n>5)n=-1;if(clock&&n!==5)return;if(n===lastRoom)return;hideSpeech();$('#hvGemAward').hidden=true;lastRoom=n;const r=rooms[n],stage=$('#hvStage');stage.dataset.room=n;stage.classList.toggle('detail-room',n>=2&&n<=4);$('#hvBg').style.backgroundImage=`url('${roomArt(n)}')`;stage.classList.remove('arrive');void stage.offsetWidth;stage.classList.add('arrive');$('#hsRoomLabel').textContent=n===5?'Laboratorio segreto':r?.name||'Ingresso della villa';const g=$('#hvGuardian');g.hidden=!r||freed[n]==='1';g.classList.toggle('departed',!r||freed[n]==='1');if(r){g.src=art+'guardian-'+r.guardian.toLowerCase()+'.webp';g.alt=r.guardian;}$('#hvFreed').hidden=!r||freed[n]!=='1';if(r&&freed[n]==='1')setFreedBadge(n);roomItem('');}
   function fly(code,from,to,kind){
    if(!from||!to||!itemArt(code)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();if(!a.width||!b.width)return;
@@ -173,10 +170,18 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   function effect(name){const el=$('#hvStage');el.classList.remove('collect','release','reject','clock-on');void el.offsetWidth;el.classList.add(name);}
   function apply(event){let [k,...a]=event;let n=Number(a[0]);
    if(k==='INIZIO')setMessage('Il dispositivo è operativo. Inizia l’indagine!');
-   if(k==='STANZA'&&rooms[n]){visited.add(n);clues.set(n,{name:a[1],hint:a[2]});$('#hvVisit').textContent=visited.size+' / 5 esplorate';move(n);if(freed[n]!=='1'){showSpeech(n,a[2]);setMessage(a[2]+(a[3]?' · Oggetto presente: '+a[3]:''));}else{hideSpeech();setMessage((a[1]||rooms[n].guardian)+' è già libero.');}roomItem(a[3]);}
+   if(k==='STANZA'&&rooms[n]){
+    const firstVisit=!visited.has(n),name=a[1]||rooms[n].guardian;
+    visited.add(n);clues.set(n,{name,hint:a[2]});
+    $('#hvVisit').textContent=visited.size+' / 5 esplorate';
+    hideSpeech();move(n);roomItem(a[3]);
+    if(freed[n]==='1')setMessage(name+' è già libero.');
+    else if(firstVisit){showSpeech(n,a[2]);setMessage(a[2]+(a[3]?' · Oggetto presente: '+a[3]:''));}
+    else setMessage(name+' attende il suo ricordo.'+(a[3]?' · Oggetto presente: '+a[3]:''));
+   }
    if(k==='RACCOLTA'&&rooms[n]){setMessage(`Hai raccolto: ${a[2]}`);fly(a[1],$('#hvItem'),root.querySelector('.hv-slot:not(.filled)'),'collect');effect('collect');roomItem('');playSfx('tap');}
    if(k==='CONSEGNA'&&rooms[n]&&freed[n]!=='1'){return awardGem(n,a[1]);}
-   if(k==='RIFIUTO'&&rooms[n]){showSpeech(n,'No, questo non è il mio ricordo…',clues.get(n)?.hint||'');setMessage((clues.get(n)?.name||rooms[n].guardian)+' non riconosce questo oggetto.');effect('reject');playSfx('error');}
+   if(k==='RIFIUTO'&&rooms[n]){showSpeech(n,'No, questo non è il mio ricordo…');setMessage((clues.get(n)?.name||rooms[n].guardian)+' non riconosce questo oggetto.');effect('reject');playSfx('error');}
    if(k==='AVVISO')setMessage(a[0]||'');
    if(k==='STATO'){
      const previouslyComplete=complete;
