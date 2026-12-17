@@ -10,7 +10,9 @@ window.HollowSim=(()=>{
  {name:'Soffitta',guardian:'Oliver',role:'Il piccolo custode',art:'attic',gem:'#ffc35d'}];
  const gemNames=['blu','verde','viola','rossa','ambra'];
  // Mouth positions measured on the original unmirrored guardian portraits.
- const faceAnchors=[[.47,.25],[.49,.28],[.55,.22],[.55,.15],[.56,.30]];
+ const faceAnchors=[[.47,.255],[.495,.278],[.554,.223],[.55,.145],[.568,.30]];
+ // Bounds of each head in the original, unmirrored portrait.
+ const headBounds=[[.10,.01,.58,.35],[.17,.03,.65,.36],[.24,.005,.70,.31],[.29,.005,.65,.24],[.20,.02,.70,.39]];
  const items={libro:'Antico libro',ricettario:'Ricettario',carillon:'Carillon',medaglia:'Medaglia d’onore',orsacchiotto:'Orsacchiotto'};
  const example='1\n1\n2\n1\n2\n2\n1\n3\n2\n1\n4\n2\n1\n5\n2\n1\n1\n4\n2\n1\n2\n4\n5\n1\n3\n4\n1\n1\n4\n4\n3\n1\n5\n4\n4\n5\n';
  const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,44 +77,58 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    const box=$('#hvGhostSpeech'),guardian=$('#hvGuardian'),stage=$('#hvStage');
    if(!box||!guardian||!stage||box.hidden||guardian.hidden||!rooms[lastRoom])return;
    const sw=stage.clientWidth,sh=stage.clientHeight;if(!sw||!sh)return;
-   const scene=stage.getBoundingClientRect(),ox=scene.left+stage.clientLeft,oy=scene.top+stage.clientTop;
    const clamp=(v,min,max)=>Math.max(min,Math.min(Math.max(min,max),v));
+   // Use layout coordinates, not the current frame of the floating animation.
    const rect=(el,sprite=false)=>{
-    const g=el.getBoundingClientRect();
-    let w=g.width,h=g.height;
-    if(sprite&&el.naturalWidth&&el.naturalHeight){
-     const scale=Math.min(w/el.naturalWidth,h/el.naturalHeight);
-     w=el.naturalWidth*scale;h=el.naturalHeight*scale;
+    let x=0,y=0,node=el;
+    while(node&&node!==stage){x+=node.offsetLeft;y+=node.offsetTop;node=node.offsetParent;}
+    let w=el.offsetWidth,h=el.offsetHeight;
+    if(node!==stage){
+     const g=el.getBoundingClientRect(),r=stage.getBoundingClientRect();
+     x=g.left-r.left-stage.clientLeft;y=g.top-r.top-stage.clientTop;w=g.width;h=g.height;
     }
-    const x=g.left+(g.width-w)/2-ox,y=g.bottom-h-oy;
+    if(sprite&&el.naturalWidth&&el.naturalHeight){
+     const k=Math.min(w/el.naturalWidth,h/el.naturalHeight),iw=el.naturalWidth*k,ih=el.naturalHeight*k;
+     x+=(w-iw)/2;y+=h-ih;w=iw;h=ih;
+    }
     return {x,y,w,h};
    };
-   const g=rect(guardian,true),boo=rect($('.hv-boo'),true),detective=rect($('.hv-detective'),true),tag=rect($('.hv-room-tag'));
-   const a=faceAnchors[lastRoom],fx=g.x+g.w*(1-a[0]),fy=g.y+g.h*a[1];
-   const face={x:fx-g.w*.24,y:fy-g.h*.16,w:g.w*.48,h:g.h*.23};
+   const g=rect(guardian,true),b=rect($('.hv-boo'),true),detective=rect($('.hv-detective'),true),tag=rect($('.hv-room-tag'));
+   if(!g.w||!g.h)return;
+   const a=faceAnchors[lastRoom],hb=headBounds[lastRoom],fx=g.x+g.w*(1-a[0]),fy=g.y+g.h*a[1];
+   const head={x:g.x+g.w*(1-hb[2])-5,y:g.y+g.h*hb[1]-9,w:g.w*(hb[2]-hb[0])+10,h:g.h*(hb[3]-hb[1])+14};
+   const boo={x:b.x+b.w*.07-5,y:b.y+b.h*.14-10,w:b.w*.89+10,h:b.h*.65+15};
    const overlap=(p,q)=>Math.max(0,Math.min(p.x+p.w,q.x+q.w)-Math.max(p.x,q.x))*Math.max(0,Math.min(p.y+p.h,q.y+q.h)-Math.max(p.y,q.y));
-   const m=9,max=Math.min(245,sw-2*m);
-   // Choose the compact balloon's position, not the characters' position.
-   // Protect Boo, the speaker's face and room label first; prefer a short tail.
-   box.style.maxHeight='none';
+   const m=9,max=Math.min(sw-2*m,245,sw<400?175:sw<560?205:245);
+   box.style.maxHeight='none';box.style.maxWidth=max+'px';
+   const w=box.offsetWidth,h=box.offsetHeight;if(!w||!h)return;
+   const xs=[fx-w*.5,fx-w*.7,fx-w*.3,head.x-w-12,head.x+head.w+12,sw-w-m,tag.x+tag.w+8,boo.x+boo.w+10,boo.x-w-10];
+   const ys=[head.y-h-12,fy-h-16,fy-h*.5,fy-h*.8,m,tag.y+tag.h+8,boo.y-h-12];
    let best=null;
-   for(const cap of [...new Set([max,Math.min(max,205),Math.min(max,175),Math.min(max,Math.max(125,sw-boo.x-boo.w-2*m))])]){
-    box.style.maxWidth=cap+'px';
-    const w=box.offsetWidth,h=box.offsetHeight;
-    for(const xx of [fx-w*.65,sw-w-m,tag.x+tag.w+8,boo.x+boo.w+10,boo.x-w-10]){
-     for(const yy of [m,tag.y+tag.h+8,Math.min(fy-h-12,boo.y-h-12),fy-h-15]){
-      const x=clamp(xx,m,sw-w-m),y=clamp(yy,m,sh-h-m);
-      const p={x,y,w,h:h+9};
-      const tail=clamp(fx-x,15,w-15)+x;
-      const score=overlap(p,tag)*12+overlap(p,boo)*16+overlap(p,face)*18+overlap(p,detective)*3+overlap(p,g)*.65+
-       Math.abs(tail-fx)*2+Math.abs(fy-y-h-8)*.7+Math.max(0,y+h-fy)*18+(max-cap)*.25;
-      if(!best||score<best.score)best={x,y,cap,score};
-     }
+   for(const xx of xs)for(const yy of ys){
+    const x=clamp(xx,m,sw-w-m),y=clamp(yy,m,sh-h-m),p={x,y,w,h};
+    const tx=clamp(fx-x,15,w-15),ty=clamp(fy-y,13,h-13);
+    const tails=[
+     {side:'bottom',x:x+tx,y:y+h,offset:tx,valid:fy>=y+h+3},
+     {side:'right',x:x+w,y:y+ty,offset:ty,valid:fx>=x+w+3},
+     {side:'left',x:x,y:y+ty,offset:ty,valid:fx<=x-3}
+    ];
+    for(const t of tails){
+     if(!t.valid)continue;
+     const dist=Math.hypot(fx-t.x,fy-t.y);
+     const tip={x:t.x+(t.side==='right'?0:-5),y:t.y+(t.side==='bottom'?0:-5),w:10,h:10};
+     const score=overlap(p,tag)*25+overlap(p,boo)*28+overlap(p,head)*32+overlap(p,detective)*3+overlap(p,g)*.20+
+      overlap(tip,boo)*18+overlap(tip,tag)*18+dist*5+(t.side==='bottom'?0:16)+Math.max(0,y-fy)*14;
+     if(!best||score<best.score)best={x,y,t,score};
     }
    }
-   if(!best)return;
-   box.style.maxWidth=best.cap+'px';box.style.left=best.x+'px';box.style.top=best.y+'px';
-   box.style.setProperty('--speech-tail-x',clamp(fx-best.x,15,box.offsetWidth-15)+'px');
+   if(!best){
+    const x=clamp(fx-w*.5,m,sw-w-m),y=m;
+    best={x,y,t:{side:'bottom',offset:clamp(fx-x,15,w-15)}};
+   }
+   box.style.left=best.x+'px';box.style.top=best.y+'px';
+   box.dataset.tail=best.t.side;
+   box.style.setProperty(best.t.side==='bottom'?'--speech-tail-x':'--speech-tail-y',best.t.offset+'px');
   }
   const speechObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
    if(!root.isConnected||!$('#hvStage')){speechObserver.disconnect();return;}
@@ -120,7 +136,6 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   }):null;
   speechObserver?.observe($('#hvStage'));
   speechObserver?.observe($('#hvGuardian'));
-  speechObserver?.observe($('#hvGhostSpeech'));
   $('#hvGuardian').addEventListener('load',positionSpeech);
   function showSpeech(n,message,hint=''){
    const r=rooms[n];if(!r||n!==lastRoom)return;
