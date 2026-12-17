@@ -73,7 +73,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   function hideSpeech(){ $('#hvGhostSpeech').hidden=true; }
   function positionSpeech(){
    const box=$('#hvGhostSpeech'),guardian=$('#hvGuardian'),stage=$('#hvStage');
-   if(box.hidden||guardian.hidden||!rooms[lastRoom])return;
+   if(!box||!guardian||!stage||box.hidden||guardian.hidden||!rooms[lastRoom])return;
    const scene=stage.getBoundingClientRect(),g=guardian.getBoundingClientRect();
    if(!g.width||!g.height||!stage.clientWidth||!stage.clientHeight)return;
    // object-fit:contain; object-position:bottom center; sprite is mirrored in CSS.
@@ -97,7 +97,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    box.style.setProperty('--speech-tail-y',Math.max(10,Math.min(bh-10,faceY-top))+'px');
   }
   const speechObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
-   if(!root.isConnected){speechObserver.disconnect();return;}
+   if(!root.isConnected||!$('#hvStage')){speechObserver.disconnect();return;}
    positionSpeech();
   }):null;
   speechObserver?.observe($('#hvStage'));
