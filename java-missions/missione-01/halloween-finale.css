@@ -167,14 +167,8 @@ body[data-mission=halloween][data-view=simulation] #app{max-width:none;padding:0
 @media(min-width:761px) and (max-height:790px){.hv-ghost-speech{top:48px;padding:8px 12px}.hv-ghost-speech p{font-size:14px}.hv-gem-award{padding:8px 12px}}
 @media(prefers-reduced-motion:reduce){.hv-ghost-speech,.hv-gem-award,.hv-med-celebrate,.hv-med-celebrate .hv-med-svg{animation:none!important}}
 
-/* Speech balloons occupy a permanent upper lane, never reflow the actors. */
-/* Keep the same composition from room entry until departure, regardless of dialogue. */
+/* Dialogue is an overlay: preserve the original actor sizes and scene. */
 .hv-stage .hv-actors{inset:0}
-.hv-stage:is([data-room="0"],[data-room="1"],[data-room="2"],[data-room="3"],[data-room="4"]) .hv-actors{inset:clamp(112px,26%,144px) 0 0}
-@media(max-width:760px){
- .hv-grid{grid-template-rows:370px 132px 136px 510px}
- .hv-stage:is([data-room="0"],[data-room="1"],[data-room="2"],[data-room="3"],[data-room="4"]) .hv-actors{inset:125px 0 0}
-}
 .hv-ghost-speech{right:auto;left:10px;top:10px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:12px 19px 14px;border:1px solid #d5c7e4;border-radius:32px 38px 29px 35px / 30px 32px 27px 33px;background:linear-gradient(155deg,#fffdf7,#f3e8fa);color:#32243c;box-shadow:0 6px 22px #09071470,0 0 14px color-mix(in srgb,var(--gem-color,#d6b985) 24%,transparent);animation:hvSpeechFade .24s ease-out}
 .hv-ghost-speech::after{right:auto;left:var(--speech-tail-x,65%);top:auto;bottom:-8px;width:14px;height:14px;border:0;border-right:1px solid #d5c7e4;border-bottom:1px solid #d5c7e4;border-radius:0 0 5px 0;background:#f3e8fa;transform:translateX(-50%) rotate(45deg)}
 .hv-speech-name{display:flex;align-items:center;gap:6px;flex:none;color:#654675;margin:0;font-size:10px;letter-spacing:1.25px}
@@ -185,3 +179,11 @@ body[data-mission=halloween][data-view=simulation] #app{max-width:none;padding:0
 @media(max-width:760px){.hv-ghost-speech{right:auto;left:10px;padding:9px 14px 11px;border-radius:25px 30px 24px 28px}.hv-speech-name{font-size:9px}.hv-ghost-speech p{font-size:13px}}
 @media(min-width:761px) and (max-height:790px){.hv-ghost-speech{padding:9px 15px 11px}}
 @media(prefers-reduced-motion:reduce){.hv-ghost-speech{animation:none!important}}
+
+/* Compact organic speech balloon; readable even at laptop widths. */
+.hv-ghost-speech{gap:2px;padding:7px 12px 8px;border-radius:22px 26px 21px 24px / 23px 24px 20px 24px;max-width:245px}
+.hv-speech-name{font-size:9px;letter-spacing:.8px;line-height:1.15;gap:4px}
+.hv-speech-name::before{width:5px;height:5px}
+.hv-ghost-speech p{font:italic 600 clamp(12px,1vw,14px)/1.25 Georgia,serif;overflow:visible}
+.hv-ghost-speech::after{width:10px;height:10px;bottom:-6px}
+@media(max-width:760px){.hv-ghost-speech{padding:6px 10px 7px;border-radius:19px 23px 18px 22px}.hv-ghost-speech p{font-size:12px}}
