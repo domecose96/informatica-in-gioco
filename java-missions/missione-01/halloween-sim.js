@@ -9,6 +9,8 @@ window.HollowSim=(()=>{
  {name:'Armeria',guardian:'Arthur',role:'Il guardiano',art:'armory',gem:'#ef777c'},
  {name:'Soffitta',guardian:'Oliver',role:'Il piccolo custode',art:'attic',gem:'#ffc35d'}];
  const gemNames=['blu','verde','viola','rossa','ambra'];
+ // Mouth positions measured on the original unmirrored guardian portraits.
+ const faceAnchors=[[.47,.25],[.49,.28],[.55,.22],[.55,.15],[.56,.30]];
  const items={libro:'Antico libro',ricettario:'Ricettario',carillon:'Carillon',medaglia:'Medaglia d’onore',orsacchiotto:'Orsacchiotto'};
  const example='1\n1\n2\n1\n2\n2\n1\n3\n2\n1\n4\n2\n1\n5\n2\n1\n1\n4\n2\n1\n2\n4\n5\n1\n3\n4\n1\n1\n4\n4\n3\n1\n5\n4\n4\n5\n';
  const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -69,6 +71,39 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   function terminalUpdate(text,append=true){terminal=append?terminal+String(text):String(text);if(terminal.length>60000)terminal=terminal.slice(-60000);$('#hsTranscript').textContent=terminal;$('#hsTerminal').scrollTop=$('#hsTerminal').scrollHeight;}
   function bag(str){bagItems=String(str||'').split('|').filter(Boolean).map(x=>{const i=x.indexOf(':');return {code:x.slice(0,i),label:x.slice(i+1)}});const remaining=new Map(bagItems.map(a=>[a.code,a]));slotItems=slotItems.map(a=>{if(!a||!remaining.has(a.code))return null;const item=remaining.get(a.code);remaining.delete(a.code);return item;});for(const item of remaining.values()){const slot=slotItems.indexOf(null);if(slot>=0)slotItems[slot]=item;}$('#hvBagCount').textContent=`${bagItems.length} / 5`;$('#hsBag').innerHTML=Array.from({length:5},(_,i)=>{const a=slotItems[i];return a?`<div class="hv-slot filled" data-item="${safe(a.code)}" title="Codice: ${safe(a.code)}">${itemArt(a.code)?`<img src="${itemArt(a.code)}" alt="">`:icon('bag')}<b>${i+1}. ${safe(a.label)}</b></div>`:`<div class="hv-slot"><span>+</span><small>${i+1}. Slot libero</small></div>`}).join('');}
   function hideSpeech(){ $('#hvGhostSpeech').hidden=true; }
+  function positionSpeech(){
+   const box=$('#hvGhostSpeech'),guardian=$('#hvGuardian'),stage=$('#hvStage');
+   if(box.hidden||guardian.hidden||!rooms[lastRoom])return;
+   const scene=stage.getBoundingClientRect(),g=guardian.getBoundingClientRect();
+   if(!g.width||!g.height||!stage.clientWidth||!stage.clientHeight)return;
+   // object-fit:contain; object-position:bottom center; sprite is mirrored in CSS.
+   const scale=guardian.naturalWidth&&guardian.naturalHeight?Math.min(g.width/guardian.naturalWidth,g.height/guardian.naturalHeight):1;
+   const w=guardian.naturalWidth?guardian.naturalWidth*scale:g.width,h=guardian.naturalHeight?guardian.naturalHeight*scale:g.height;
+   const anchor=faceAnchors[lastRoom],offsetX=scene.left+stage.clientLeft,offsetY=scene.top+stage.clientTop;
+   const faceX=g.left+(g.width-w)/2+w*(1-anchor[0])-offsetX;
+   const faceY=g.bottom-h+h*anchor[1]-offsetY;
+   const margin=9,gap=Math.max(15,w*.13),right=Math.min(stage.clientWidth-margin,faceX-gap);
+   // Place the bubble on the speaking side, keeping the portrait's face unobscured.
+   box.style.maxWidth=Math.max(110,Math.min(310,right-margin))+'px';
+   const bw=box.offsetWidth,bh=box.offsetHeight;
+   const left=Math.max(margin,Math.min(stage.clientWidth-bw-margin,right-bw));
+   let top=Math.max(margin,Math.min(stage.clientHeight-bh-margin,faceY-bh*.46));
+   const tag=$('.hv-room-tag').getBoundingClientRect();
+   if(left<tag.right-offsetX&&left+bw>tag.left-offsetX&&top<tag.bottom-offsetY&&top+bh>tag.top-offsetY){
+    top=Math.min(stage.clientHeight-bh-margin,tag.bottom-offsetY+7);
+   }
+   top=Math.max(margin,top);
+   box.style.left=left+'px';box.style.top=top+'px';
+   box.style.setProperty('--speech-tail-y',Math.max(10,Math.min(bh-10,faceY-top))+'px');
+  }
+  const speechObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
+   if(!root.isConnected){speechObserver.disconnect();return;}
+   positionSpeech();
+  }):null;
+  speechObserver?.observe($('#hvStage'));
+  speechObserver?.observe($('#hvGuardian'));
+  speechObserver?.observe($('#hvGhostSpeech'));
+  $('#hvGuardian').addEventListener('load',positionSpeech);
   function showSpeech(n,message,hint=''){
    const r=rooms[n];if(!r||n!==lastRoom)return;
    const box=$('#hvGhostSpeech');
@@ -77,7 +112,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    $('#hvSpeechText').textContent=message;
    $('#hvSpeechHint').textContent=hint;
    $('#hvSpeechHint').hidden=!hint;
-   box.hidden=false;
+   box.hidden=false;positionSpeech();
   }
   function setFreedBadge(n){
    if(!rooms[n])return;
@@ -95,15 +130,15 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    const epoch=visualEpoch,r=rooms[n],name=clues.get(n)?.name||r.guardian;
    const valid=()=>epoch===visualEpoch&&root.isConnected&&lastRoom===n;
    if(!valid())return;
-   showSpeech(n,'Finalmente ricordo! Accetta questa gemma in segno di gratitudine.');
+   showSpeech(n,'Grazie, investigatore! Finalmente ricordo. Accetta questa gemma.');
    setMessage(name+' ha ritrovato il suo ricordo e ti offre una gemma '+gemNames[n]+'.');
    fly(code,[...root.querySelectorAll('[data-item]')].find(x=>x.dataset.item===code),$('#hvGuardian'),'release');
    effect('release');playSfx('success');
    await delay(reduced()?450:700);if(!valid())return;
    const award=$('#hvGemAward');award.style.setProperty('--gem-color',r.gem);
    $('#hvGemAwardText').textContent='Gemma '+gemNames[n]+' ricevuta';
-   award.hidden=false;showSpeech(n,'Grazie, investigatore!');
-   await delay(reduced()?450:850);if(!valid())return;
+   award.hidden=false;
+   await delay(2400);if(!valid())return;
    const crystal=award.querySelector('.hv-award-crystal'),target=$('[data-gem="'+n+'"]');
    const a=crystal.getBoundingClientRect(),b=target?.getBoundingClientRect();
    if(!reduced()&&b&&b.width&&a.width&&b.top>=0&&b.bottom<=window.innerHeight&&typeof crystal.animate==='function'){
@@ -255,7 +290,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    }catch(e){if(!stopped){terminalUpdate('\nErrore: '+e.message);$('#hsStatus').textContent='Errore del motore Java';}}
    finally{working=false;waiting=false;if(!playing)busy(false);updateControls();}
   }
-  $('#hsBack').onclick=back;$('#hsManual').onclick=()=>selectMode('manual');$('#hsAuto').onclick=()=>selectMode('auto');$('#hsStart').onclick=()=>{if(!working&&!playing){run(mode);return;}if(working){stopped=true;cancelVisuals();JavaEngine.stop();waiting=false;updateControls();}else if(playing){finishPlayback(true);}};
+  $('#hsBack').onclick=()=>{speechObserver?.disconnect();back();};$('#hsManual').onclick=()=>selectMode('manual');$('#hsAuto').onclick=()=>selectMode('auto');$('#hsStart').onclick=()=>{if(!working&&!playing){run(mode);return;}if(working){stopped=true;cancelVisuals();JavaEngine.stop();waiting=false;updateControls();}else if(playing){finishPlayback(true);}};
   $('#hsStep').onclick=()=>{paused=true;tick();updateControls()};$('#hsPause').onclick=()=>{paused=!paused;updateControls()};$('#hsForm').onsubmit=e=>{e.preventDefault();send($('#hsInput').value)};$('#hsInput').oninput=e=>jmFitInput(e.target);$('#hsTerminal').addEventListener('click',()=>{if(manualReady()&&!String(window.getSelection?.()||''))$('#hsInput').focus({preventScroll:true});});$('#hsCloseResult').onclick=()=>{$('#hsResult').hidden=true};
   // All game commands come from the Java terminal; the scene reflects HollowIO events.
   move(-1);bag('');updateControls();
