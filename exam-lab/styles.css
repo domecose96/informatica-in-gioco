@@ -636,10 +636,6 @@ span.CodeMirror-selectedtext { background: none; }
 #portal .monitorRowActions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 #portal #monitorBody .monitorRowActions button{margin:0}
 #portal .monitorSubmissionMeta{margin:0 0 4px}
-#portal #monitorBody .exTable button.unlockRowBtn{
-  display:inline-grid;place-items:center;flex:none;width:24px;height:24px;
-  padding:0;margin:0;margin-inline-start:auto;
-}
 #portal #monitorBody .unlockRowBtn svg{display:block;width:13px;height:13px}
 @media(max-width:700px){#portal .monitorControl{grid-template-columns:1fr;gap:5px}}
 
@@ -875,12 +871,23 @@ span.CodeMirror-selectedtext { background: none; }
 /* RC2 · compact monitor controls and student management dialog */
 #portal #monitorBody .exTable button.monitorMore{width:30px;height:30px;background:transparent;border:1px solid transparent;color:#a8bed5;border-radius:8px}
 #portal #monitorBody .exTable button.monitorMore:hover,#portal #monitorBody .exTable button.monitorMore:focus-visible{background:#26364a;border-color:#43556a;color:#fff}
+.studentDetailDialog{min-height:min(390px,calc(100dvh - 40px))}
+#portal #monitorBody .monitorResultsTable{min-width:760px}
+#portal .monitorExitState{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 7px}
+#portal .monitorExitBadge{grid-column:1;grid-row:1}
+#portal .monitorExitDetail{grid-column:2;grid-row:1;min-width:0}
+#portal .monitorExitDetail time{white-space:nowrap}
+#portal .monitorRowActions{justify-content:center;min-width:0}
+#portal #monitorBody .monitorActionsLayout{grid-template-columns:minmax(0,1fr) 30px}
+#portal #monitorBody .exTable button.monitorMore{display:grid;place-items:center;box-sizing:border-box;flex:none;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;line-height:1}
+#portal #monitorBody .monitorRowActions .unlockRowBtn{display:grid;place-items:center;box-sizing:border-box;flex:none;width:30px;height:30px;min-width:30px;min-height:30px;margin:0;padding:0}
 .studentDetailDialog{box-sizing:border-box;width:min(510px,calc(100vw - 32px));padding:20px;max-height:calc(100dvh - 40px);background:#111923;border:1px solid #35465a;border-radius:18px;color:#e4edf7;font-family:inherit}
 .studentDetailDialog .iconGlyph{display:inline-grid;place-items:center;flex:none}.studentDetailDialog .iconGlyph svg{width:19px;height:19px;display:block}
 .studentDetailHeader{display:flex;align-items:center;gap:12px;margin-bottom:18px}.studentAvatar{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:12px;background:#25364a;color:#b5cce4}.studentAvatar svg{width:26px!important;height:26px!important}.studentIdentity{flex:1;min-width:0}.studentIdentity h2{margin:0;font-size:19px;overflow-wrap:anywhere;line-height:1.3}.studentIdentity p{margin:3px 0 0;font-size:12px}.studentStatus{font-size:12px;white-space:nowrap;color:#a9bace}.studentStatus.online{color:#79dba7}.studentStatus.finished{color:#ffb27b}.studentDetailDialog button.studentClose{display:grid;place-items:center;width:30px;height:30px;flex:none;padding:0;background:transparent;border:0;color:#a9bace;border-radius:8px}
 .studentDetailStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.studentDetailMetric{display:grid;gap:7px;border:1px solid #34465b;border-radius:10px;padding:13px;background:#172230}.studentDetailMetric span{font-size:12px;color:#a9bace}.studentDetailMetric strong{font-size:23px;font-variant-numeric:tabular-nums;line-height:1.2}.studentDetailMetric .saved{color:#79dba7}
 .studentDetailActions{display:grid;gap:8px}.studentDetailDialog button.studentAction{display:flex;align-items:center;text-align:left;gap:12px;padding:12px 13px;width:100%;border:1px solid #34465b;border-radius:10px;background:#172230;color:#e4edf7;font-size:14px;font-weight:500;min-height:44px}.studentAction>span:nth-child(2){flex:1}.studentAction .iconGlyph{color:#b5cce4}.studentAction .iconGlyph:last-child{color:#879cb4}.studentDetailDialog button.studentAction:hover,.studentDetailDialog button.studentClose:hover{background:#26364a;border-color:#536b83}.studentDetailDialog button.studentAction.danger:hover{border-color:#b77468;color:#ffc0b7}.studentDetailDialog button:focus-visible{outline:2px solid #ff963e;outline-offset:2px}.studentExtra{display:flex;align-items:end;gap:10px;padding:0 10px 8px}.studentExtra[hidden],.studentEvents[hidden]{display:none!important}.studentExtra label{flex:1;margin:0;color:#b8c8db;font-size:12px}.studentExtra input{box-sizing:border-box;background:#0d151f;color:#e4edf7;border:1px solid #42546a;border-radius:8px;padding:9px}.studentDetailDialog button.studentApply{background:#ff963e;color:#171009;border:0;border-radius:8px;padding:10px 14px;font-weight:700}.studentEvents{background:#0e1722;border-radius:9px;padding:8px 12px}.studentEvent{display:flex;align-items:center;gap:8px;border-bottom:1px solid #263648;padding:8px 0;font-size:12px}.studentEvent:last-child{border:0}.studentEvent span:nth-child(2){flex:1;overflow-wrap:anywhere}.studentEvent time{color:#a9bace;font-size:11px;text-align:right}.studentEvents p{margin:6px 0}
-@media(max-width:440px){.studentDetailHeader{flex-wrap:wrap}.studentIdentity{min-width:100px}.studentStatus{order:4;margin-left:58px}.studentDetailDialog{padding:14px}}
+.studentDetailStats[hidden],.studentDetailActions[hidden],.studentHistoryView[hidden]{display:none!important}.studentHistoryTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.studentHistoryTop h3{margin:0;font-size:16px}.studentDetailDialog button.studentHistoryBack{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #34465b;border-radius:8px;background:#172230;color:#c5d5e5;font:inherit;font-size:12px}.studentDetailDialog button.studentHistoryBack:hover{background:#26364a}.studentHistoryBack .iconGlyph{color:#a9bace}.studentHistoryStats{margin-bottom:12px}.studentHistoryStats .studentDetailMetric{padding:10px 12px}.studentHistoryEvents{max-height:min(46vh,440px);overflow:auto;scrollbar-color:#405267 #111923}.studentHistoryEvents .studentEvent{min-width:0}.studentHistoryEvents .studentEvent time{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:440px){.studentDetailHeader{flex-wrap:wrap}.studentIdentity{min-width:100px}.studentStatus{order:4;margin-left:58px}.studentDetailDialog{padding:14px}.studentHistoryTop{align-items:flex-start;flex-direction:column}.studentHistoryEvents .studentEvent{align-items:flex-start;flex-wrap:wrap}.studentHistoryEvents .studentEvent time{width:calc(100% - 27px);margin-left:27px;text-align:left}}
 
 /* Access pages must remain reachable in ordinary browser windows, where the
    tab bar and toolbars reduce the usable viewport height. */
@@ -1248,3 +1255,34 @@ span.CodeMirror-selectedtext { background: none; }
 .examLabSignature b{color:#ff913e}
 @media(max-width:480px){#portal>header .brandWord{font-size:14px}}
 
+
+/* Monitor action controls use fixed semantic slots so rows stay aligned. */
+#portal #monitorBody .monitorResultsTable{min-width:820px;table-layout:auto}
+#portal #monitorBody .monitorResultsTable .monitorStudentCol{width:23%}
+#portal #monitorBody .monitorResultsTable .monitorStatusCol{width:19%}
+#portal #monitorBody .monitorResultsTable .monitorClockCol{width:12%}
+#portal #monitorBody .monitorResultsTable .monitorExitCol{width:16%}
+#portal #monitorBody .monitorResultsTable .monitorActionsCol{width:30%}
+#portal #monitorBody .monitorRowActions:not(.monitorSubmissionActions){display:grid;grid-template-columns:repeat(2,minmax(72px,max-content));justify-content:center;align-items:center;gap:8px;min-width:0}
+#portal #monitorBody .monitorRowActions .unlockRowBtn,#portal #monitorBody .monitorRowActions .monitorAuthorizeBtn{grid-column:1;justify-self:center}
+#portal #monitorBody .monitorRowActions .monitorRevokeBtn{grid-column:2;justify-self:center}
+#portal #monitorBody .monitorRowActions .monitorAuthorizeBtn,#portal #monitorBody .monitorRowActions .monitorRevokeBtn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;max-width:100%;min-height:28px;padding:4px 8px;font-size:12px;line-height:1.1;white-space:nowrap}
+#portal #monitorBody .monitorRowActions:not(.monitorSubmissionActions)>.monitorMeta{grid-column:1/-1;justify-self:center;margin:0}
+#portal #monitorBody .monitorRowActions.monitorSubmissionActions{display:flex;justify-content:center;gap:6px}
+
+/* The history dialog stays the same size; only each time list scrolls. */
+.studentDetailDialog{height:min(500px,calc(100dvh - 40px));min-height:0}
+.studentDetailDialog.historyOpen{height:min(500px,calc(100dvh - 40px));min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.studentDetailDialog.historyOpen>.studentDetailHeader{flex:none}
+.studentHistoryView:not([hidden]){display:flex;flex:1;flex-direction:column;min-height:0}
+.studentHistoryTop{flex:none}
+.studentHistoryColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1;min-height:0}
+.studentHistoryColumn{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;padding:9px;border:1px solid #34465b;border-radius:10px;background:#0e1722}
+.studentHistoryColumn>.studentDetailMetric{flex:none;padding:10px 12px}
+.studentHistoryTimes{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#405267 #111923}
+.studentHistoryTime,.studentHistoryEmpty{display:block;padding:8px 4px;border-bottom:1px solid #263648;color:#d4deeb;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.studentHistoryTime:last-child{border-bottom:0}
+.studentHistoryEmpty{color:#a9bace}
+#portal #monitorBody .exTable button.monitorSubmissionIcon.monitorMore{display:grid;place-items:center;box-sizing:border-box;flex:none;width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;padding:0;line-height:1}
+#portal #monitorBody .monitorMore .iconGlyph{display:grid;place-items:center;width:19px;height:19px}
+#portal #monitorBody .monitorMore .iconGlyph svg{display:block;width:19px;height:19px}

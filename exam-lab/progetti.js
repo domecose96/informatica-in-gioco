@@ -880,6 +880,7 @@ function pairState(label){
   for(const id of ['projects','newProject','manage'])$(id).disabled=!!pair;
   drawCursor();
   syncExamSelects();
+  window.syncShareResultButton?.();
 }
 function showPair(){
   if(!pairAllowed())return;
