@@ -74,27 +74,34 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
   function positionSpeech(){
    const box=$('#hvGhostSpeech'),guardian=$('#hvGuardian'),stage=$('#hvStage');
    if(!box||!guardian||!stage||box.hidden||guardian.hidden||!rooms[lastRoom])return;
-   const scene=stage.getBoundingClientRect(),g=guardian.getBoundingClientRect();
-   if(!g.width||!g.height||!stage.clientWidth||!stage.clientHeight)return;
-   // object-fit:contain; object-position:bottom center; sprite is mirrored in CSS.
-   const scale=guardian.naturalWidth&&guardian.naturalHeight?Math.min(g.width/guardian.naturalWidth,g.height/guardian.naturalHeight):1;
-   const w=guardian.naturalWidth?guardian.naturalWidth*scale:g.width,h=guardian.naturalHeight?guardian.naturalHeight*scale:g.height;
-   const anchor=faceAnchors[lastRoom],offsetX=scene.left+stage.clientLeft,offsetY=scene.top+stage.clientTop;
-   const faceX=g.left+(g.width-w)/2+w*(1-anchor[0])-offsetX;
-   const faceY=g.bottom-h+h*anchor[1]-offsetY;
-   const margin=9,gap=Math.max(15,w*.13),right=Math.min(stage.clientWidth-margin,faceX-gap);
-   // Place the bubble on the speaking side, keeping the portrait's face unobscured.
-   box.style.maxWidth=Math.max(110,Math.min(310,right-margin))+'px';
+   const sw=stage.clientWidth,sh=stage.clientHeight;
+   if(!sw||!sh)return;
+   const scene=stage.getBoundingClientRect(),offsetX=scene.left+stage.clientLeft,offsetY=scene.top+stage.clientTop;
+   const margin=10,tag=$('.hv-room-tag').getBoundingClientRect();
+   // Prefer the upper right, above the speaker. Never put a dialogue over Boo.
+   const tagRight=tag.right-offsetX,freeRight=sw-tagRight-2*margin-6;
+   const sideBySide=freeRight>=Math.min(230,sw*.52);
+   const maxWidth=Math.min(300,sideBySide?freeRight:sw-2*margin,sw*.83);
+   box.style.maxWidth=Math.max(100,maxWidth)+'px';
+   box.style.maxHeight=Math.max(84,Math.min(150,sh-140))+'px';
    const bw=box.offsetWidth,bh=box.offsetHeight;
-   const left=Math.max(margin,Math.min(stage.clientWidth-bw-margin,right-bw));
-   let top=Math.max(margin,Math.min(stage.clientHeight-bh-margin,faceY-bh*.46));
-   const tag=$('.hv-room-tag').getBoundingClientRect();
-   if(left<tag.right-offsetX&&left+bw>tag.left-offsetX&&top<tag.bottom-offsetY&&top+bh>tag.top-offsetY){
-    top=Math.min(stage.clientHeight-bh-margin,tag.bottom-offsetY+7);
-   }
-   top=Math.max(margin,top);
+   const leftLimit=sideBySide?tagRight+8:margin;
+   const top=sideBySide?margin:Math.max(margin,tag.bottom-offsetY+8);
+   const left=Math.max(leftLimit,sw-bw-margin);
    box.style.left=left+'px';box.style.top=top+'px';
-   box.style.setProperty('--speech-tail-y',Math.max(10,Math.min(bh-10,faceY-top))+'px');
+   // Keep the original floor line. Only reduce the actors' available vertical
+   // area as much as necessary to leave a safe gap below the speech balloon.
+   // Guardians begin at 18% and Boo at 27% of the original actor area.
+   const safeBottom=top+bh+19;
+   const reserve=Math.max(0,Math.ceil((safeBottom-.18*sh)/.82));
+   const previous=Number.parseFloat(stage.style.getPropertyValue('--hv-speech-reserve'))||0;
+   stage.style.setProperty('--hv-speech-reserve',Math.max(previous,reserve)+'px');
+   const g=guardian.getBoundingClientRect();
+   const scale=guardian.naturalWidth&&guardian.naturalHeight?Math.min(g.width/guardian.naturalWidth,g.height/guardian.naturalHeight):1;
+   const w=guardian.naturalWidth?guardian.naturalWidth*scale:g.width;
+   const anchor=faceAnchors[lastRoom];
+   const faceX=g.left+(g.width-w)/2+w*(1-anchor[0])-offsetX;
+   box.style.setProperty('--speech-tail-x',Math.max(18,Math.min(bw-18,faceX-left))+'px');
   }
   const speechObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
    if(!root.isConnected||!$('#hvStage')){speechObserver.disconnect();return;}
@@ -156,7 +163,7 @@ function jmTerminalStyle(){if(document.getElementById('jm-inline-terminal-style'
    setMessage('Gemma '+gemNames[n]+' ricevuta da '+name+'.');
   }
   function roomItem(label){const code=Object.keys(items).find(k=>items[k].toLowerCase().replace(/’/g,"'")===String(label).toLowerCase().replace(/’/g,"'"));$('#hvItem').hidden=!label;$('#hvItemName').textContent=label||'';const img=$('#hvItemImage');img.hidden=!itemArt(code);if(itemArt(code))img.src=itemArt(code);}
-  function move(n){if(!Number.isInteger(n)||n<-1||n>5)n=-1;if(clock&&n!==5)return;if(n===lastRoom)return;hideSpeech();$('#hvGemAward').hidden=true;lastRoom=n;const r=rooms[n],stage=$('#hvStage');stage.dataset.room=n;stage.classList.toggle('detail-room',n>=2&&n<=4);$('#hvBg').style.backgroundImage=`url('${roomArt(n)}')`;stage.classList.remove('arrive');void stage.offsetWidth;stage.classList.add('arrive');$('#hsRoomLabel').textContent=n===5?'Laboratorio segreto':r?.name||'Ingresso della villa';const g=$('#hvGuardian');g.hidden=!r||freed[n]==='1';g.classList.toggle('departed',!r||freed[n]==='1');if(r){g.src=art+'guardian-'+r.guardian.toLowerCase()+'.webp';g.alt=r.guardian;}$('#hvFreed').hidden=!r||freed[n]!=='1';if(r&&freed[n]==='1')setFreedBadge(n);roomItem('');}
+  function move(n){if(!Number.isInteger(n)||n<-1||n>5)n=-1;if(clock&&n!==5)return;if(n===lastRoom)return;hideSpeech();$('#hvStage').style.removeProperty('--hv-speech-reserve');$('#hvGemAward').hidden=true;lastRoom=n;const r=rooms[n],stage=$('#hvStage');stage.dataset.room=n;stage.classList.toggle('detail-room',n>=2&&n<=4);$('#hvBg').style.backgroundImage=`url('${roomArt(n)}')`;stage.classList.remove('arrive');void stage.offsetWidth;stage.classList.add('arrive');$('#hsRoomLabel').textContent=n===5?'Laboratorio segreto':r?.name||'Ingresso della villa';const g=$('#hvGuardian');g.hidden=!r||freed[n]==='1';g.classList.toggle('departed',!r||freed[n]==='1');if(r){g.src=art+'guardian-'+r.guardian.toLowerCase()+'.webp';g.alt=r.guardian;}$('#hvFreed').hidden=!r||freed[n]!=='1';if(r&&freed[n]==='1')setFreedBadge(n);roomItem('');}
   function fly(code,from,to,kind){
    if(!from||!to||!itemArt(code)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();if(!a.width||!b.width)return;
