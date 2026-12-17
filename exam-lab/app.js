@@ -15,7 +15,31 @@ int main() {
 `;
 const samples={c:starter,cpp:cppStarter};
 let projectJob=null;
+let lastProjectResult=null;
 const batchInputs={py:'',java:''},runtimeLoads={};
+
+const shareResultButton=document.createElement('button');
+shareResultButton.id='shareResult';
+shareResultButton.type='button';
+shareResultButton.textContent='Condividi risultato';
+shareResultButton.title='Condividi il risultato con i partecipanti';
+shareResultButton.hidden=true;
+document.getElementById('clear')?.before(shareResultButton);
+
+function syncShareResultButton(){
+  const session=typeof projectEditor!=='undefined'?projectEditor.session():null;
+  shareResultButton.hidden=!lastProjectResult||!session||session!==lastProjectResult.session||!projectMode;
+}
+function shareProjectResult(){
+  const session=typeof projectEditor!=='undefined'?projectEditor.session():null;
+  if(!lastProjectResult||!session||session!==lastProjectResult.session||!projectMode)return;
+  session.share(lastProjectResult.text);
+  status('Risultato condiviso');
+  shareResultButton.textContent='Risultato condiviso ✓';
+  setTimeout(()=>{shareResultButton.textContent='Condividi risultato';},1800);
+}
+shareResultButton.onclick=shareProjectResult;
+window.syncShareResultButton=syncShareResultButton;
 function loadProjectRuntime(engine){
   if(!runtimeLoads[engine])runtimeLoads[engine]=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
@@ -29,9 +53,11 @@ function loadProjectRuntime(engine){
 }
 function finishProjectRun(label,error=''){
   if(!projectJob)return;
+  const finishedJob=projectJob;
   projectJob.worker?.terminate();
   clearTimeout(projectJob.timeout);
-  const session=projectJob.session;
+  const session=finishedJob.session;
+  const runOutput=finishedJob.output||[];
   projectJob=null;
   active=false;
   controls(false);
@@ -41,9 +67,10 @@ function finishProjectRun(label,error=''){
   if(error)log(error+'\n','err');
   status(label);
   if(session&&session===projectEditor.session()&&!examCtx&&projectMode){
-    const text=[...$('termOutput').children].filter(e=>e.className!=='in').map(e=>e.textContent).join('')+(diagText?'\nProblemi\n'+diagText:'');
-    session.share('Dal compagno · '+label+'\n'+(text.length>14000?text.slice(0,14000)+'\n… output abbreviato':text));
+    const text=runOutput.join('')+(error?'\n'+error:'')+(diagText?'\nProblemi\n'+diagText:'');
+    lastProjectResult={session,text:'Dal compagno · '+label+'\n'+(text.length>14000?text.slice(0,14000)+'\n… output abbreviato':text)};
   }
+  syncShareResultButton();
   if(!$('pairOutput').hidden){
     log('\n'+$('pairOutput').textContent,'out');
     $('pairOutput').hidden=true;$('pairOutput').textContent='';
@@ -57,6 +84,8 @@ async function runProject(check){
   if(active||!projectMode||(examCtx&&(examCtx.finished||lockIncident||!isFullscreen()||$('workspace').inert)))return;
   const py=projectMode==='py',engine=py?'Python':'Java',ext=py?'.py':'.java';
   clearProblems();
+  lastProjectResult=null;
+  syncShareResultButton();
   const {main,files}=projectEditor.snapshot();
   diagSnapshot={lang:projectMode,main,files,project:projectEditor.projectId()};
   setTerminalVisible(true);
@@ -71,7 +100,7 @@ async function runProject(check){
   $('lang').disabled=$('run').disabled=$('compile').disabled=$('importSource').disabled=true;
   $('stop').disabled=false;
   status('Avvio '+engine+'…');
-  const job=projectJob={session:projectEditor.session(),timeout:setTimeout(()=>finishProjectRun('Errore','Avvio di '+engine+' scaduto.'),45000)};
+  const job=projectJob={session:projectEditor.session(),output:[],timeout:setTimeout(()=>finishProjectRun('Errore','Avvio di '+engine+' scaduto.'),45000)};
   try{
     const source=await loadProjectRuntime(projectMode);
     if(job!==projectJob)return;
@@ -95,7 +124,7 @@ async function runProject(check){
           resumeProjectRun();
           if(check)status('Compilazione…');
           break;
-        case 'output':if(typeof d.text==='string')log(d.text,d.stream==='err'?'err':'out');break;
+        case 'output':if(typeof d.text==='string'){job.output.push(d.text);log(d.text,d.stream==='err'?'err':'out');}break;
         case 'waiting':
           clearTimeout(job.timeout);
           setTerminalVisible(true);status('In attesa di input');controls(true);break;
@@ -522,9 +551,10 @@ async function getCloudClient(){if(cloudClient)return cloudClient;if(cloudInit)r
 async function cloudOpen(){const epoch=++cloudLoadEpoch,c=await getCloudClient();const {data:authData,error:authError}=await c.auth.getUser();if(authError||!authData.user)throw Error('Accesso non confermato. Accedi nuovamente.');const user=authData.user;const {data,error}=await c.from('examlab_teacher_state').select('kind,payload,revision').eq('owner_id',user.id);if(error)throw Error('Archivio cloud non disponibile. Verifica lo schema SQL e le autorizzazioni. '+error.message);if(epoch!==cloudLoadEpoch)throw Error('Accesso annullato.');cloudState=Object.create(null);cloudVersions=Object.create(null);for(const row of data||[]){if(cloudKinds.has(row.kind)){cloudState[row.kind]=row.payload;cloudVersions[row.kind]=row.revision;}}cloudUser=user;teacherAuthenticated=true;editingExam=null;editingClass=null;selectedClassId='';classEditing=false;fileTab='traces';filePage=0;archivePage=0;classPage=0;submissionFolder='';tab='dashboard';$('accountEmail').textContent=user.user_metadata?.display_name||user.email||'Docente';$('accountMode').textContent='Accesso docente · Supabase';$('teacherPassword').value='';cloudNotice('Cloud · Archivio docente online');showPage('teacher');await teacherRefresh();}
 async function saveTeacherData(kind,value){if(!cloudMode)return write(kind,value);if(!cloudUser||!teacherAuthenticated||!cloudKinds.has(kind)||cloudBusy)return false;cloudBusy=true;const owner=cloudUser.id,revision=cloudVersions[kind],epoch=cloudLoadEpoch;cloudNotice('Cloud · Salvataggio in corso…');try{let result;const c=await getCloudClient();if(revision===undefined){result=await c.from('examlab_teacher_state').insert({owner_id:owner,kind,payload:value,revision:1}).select('revision').single();}else{result=await c.from('examlab_teacher_state').update({payload:value,revision:revision+1}).eq('owner_id',owner).eq('kind',kind).eq('revision',revision).select('revision').maybeSingle();}if(result.error||!result.data)throw Error(result.error?.message||'Archivio modificato da un’altra scheda. Esci e accedi di nuovo prima di riprovare.');if(epoch!==cloudLoadEpoch||cloudUser?.id!==owner)return false;cloudState[kind]=structuredClone(value);cloudVersions[kind]=result.data.revision;cloudNotice('Cloud · Salvataggio confermato');return true;}catch(e){if(epoch===cloudLoadEpoch){cloudNotice('Cloud · Salvataggio NON confermato');alert('Salvataggio cloud non riuscito: '+e.message);}return false;}finally{cloudBusy=false;}}
 async function cloudLogin(e){e.preventDefault();const email=$('teacherEmail').value.trim().toLowerCase(),password=$('teacherPassword').value,mode=cloudAuthMode;if($('loginSubmit').disabled)return;if(mode==='recovery'&&password!==$('teacherPasswordConfirm').value){msg('loginMsg','Le due password devono coincidere.');$('teacherPasswordConfirm').focus();return;}$('loginSubmit').disabled=true;msg('loginMsg','');try{const c=await getCloudClient();if(mode==='recovery'){const {error}=await c.auth.updateUser({password});if(error)throw error;$('teacherPasswordConfirm').value='';await cloudOpen();return;}if(mode==='register'){const {data,error}=await c.auth.signUp({email,password,options:{emailRedirectTo:cloudRedirect()}});if(error)throw error;if(!data.session){cloudAuthView('login');msg('loginMsg','Controlla la tua email per confermare l’account.');return;}}else{const {error}=await c.auth.signInWithPassword({email,password});if(error)throw error;}await cloudOpen();}catch(e){msg('loginMsg',e.message||'Accesso non riuscito.');}finally{$('loginSubmit').disabled=false;}}
+function clearCloudAuthCallbackUrl(){const u=new URL(location.href);for(const k of ['auth','error','error_code','error_description'])u.searchParams.delete(k);u.hash='';history.replaceState(null,'',u.href);}
 async function cloudRestore(){if(!cloudMode)return;const url=new URL(location.href),callback=url.searchParams.has('auth'),recovery=url.searchParams.get('auth')==='recovery'||/(?:^|[&#])type=recovery(?:&|$)/.test(location.hash),params=new URLSearchParams(location.hash.slice(1)),authError=params.get('error_description')||url.searchParams.get('error_description');if(!callback&&!recovery)return;showPage('login');cloudAuthView(recovery?'recovery':'login');try{if(authError)throw Error(authError);const c=await getCloudClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(!data.session)throw Error('Link non valido o scaduto. Accedi o richiedi un nuovo link.');if(recovery||cloudAuthMode==='recovery'){
  if(params.get('type')!=='recovery'||!params.get('access_token')||data.session.access_token!==params.get('access_token'))throw Error('Link non valido o scaduto.');
- }else{await cloudOpen();}}catch(e){if(recovery){cloudAuthView('login');msg('loginMsg','Link di reimpostazione non valido o scaduto. Richiedine uno nuovo con «Password dimenticata?».');}else{msg('loginMsg',e.message);}}finally{const u=new URL(location.href);for(const k of ['auth','error','error_code','error_description'])u.searchParams.delete(k);u.hash='';history.replaceState(null,'',u.href);}}
+ clearCloudAuthCallbackUrl();}else{clearCloudAuthCallbackUrl();await cloudOpen();}}catch(e){if(recovery){cloudAuthView('login');msg('loginMsg','Link di reimpostazione non valido o scaduto. Richiedine uno nuovo con «Password dimenticata?».');}else{msg('loginMsg',e.message);}}finally{clearCloudAuthCallbackUrl();}}
 function demoAuthView(mode){cloudAuthView(mode);const a=account();$('teacherEmail').value=a?.email||$('teacherEmail').value||'';$('loginHelp').textContent=mode==='register'?'Demo locale: puoi creare un solo account di prova. Usa dati fittizi.':'Demo locale: usa credenziali fittizie. Google e recupero password richiedono Supabase.';$('cloudForgot').disabled=true;$('cloudGoogle').disabled=true;$('cloudForgot').title=$('cloudGoogle').title='Disponibile dopo il collegamento a Supabase';}
 function showLogin(){if(cloudMode){showPage('login');cloudAuthView();getCloudClient().then(async c=>{const {data,error}=await c.auth.getSession();if(!error&&data.session&&page==='login'&&cloudAuthMode==='login')await cloudOpen();}).catch(e=>{if(page==='login')msg('loginMsg',e.message);});return;}const a=account();$('teacherEmail').value=a?.email||'';showPage('login');demoAuthView(a?'login':'register');}
 function validRegistrationPassword(){
@@ -1086,8 +1116,10 @@ function personalDeadline(session,p,name){
   return Math.min(p.deadline??(session.mode==='sync'?sessionEnd(session,name):(start+studentDuration(session,name)*60000)),session.closedAt??Infinity);
 }
 function settle(session,name){let p=read(partKey(session.code,name));if(cloudMode)return p;if(p&&!p.submitted&&Date.now()>=personalDeadline(session,p,name)){const end=personalDeadline(session,p,name);const final={...p,submitted:end,reason:session.closedAt!=null&&session.closedAt===end?'teacher':'time'};if(write(partKey(session.code,name),final))p=final;}return p;}
-function syncUnlockControls(s,rows){const blocked=rows.filter(([,p])=>p?.blocked&&!p.submitted).map(([n])=>n);const sel=$('unlockStudent'),signature=(s?.code||'')+'|'+JSON.stringify(blocked);if(sel.dataset.signature!==signature){const old=sel.value;sel.replaceChildren(...(blocked.length?blocked.map(n=>option(n,n)):[option('','Nessun alunno bloccato')]));if(blocked.includes(old))sel.value=old;sel.dataset.signature=signature;}sel.disabled=!blocked.length;$('unlockSelected').disabled=!blocked.length;setNodeText($('unlockCount'),blocked.length);$('unlockCount').classList.toggle('hasBlocked',!!blocked.length);}
-function approveStudent(code,name){if(cloudMode){if(code&&name&&confirm('Autorizzare '+name+' a riprendere la verifica?'))teacherCommand('unlock',code,{name});return false;}if(!teacherAuthenticated||!code||!name)return false;const session=read('s:'+code);const key=partKey(code,name);const p=session&&settle(session,name);if(!p||p.submitted||!p.blocked){$('unlockFeedback').textContent='La prova non è più in attesa di sblocco.';refreshMonitor();return false;}if(!confirm('Autorizzare '+name+' a riprendere la verifica?'))return false;const latest=settle(session,name);if(!latest||latest.submitted||!latest.blocked)return false;const ok=write(key,{...latest,blocked:false,approvedAt:Date.now()});$('unlockFeedback').textContent=ok?'Rientro autorizzato per '+name+'.':'Salvataggio non riuscito: riprova.';refreshMonitor();return ok;}
+const studentOfflineLockMs=15000;
+function needsTeacherUnlock(session,record){if(!record||record.submitted)return false;if(record.blocked)return true;if(!cloudMode||session?.security?.strict===false)return false;const exitAt=Number(record.lastExit?.at||0),approvalAt=Number(record.approvedAt||0),lastSeen=Number(record.lastSeen||0);if(exitAt>approvalAt)return true;if(record.clientLocked&&lastSeen>approvalAt)return true;return lastSeen>approvalAt&&serverNow()-lastSeen>studentOfflineLockMs;}
+function syncUnlockControls(s,rows){const blocked=rows.filter(([,p])=>needsTeacherUnlock(s,p)).map(([n])=>n);const sel=$('unlockStudent'),signature=(s?.code||'')+'|'+JSON.stringify(blocked);if(sel.dataset.signature!==signature){const old=sel.value;sel.replaceChildren(...(blocked.length?blocked.map(n=>option(n,n)):[option('','Nessun alunno bloccato')]));if(blocked.includes(old))sel.value=old;sel.dataset.signature=signature;}sel.disabled=!blocked.length;$('unlockSelected').disabled=!blocked.length;setNodeText($('unlockCount'),blocked.length);$('unlockCount').classList.toggle('hasBlocked',!!blocked.length);}
+function approveStudent(code,name){if(cloudMode){if(code&&name&&confirm('Sbloccare o riallineare la prova di '+name+'? Il timer continua dal punto attuale.'))teacherCommand('unlock',code,{name});return false;}if(!teacherAuthenticated||!code||!name)return false;const session=read('s:'+code);const key=partKey(code,name);const p=session&&settle(session,name);if(!p||p.submitted||!p.blocked){$('unlockFeedback').textContent='La prova non è più in attesa di sblocco.';refreshMonitor();return false;}if(!confirm('Autorizzare '+name+' a riprendere la verifica?'))return false;const latest=settle(session,name);if(!latest||latest.submitted||!latest.blocked)return false;const ok=write(key,{...latest,blocked:false,approvedAt:Date.now()});$('unlockFeedback').textContent=ok?'Rientro autorizzato per '+name+'.':'Salvataggio non riuscito: riprova.';refreshMonitor();return ok;}
 $('unlockSelected').onclick=()=>approveStudent(selectedMonitor,$('unlockStudent').value);
 function accessPending(s,n){const w=read(lobbyKey(s.code,n));return cloudMode&&w?.approved===false&&lobbyOnline(s,n);}
 function accessControls(s,n){
@@ -1102,19 +1134,16 @@ function accessControls(s,n){
   cell.textContent='Revocato';
   return cell;
  }
- if(accessPending(s,n))cell.append(button('Autorizza',()=>teacherCommand('approve',s.code,{name:n})));
+ if(accessPending(s,n))cell.append(button('Autorizza',()=>teacherCommand('approve',s.code,{name:n}),'monitorAuthorizeBtn'));
  cell.append(button('Revoca',async()=>{
   if(!confirm('Revocare l’accesso di '+n+'? Il sorgente già salvato sarà conservato.'))return;
   if(await teacherCommand('revoke_access',s.code,{name:n}))sessionNotice('Accesso revocato per '+n);
- }));
+ },'monitorRevokeBtn'));
  return cell;
 }
 function approveAllButton(s){return button('Autorizza tutti',()=>{if(confirm('Hai verificato l’identità degli alunni collegati?'))teacherCommand('approve_all',s.code);});}
 function paginateMonitorRows(container, body){
   const rows = [...body.rows];
-  // Use one height across pages, sized by the row with the most content.
-  const height = rows.reduce((max, row) => Math.max(max, row.getBoundingClientRect().height), 0);
-  body.style.setProperty('--monitor-row-height', Math.ceil(height) + 'px');
   paginateRows(container, rows, 'monitorPager', monitorPage, n => { monitorPage = n; });
 }
 function renderLobbyMonitor(s,box){box.classList.add('lobbyView22');syncUnlockControls(s,[]);$('unlockStudent').closest('.unlockTools').hidden=true;const now=cloudMode?serverNow():Date.now(),ready=lobbyCount(s),total=s.roster.length;const top=el('div',undefined,'lobbyTop22'),info=el('div',undefined,'lobbyInfo22');info.append(el('strong',s.exam.title+' · '+s.className),el('div',s.code,'codex'),el('p',s.exam.duration+' min · Timer non avviato','mutedx'));top.append(info,button('Copia link',()=>copySessionLink(s)),button('Copia codice',async()=>{try{await navigator.clipboard.writeText(s.code);}catch{prompt('Codice verifica',s.code);}}));if(s.pins)top.append(button('Credenziali CSV',()=>downloadPins(s)));if(cloudMode&&s.requireApproval)top.append(approveAllButton(s));const start=button('Avvia per tutti',()=>{const latest=read('s:'+s.code);if(!latest||!waitingSession(latest))return;const missing=latest.roster.length-lobbyCount(latest),pending=latest.roster.filter(n=>accessPending(latest,n)).length;if(!confirm(pending?pending+' accessi non ancora autorizzati. Avviare comunque? Questi alunni resteranno in attesa.':missing?missing+' alunni non risultano collegati. Avviare comunque la prova per tutti?':'Avviare la prova per tutti? Il timer partirà immediatamente.'))return;if(cloudMode){teacherCommand('start',s.code);return;}if(!openSharedSession(s.code)){alert('Impossibile avviare la sessione.');return;}refreshMonitor();},'primary');start.id='startAll22';top.append(start,button('Annulla sessione',()=>{if(confirm('Chiudere la sala senza avviare la prova?')){if(cloudMode){teacherCommand('close',s.code);return;}const latest=read('s:'+s.code);if(latest&&waitingSession(latest)){latest.closedAt=Date.now();write('s:'+s.code,latest);refreshMonitor();}}}));box.append(top,el('div',ready+' / '+total+' alunni collegati · '+(ready===total?'Tutti pronti':(total-ready)+' da attendere'),'lobbyNote22'));const progress=el('div',undefined,'lobbyProgress22'),bar=el('i');bar.style.width=(total?100*ready/total:0)+'%';progress.append(bar);box.append(progress);const tw=el('div',undefined,'tablewrap'),table=el('table',undefined,'exTable'),head=el('thead'),hr=el('tr');for(const t of ['Alunno','Fila','Stato','Ultimo contatto',...(s.pins?['PIN']:[]),...(cloudMode?['Accesso']:[])])hr.append(el('th',t));head.append(hr);table.append(head);const tbody=el('tbody');for(const n of alphabeticRoster(s.roster)){const w=read(lobbyKey(s.code,n)),online=lobbyOnline(s,n,now),tr=el('tr');tr.append(el('td',n),el('td',s.exam.variants.find(v=>v.id===s.assignments[n])?.label||'—'),el('td',online?(accessPending(s,n)?'Da autorizzare':'Pronto'):w?'Disconnesso':'Non entrato',online&&!accessPending(s,n)?'lobbyReady22':'lobbyAbsent22'),el('td',w?new Date(w.lastSeen).toLocaleTimeString('it-IT'):'—'));tr.dataset.monitorStudent=n;tr.cells[3].dataset.monitorValue='contact';if(s.pins)tr.append(el('td',s.pins[n]));if(cloudMode)tr.append(accessControls(s,n));tbody.append(tr);}table.append(tbody);tw.append(table);box.append(tw);const mp=el('div',undefined,'pager');mp.id='monitorPager';box.append(mp);paginateMonitorRows(tw,tbody);}
@@ -1123,14 +1152,19 @@ async function studentDetails(s,n,p){try{
  if(document.querySelector('.studentDetailDialog[open]'))return;
  const d=document.createElement('dialog');d.className='rcDialog studentDetailDialog';d.setAttribute('aria-labelledby','studentDetailTitle');
  const header=el('div',undefined,'studentDetailHeader'),avatar=el('span',undefined,'studentAvatar');avatar.append(iconNode('user'));const identity=el('div',undefined,'studentIdentity'),h=el('h2',n);h.id='studentDetailTitle';identity.append(h,el('p','Classe '+s.className+' · Fila '+(s.exam.variants.find(v=>v.id===s.assignments[n])?.label||'—')));
- const statusLabel=r.submitted?'Consegnato':r.blocked?'Bloccato':serverNow()-r.lastSeen<18000?'In prova':'Disconnesso';const state=el('span','● '+statusLabel,'studentStatus '+(r.submitted?'finished':statusLabel==='In prova'?'online':'offline'));const close=button('',()=>d.close(),'studentClose');close.append(iconNode('close'));close.setAttribute('aria-label','Chiudi gestione studente');header.append(avatar,identity,state,close);
+ const statusLabel=r.submitted?'Consegnato':needsTeacherUnlock(s,r)?'Bloccato':serverNow()-r.lastSeen<18000?'In prova':'Disconnesso';const state=el('span','● '+statusLabel,'studentStatus '+(r.submitted?'finished':statusLabel==='In prova'?'online':'offline'));const close=button('',()=>d.close(),'studentClose');close.append(iconNode('close'));close.setAttribute('aria-label','Chiudi gestione studente');header.append(avatar,identity,state,close);
  const stats=el('div',undefined,'studentDetailStats');function metric(label,value,cls=''){const cell=el('div',undefined,'studentDetailMetric');cell.append(el('span',label),el('strong',value,cls));return cell;}
  stats.append(metric('Ultimo salvataggio',r.savedAt?new Date(r.savedAt).toLocaleTimeString('it-IT'):'—',r.savedAt?'saved':''),metric('Uscite rilevate',String(r.exits||0)));
  const actions=el('div',undefined,'studentDetailActions');function action(icon,label,fn,cls=''){const b=button('',fn,'studentAction '+cls);b.append(iconNode(icon),el('span',label),iconNode('chevron'));return b;}
  actions.append(action('eye','Anteprima sorgente',()=>{d.close();previewSubmission(submissionEntry(s,n,r),!r.submitted);}));
+ if(!r.submitted&&(needsTeacherUnlock(s,r)||(cloudMode&&s.security?.strict!==false)))actions.append(action('check','Sblocca prova',()=>{d.close();approveStudent(s.code,n);},'primary'));
  if(!r.submitted){const extra=el('div',undefined,'studentExtra');extra.hidden=true;const label=el('label','Minuti aggiuntivi (1–120)'),input=document.createElement('input');input.type='number';input.min='1';input.max='120';input.step='1';input.value='15';label.append(input);const apply=button('Conferma',()=>{const minutes=Number(input.value);if(!Number.isInteger(minutes)||minutes<1||minutes>120){input.reportValidity();return;}d.close();teacherCommand('extend',s.code,{name:n,minutes});},'studentApply');extra.append(label,apply);const extend=action('clock','Tempo aggiuntivo',()=>{extra.hidden=!extra.hidden;extend.setAttribute('aria-expanded',String(!extra.hidden));if(!extra.hidden)input.focus();});extend.setAttribute('aria-expanded','false');actions.append(extend,extra,action('file','Termina prova individuale',()=>{if(confirm('Confermi la consegna definitiva dell’ultimo sorgente salvato?')){d.close();teacherCommand('finish_student',s.code,{name:n});}},'danger'));}
- const events=el('div',undefined,'rcEvents studentEvents');events.hidden=true;for(const e of r.events||[]){const item=el('div',undefined,'studentEvent');item.append(iconNode(e.type==='unlock'?'check':'history'),el('span',e.type==='unlock'?'Sblocco docente':e.reason||'Uscita'),el('time',new Date(e.at).toLocaleString('it-IT')));events.append(item);}if(!events.children.length)events.append(el('p','Nessun evento dettagliato registrato.'));const history=action('history','Storico degli eventi',()=>{events.hidden=!events.hidden;history.setAttribute('aria-expanded',String(!events.hidden));});history.setAttribute('aria-expanded','false');actions.append(history,events);
- d.append(header,stats,actions);d.onclose=()=>d.remove();document.body.append(d);d.showModal();close.focus();
+ const historyView=el('section',undefined,'studentHistoryView');historyView.hidden=true;const historyTop=el('div',undefined,'studentHistoryTop'),historyTitle=el('h3','Storico degli eventi'),back=button('Torna ai dettagli',()=>{historyView.hidden=true;stats.hidden=false;actions.hidden=false;history.setAttribute('aria-expanded','false');d.classList.remove('historyOpen');},'studentHistoryBack');back.prepend(iconNode('back'));historyTop.append(historyTitle,back);
+ const eventHistory=[...(r.events||[])].filter(e=>['exit','copy_attempt','cut_attempt','paste_attempt'].includes(e.type));if(r.lastExit&&!eventHistory.some(e=>e.at===r.lastExit.at&&e.reason===r.lastExit.reason))eventHistory.push({...r.lastExit,type:'exit'});eventHistory.sort((a,b)=>Number(a.at)-Number(b.at));const exits=eventHistory.filter(e=>e.type==='exit'),clipboardEvents=eventHistory.filter(e=>['copy_attempt','cut_attempt','paste_attempt'].includes(e.type)),historyColumns=el('div',undefined,'studentHistoryColumns');
+ function historyColumn(label,count,items){const column=el('section',undefined,'studentHistoryColumn'),times=el('div',undefined,'studentHistoryTimes');column.append(metric(label,String(count)));times.setAttribute('role','list');times.setAttribute('aria-label',label+' · orari');for(const e of items){const date=new Date(e.at),time=el('time',date.toLocaleTimeString('it-IT'),'studentHistoryTime');if(Number.isFinite(date.getTime()))time.dateTime=date.toISOString();time.setAttribute('role','listitem');times.append(time);}if(!items.length)times.append(el('span','—','studentHistoryEmpty'));column.append(times);return column;}
+ historyColumns.append(historyColumn('Uscite',Math.max(Number(r.exits)||0,exits.length),exits),historyColumn('Copia e incolla',clipboardEvents.length,clipboardEvents));historyView.append(historyTop,historyColumns);
+ const history=action('history','Storico degli eventi',()=>{stats.hidden=true;actions.hidden=true;historyView.hidden=false;history.setAttribute('aria-expanded','true');d.classList.add('historyOpen');});history.setAttribute('aria-expanded','false');history.setAttribute('aria-controls','studentHistoryView');historyView.id='studentHistoryView';actions.append(history);
+ d.append(header,stats,actions,historyView);d.onclose=()=>d.remove();document.body.append(d);d.showModal();close.focus();
  }catch(e){alert(e.message);}}
 function monitorRenderKey(session,now){
  if(!session)return '';
@@ -1138,6 +1172,7 @@ function monitorRenderKey(session,now){
   const record=settle(session,name);
   const lobby=read(lobbyKey(session.code,name));
   const {lastSeen:contact,code,revision,savedAt,...recordState}=record||{};
+  recordState.unlockPending=needsTeacherUnlock(session,record);
   if(record?.submitted)recordState.code=code;
   const {lastSeen:lobbyContact,...lobbyState}=lobby||{};
   return [recordState,lobbyState,Number.isFinite(contact)&&now-contact<18000,lobbyOnline(session,name,now)];
@@ -1182,7 +1217,7 @@ function refreshMonitor(rebuild=false){
   ['Stato e contatto','monitorStatusCol'],
   ['Tempo della prova','monitorClockCol'],
   ['Uscite','monitorExitCol'],
-  ['Consegna e azioni'],
+  ['Consegna e azioni','monitorActionsCol'],
 ];
 for(const [label,cls] of columns){
   const column=el('th',label,cls);
@@ -1198,8 +1233,8 @@ for(const [n,p] of rows){
   if(p?.submitted){label='Consegnato';tone='done';}
   else if(cloudMode&&lobby?.revoked){label='Accesso revocato';tone='warning';}
   else if(accessPending(s,n)){label='Da autorizzare';tone='warning';}
+  else if(needsTeacherUnlock(s,p)){label='Bloccato';tone='warning';}
   else if(cloudMode&&lobby?.left){label='Disconnesso';}
-  else if(p?.blocked){label='Bloccato';tone='warning';}
   else if(p&&now-p.lastSeen<18000){label='In prova';tone='live';}
   else if(p){label='Disconnesso';}
   else if(lobbyOnline(s,n)&&sessionIsActive(s)){label='Pronto · entra';tone='live';}
@@ -1244,20 +1279,23 @@ for(const [n,p] of rows){
     detail.append(reason,time);
     exits.append(detail);
   }
-  if(p?.blocked&&!p.submitted){
-    const unlock=button('',()=>approveStudent(s.code,n),'primary miniBtn unlockRowBtn');
-    unlock.title='Sblocca prova';
-    unlock.setAttribute('aria-label','Sblocca prova di '+n);
-    unlock.append(iconNode('lock'));
-    exits.append(unlock);
-  }
   exitsCell.append(exits);
 
   const actionsCell=el('td');
   const layout=el('div',undefined,'monitorActionsLayout');
   const content=el('div',undefined,'monitorActionsContent');
   const actions=el('div',undefined,'monitorRowActions');
+  // Keep the row recovery action with the other actions and away from the
+  // exit count/details.
+  if(p&&!p.submitted&&(needsTeacherUnlock(s,p)||(cloudMode&&s.security?.strict!==false))){
+    const unlock=button('',()=>approveStudent(s.code,n),'primary miniBtn unlockRowBtn');
+    unlock.title='Sblocca o riallinea la prova';
+    unlock.setAttribute('aria-label','Sblocca o riallinea la prova di '+n);
+    unlock.append(iconNode('lock'));
+    actions.append(unlock);
+  }
   if(p?.submitted){
+    actions.classList.add('monitorSubmissionActions');
     const entry=submissionEntry(s,n,p);
     const preview=button('',()=>previewSubmission(entry),'miniBtn monitorSubmissionIcon');
     const download=button('',()=>downloadEntry(entry),'miniBtn monitorSubmissionIcon');
@@ -1297,7 +1335,7 @@ updateMonitorValues(box,s,now);
 paginateMonitorRows(tw,tbody);
 }
 $('monitorSelect').onchange=()=>{monitorPage=0;$('unlockFeedback').textContent='';selectedMonitor=$('monitorSelect').value;refreshMonitor();};
-function openEditor(ctx){leaveProjects();if(active)stop();if(renaming)endRename(true);if(!examCtx)freeState={lang,names:{...names},drafts:{...drafts,[lang]:get()}};examCtx=ctx;updatingEditor=true;if(ctx){lang=ctx.session.exam.lang;names={...names,[lang]:ctx.name};$('lang').value=lang;set(projectLanguage(lang)?'':ctx.record.code);$('traceTitle').textContent=ctx.variant.label.toUpperCase()+' · TRACCIA';$('traceContent').textContent=ctx.variant.text;$('traceContent').scrollTop=0;$('examIdentity').textContent=ctx.name+' · '+ctx.variant.label;$('editorLayout').classList.add('exam-layout');$('editorLayout').classList.remove('trace-hidden');$('tracePane').hidden=false;$('examMeta').hidden=false;$('save').hidden=true;$('lang').disabled=true;$('file').disabled=true;}else{if(freeState){lang=freeState.lang;names={...freeState.names};drafts={...freeState.drafts};}set(drafts[lang]);$('lang').value=lang;$('tracePane').hidden=true;$('editorLayout').classList.remove('exam-layout','trace-hidden');$('examMeta').hidden=true;$('save').hidden=false;$('lang').disabled=false;$('file').disabled=false;}$('editorBrand').hidden=!!ctx;$('examBrand').hidden=!ctx;syncEditorToolbar();$('file').title=ctx?'Nome assegnato alla consegna':'Rinomina il file';renderName();if(ctx)$('file').querySelector('span')?.remove();if(cm){cm.setOption('mode',lang==='c'?'text/x-csrc':'text/x-c++src');cm.setOption('readOnly',false);}else $('source').readOnly=false;clearMarks();diagText='';diagItems=[];diagSnapshot=null;diagFailed=false;renderDiagnostics();showDiagnostics(false);resetTerminal();$('run').disabled=false;$('compile').disabled=false;$('importSource').hidden=!!ctx;$('importSource').disabled=!!ctx;$('buildStatus').textContent='';closeEditorExtras();status('Pronto');$('portal').hidden=true;$('editorApp').hidden=false;if(ctx&&projectLanguage(lang)){enterProjects(lang);syncEditorToolbar();}syncWorkspace();updatingEditor=false;persist();if(projectMode&&!cloudMode)saveExamDraft();requestAnimationFrame(()=>cm?.refresh());if(ctx){updateExam();} }
+function openEditor(ctx){leaveProjects();if(active)stop();if(renaming)endRename(true);if(!examCtx)freeState={lang,names:{...names},drafts:{...drafts,[lang]:get()}};examCtx=ctx;if(ctx){examClipboardCopyAvailable=false;examTrustedClipboardText=null;}updatingEditor=true;if(ctx){lang=ctx.session.exam.lang;names={...names,[lang]:ctx.name};$('lang').value=lang;set(projectLanguage(lang)?'':ctx.record.code);$('traceTitle').textContent=ctx.variant.label.toUpperCase()+' · TRACCIA';$('traceContent').textContent=ctx.variant.text;$('traceContent').scrollTop=0;$('examIdentity').textContent=ctx.name+' · '+ctx.variant.label;$('editorLayout').classList.add('exam-layout');$('editorLayout').classList.remove('trace-hidden');$('tracePane').hidden=false;$('examMeta').hidden=false;$('save').hidden=true;$('lang').disabled=true;$('file').disabled=true;}else{if(freeState){lang=freeState.lang;names={...freeState.names};drafts={...freeState.drafts};}set(drafts[lang]);$('lang').value=lang;$('tracePane').hidden=true;$('editorLayout').classList.remove('exam-layout','trace-hidden');$('examMeta').hidden=true;$('save').hidden=false;$('lang').disabled=false;$('file').disabled=false;}$('editorBrand').hidden=!!ctx;$('examBrand').hidden=!ctx;syncEditorToolbar();$('file').title=ctx?'Nome assegnato alla consegna':'Rinomina il file';renderName();if(ctx)$('file').querySelector('span')?.remove();if(cm){cm.setOption('mode',lang==='c'?'text/x-csrc':'text/x-c++src');cm.setOption('readOnly',false);}else $('source').readOnly=false;clearMarks();diagText='';diagItems=[];diagSnapshot=null;diagFailed=false;renderDiagnostics();showDiagnostics(false);resetTerminal();$('run').disabled=false;$('compile').disabled=false;$('importSource').hidden=!!ctx;$('importSource').disabled=!!ctx;$('buildStatus').textContent='';closeEditorExtras();status('Pronto');$('portal').hidden=true;$('editorApp').hidden=false;if(ctx&&projectLanguage(lang)){enterProjects(lang);syncEditorToolbar();}syncWorkspace();updatingEditor=false;persist();if(projectMode&&!cloudMode)saveExamDraft();requestAnimationFrame(()=>cm?.refresh());if(ctx){updateExam();} }
 $('editorBrand').onclick=returnFromEditor;
 function returnFromEditor(){if(examCtx)return;leaveProjects();if(active)stop();persist();closeLanguageMenu();closeEditorExtras();showPage('home');}
 let waitingCtx=null,waitHeartbeat=0;
@@ -1320,6 +1358,17 @@ function setTraceVisible(visible){if(!examCtx)return;const hadFocus=$('tracePane
 $('traceToggle').onclick=()=>setTraceVisible($('tracePane').hidden);$('traceClose').onclick=()=>setTraceVisible(false);$('endExam').onclick=()=>{if(examCtx&&!examCtx.finished){saveExamDraft(true);$('finishEmptyWarning').textContent=projectMode?'Attenzione: nessun file del progetto contiene codice.':'Attenzione: il sorgente è vuoto.';$('finishEmptyWarning').hidden=projectMode?Object.values(projectEditor.snapshot().files).some(v=>v?.trim()):!!get().trim();$('finishDialog').hidden=false;}};$('cancelFinish').onclick=()=>{$('finishDialog').hidden=true;};$('confirmFinish').onclick=()=>submitExam('manual');$('downloadFinal').onclick=()=>{if(examCtx?.finished)downloadExamSource(examCtx.name+'.'+examCtx.session.exam.lang,examCtx.record.code);};function leaveExamView(){if(cloudMode){studentCred=null;sessionCache=Object.create(null);pendingIncident=null;pendingSubmit=null;} $('finishedDialog').hidden=true;leaveProjects();freezeProject(false);examCtx=null;$('endExam').disabled=false;updatingEditor=true;if(freeState){lang=freeState.lang;names={...freeState.names};drafts={...freeState.drafts};set(drafts[lang]);}updatingEditor=false;showPage('home');}
 // Browser fullscreen + optional Escape keyboard lock. Browser emergency exit is retained.
 let lockIncident=false,lockStarting=false,lockGeneration=0,exitAuthorized=false,keyboardLocked=false,guardArmed=false;
+let examClipboardCopyAvailable=false;
+let examTrustedClipboardText=null;
+window.addEventListener('blur',()=>{examClipboardCopyAvailable=false;},true);
+function copiedExamClipboardText(event){
+ const nativeText=event.clipboardData?.getData('text/plain');
+ if(typeof nativeText==='string'&&nativeText.length)return nativeText;
+ const target=event.target;
+ if((target instanceof HTMLInputElement||target instanceof HTMLTextAreaElement)&&Number.isInteger(target.selectionStart)&&Number.isInteger(target.selectionEnd)&&target.selectionStart!==target.selectionEnd)return target.value.slice(target.selectionStart,target.selectionEnd);
+ const selection=window.getSelection()?.toString();
+ return selection||null;
+}
 function examRunning(){return !!examCtx&&!examCtx.finished&&!exitAuthorized;}
 function examGuarded(){return !!examCtx&&!exitAuthorized;}
 function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
@@ -1328,18 +1377,61 @@ function keyboardUnlock(){try{navigator.keyboard?.unlock?.();}catch(e){}keyboard
 async function keyboardLock(gen){keyboardLocked=false;if(typeof navigator.keyboard?.lock!=='function')return;try{await navigator.keyboard.lock(['Escape']);if(gen!==lockGeneration||!examGuarded()||!isFullscreen()){keyboardUnlock();return;}keyboardLocked=true;}catch(e){console.info('Keyboard Lock non disponibile:',e.name,e.message);}}
 function strictMode(){return (examCtx?.session.security||DEFAULT_SECURITY).strict!==false;}
 function waitingApproval(){
-  return examRunning()&&strictMode()&&
-    (!!read(partKey(examCtx.session.code,examCtx.name))?.blocked||(cloudMode&&!!pendingIncident));
+  if(!examRunning()||!strictMode())return false;
+  const record=read(partKey(examCtx.session.code,examCtx.name));
+  const unapprovedExit=cloudMode&&Number(record?.lastExit?.at||0)>Number(record?.approvedAt||0);
+  return !!record?.blocked||!!pendingIncident||unapprovedExit;
 }
 function showPending(){showLock('Prova sospesa','Uscita non autorizzata registrata. Per riprendere è necessaria l’autorizzazione del docente dal monitoraggio.');$('returnFullscreen').disabled=isFullscreen();$('returnFullscreen').textContent=isFullscreen()?'In attesa del docente':'Torna a schermo intero';}
-function recordExit(reason='Perdita del focus'){if(!examGuarded()||lockIncident)return;lockIncident=true;const key=partKey(examCtx.session.code,examCtx.name),r=structuredClone(read(key));if(r&&!r.submitted){r.exits=(r.exits||0)+1;r.lastExit={reason,at:Date.now()};r.lastSeen=Date.now();if(strictMode())r.blocked=true;if((cloudMode?serverNow():Date.now())<personalDeadline(examCtx.session,r,examCtx.name))r.code=examCode();if(cloudMode){sessionCache[key]=r;pendingIncident={eventId:uid(),reason,code:r.code};cloudDraft(true);}else write(key,r);updateExitCount(r);}if(active)stop('Esecuzione interrotta per uscita dalla verifica.');if(waitingApproval())showPending();else showLock('Uscita rilevata',examCtx.finished?'La prova è già consegnata. Attendi lo sblocco del docente.':'Hai lasciato la verifica. L’uscita è stata registrata nel monitoraggio del docente. Rientra per continuare.');}
+function recordExit(reason='Perdita del focus'){if(!examGuarded()||lockIncident)return;lockIncident=true;const key=partKey(examCtx.session.code,examCtx.name),r=structuredClone(read(key));if(r&&!r.submitted){const event={id:uid(),type:'exit',reason,at:Date.now()};r.exits=(r.exits||0)+1;r.events=[...(r.events||[]),event].slice(-100);r.lastExit=event;r.lastSeen=Date.now();if(strictMode()){r.blocked=true;r.approvedAt=null;}if((cloudMode?serverNow():Date.now())<personalDeadline(examCtx.session,r,examCtx.name))r.code=examCode();if(cloudMode){sessionCache[key]=r;pendingIncident={eventId:event.id,reason,code:r.code,at:serverNow()};cloudDraft(true);}else write(key,r);updateExitCount(r);}if(active)stop('Esecuzione interrotta per uscita dalla verifica.');if(waitingApproval())showPending();else showLock('Uscita rilevata',examCtx.finished?'La prova è già consegnata. Attendi lo sblocco del docente.':'Hai lasciato la verifica. L’uscita è stata registrata nel monitoraggio del docente. Rientra per continuare.');}
 
 function showLock(title,text){if(!examGuarded())return;$('dialog').close();$('lockTitle').textContent=title;$('lockText').textContent=text;$('lockHint').textContent=examCtx.finished?'La consegna è definitiva.':'Il timer continua anche durante l’avviso.';$('lockDialog').hidden=false;$('editorApp').inert=true;$('returnFullscreen').disabled=false;$('returnFullscreen').textContent='Torna alla prova';}
 function unlockIfReady(){if(!examGuarded()||!isFullscreen()||document.hidden||!document.hasFocus())return false;guardArmed=true;if(waitingApproval()){lockIncident=true;showPending();return true;}lockIncident=false;$('lockDialog').hidden=true;$('editorApp').inert=false;$('examExitCount').title=keyboardLocked?'Keyboard Lock attivo: Esc breve intercettato.':'Keyboard Lock non disponibile: le uscite vengono rilevate.';requestAnimationFrame(()=>cm?.refresh());if(!examCtx.finished&&!$('input').disabled)$('input').focus();return true;}
 async function requestExamFullscreen(){if(!examGuarded()||lockStarting)return;const gen=++lockGeneration;lockStarting=true;const root=document.documentElement;try{if(!isFullscreen()){if(root.requestFullscreen)await root.requestFullscreen();else if(root.webkitRequestFullscreen)await root.webkitRequestFullscreen();else throw new Error('Fullscreen non supportato');}if(gen!==lockGeneration||!examGuarded())return;await keyboardLock(gen);if(gen!==lockGeneration||!examGuarded())return;lockStarting=false;if(!unlockIfReady())showLock('Schermo intero richiesto','Premi il pulsante per accedere o rientrare a schermo intero.');}catch(e){if(gen!==lockGeneration||!examGuarded())return;lockStarting=false;showLock('Schermo intero richiesto','Chrome non ha consentito lo schermo intero. Premi il pulsante per riprovare.');}}
+async function refreshStudentAuthorization(){
+  if(!cloudMode||!examCtx||!studentCred){requestExamFullscreen();return;}
+  const button=$('returnFullscreen');
+  if(studentBusy){
+    button.disabled=true;
+    button.textContent='Verifica in corso…';
+    const until=Date.now()+13000;
+    while(studentBusy&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,200));
+    if(studentBusy||!examCtx){button.disabled=false;button.textContent='Riprova';return;}
+  }
+  studentBusy=true;
+  button.disabled=true;
+  button.textContent='Verifica autorizzazione…';
+  try{
+    const data=await studentCall('poll',{clientLocked:true});
+    if(!examCtx||!studentCred)return;
+    applyStudentSnapshot(data);
+    const record=data.record;
+    if(!record||record.submitted)return;
+    const approvalAt=Number(record.approvedAt||0);
+    const lastExitAt=Number(record.lastExit?.at||0);
+    if(strictMode()&&(record.blocked||!approvalAt||lastExitAt>approvalAt||pendingIncident)){
+      lockIncident=true;
+      showPending();
+      return;
+    }
+    pendingIncident=null;
+    const key=partKey(data.session.code,studentCred.name);
+    sessionCache[key]=record;
+    storeRecovery();
+    lockIncident=true;
+    await requestExamFullscreen();
+  }catch(error){
+    lockIncident=true;
+    showLock('Autorizzazione non verificata','Connessione non riuscita. Riprova tra qualche secondo; la prova resta sospesa finché il server non conferma lo sblocco.');
+    console.warn('Verifica autorizzazione docente non riuscita:',error);
+  }finally{
+    studentBusy=false;
+    if(!$('lockDialog').hidden&&lockIncident)$('returnFullscreen').disabled=false;
+  }
+}
 function startExamLock(){exitAuthorized=false;guardArmed=false;lockIncident=waitingApproval();lockStarting=false;showLock('Avvio della prova','Attivazione dello schermo intero…');requestExamFullscreen();}
 function releaseExamLock(){exitAuthorized=true;guardArmed=false;++lockGeneration;lockStarting=false;lockIncident=false;keyboardUnlock();$('lockDialog').hidden=true;$('teacherExitDialog').hidden=true;$('editorApp').inert=false;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen();}catch(e){}}
-$('returnFullscreen').onclick=requestExamFullscreen;
+$('returnFullscreen').onclick=()=>cloudMode&&lockIncident?refreshStudentAuthorization():requestExamFullscreen();
 function onFullscreenChange(){if(!examGuarded())return;if(!isFullscreen()){keyboardUnlock();if(guardArmed&&!lockStarting)recordExit('Uscita dallo schermo intero');if(waitingApproval())showPending();}}
 document.addEventListener('fullscreenchange',onFullscreenChange);document.addEventListener('webkitfullscreenchange',onFullscreenChange);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(guardArmed&&!lockStarting)recordExit('Cambio scheda o finestra nascosta');}else {updateExam();checkGuard();}});window.addEventListener('blur',()=>{if(guardArmed&&!lockStarting)recordExit('Perdita del focus / cambio applicazione');});window.addEventListener('focus',()=>{checkGuard();});window.addEventListener('pagehide',()=>{if(!examRunning())return;
@@ -1360,6 +1452,27 @@ if(examRunning()&&strictMode()&&(cloudMode||!c.pin)){
 if(cloudMode)return cloudExit();if(c.pin&&$('exitPinEntry').value!==c.pin)return msg('exitPinMsg','PIN non corretto.');saveExamDraft(true);releaseExamLock();if(active)stop();leaveExamView();};
 function shortcutMatches(e,c){return e.code==='Key'+c.key||e.code==='Digit'+c.key||String(e.key).toUpperCase()===c.key?e.ctrlKey===c.ctrl&&e.shiftKey===c.shift&&e.altKey===c.alt&&e.metaKey===c.meta:false;}
 function consume(e){e.preventDefault();e.stopImmediatePropagation();}
+const lastClipboardAuditAt={copy:0,cut:0,paste:0};
+async function logClipboardAttempt(kind){
+  if(!examCtx||examCtx.finished||!['copy','cut','paste'].includes(kind))return;
+  const now=Date.now();if(now-lastClipboardAuditAt[kind]<500)return;lastClipboardAuditAt[kind]=now;
+  const type=kind+'_attempt',reason={copy:'Copia negli appunti',cut:'Taglio negli appunti',paste:'Tentativo di incolla'}[kind];
+  const event={id:uid(),type,reason,at:cloudMode?serverNow():now};
+  if(cloudMode&&studentCred){
+    try{const data=await studentCall('paste_attempt',{eventId:event.id,kind});applyStudentSnapshot(data);}
+    catch(e){console.warn('Evento appunti non sincronizzato:',e.message);}
+  }else{
+    const key=partKey(examCtx.session.code,examCtx.name),record=structuredClone(read(key));
+    if(!record)return;
+    record.events=[...(record.events||[]),event].slice(-100);record.lastSeen=now;
+    write(key,record);examCtx.record=record;
+  }
+  if(page==='teacher'&&tab==='monitor')refreshMonitor();
+}
+document.addEventListener('copy',e=>{if(!examGuarded())return;examTrustedClipboardText=copiedExamClipboardText(e);examClipboardCopyAvailable=!!examTrustedClipboardText;logClipboardAttempt('copy');},true);
+document.addEventListener('cut',e=>{if(!examGuarded())return;examTrustedClipboardText=copiedExamClipboardText(e);examClipboardCopyAvailable=!!examTrustedClipboardText;logClipboardAttempt('cut');},true);
+document.addEventListener('paste',e=>{if(!examGuarded())return;const pastedText=e.clipboardData?.getData('text/plain'),matchesTrustedText=examTrustedClipboardText!==null&&pastedText===examTrustedClipboardText,allowed=matchesTrustedText||(examClipboardCopyAvailable&&(!e.clipboardData||!pastedText));if(!allowed){e.preventDefault();e.stopImmediatePropagation();status('Incolla bloccato · usa testo copiato durante la prova');}logClipboardAttempt('paste');},true);
+document.addEventListener('keydown',e=>{if(!examGuarded()||!((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='v')||examClipboardCopyAvailable||examTrustedClipboardText!==null)return;e.preventDefault();e.stopImmediatePropagation();status('Incolla bloccato · usa testo copiato durante la prova');logClipboardAttempt('paste');},true);
 window.addEventListener('keydown',e=>{if(!examGuarded())return;const c=examCtx.session.security||DEFAULT_SECURITY,k=String(e.key).toLowerCase();if(shortcutMatches(e,c)){consume(e);if(!e.repeat)openTeacherExit();return;}if(e.key==='Escape'){consume(e);return;}if(!$('teacherExitDialog').hidden)return;if(['F5','F6','F11','F12','BrowserBack','BrowserForward','BrowserRefresh'].includes(e.key)||
 ((e.ctrlKey||e.metaKey)&&(['r','u','s','p','w','t','n','l','o','tab','pageup','pagedown'].includes(k)||/^[1-9]$/.test(k)))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].includes(k))||(e.altKey&&['tab','arrowleft','arrowright','f4'].includes(k))){consume(e);}},true);
 document.addEventListener('contextmenu',e=>{if(examGuarded())e.preventDefault();});
@@ -1838,24 +1951,27 @@ function recoveryRead(cred=studentCred){try{const x=JSON.parse(localStorage.getI
 function recoveryWrite(cred,value){try{localStorage.setItem(recoveryKey(cred),JSON.stringify({...value,until:Date.now()+86400000}));return true;}catch{return false;}}
 function recoveryPurge(){try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k?.startsWith(recoveryPrefix)){try{if(JSON.parse(localStorage.getItem(k)).until<=Date.now())localStorage.removeItem(k);}catch{localStorage.removeItem(k);}}}}catch{}}
 function storeRecovery(){if(!examCtx||!studentCred||examCtx.finished)return;const value={token:studentCred.token,lang:examCtx.session.exam.lang,code:examCode(),revision:examCtx.record.revision??0,pendingIncident,pendingSubmit};const ok=recoveryWrite(studentCred,value);try{sessionStorage.setItem(draftKey(),JSON.stringify(value));}catch{}if(!ok)syncLabel('Copia persistente non disponibile','warn');}
+function incidentAcknowledged(record,eventId){return !!eventId&&(record?.lastEvent===eventId||(record?.events||[]).some(event=>event?.id===eventId));}
+function approvalCoversIncident(record,incident){if(!record||record.blocked)return false;const approvedAt=Number(record.approvedAt||0);return approvedAt>0&&approvedAt>=Math.max(Number(record.lastExit?.at||0),Number(incident?.at||0));}
 function clearRecovery(){try{sessionStorage.removeItem(draftKey());sessionStorage.removeItem('dc-examlab-v28-token:'+studentCred.code+':'+studentCred.name);localStorage.removeItem(recoveryKey());}catch{}}
 function syncLabel(t,cls=''){const e=$('cloudSync27');setNodeText(e,t);e.title=t;e.className=cls;e.hidden=!examCtx;}
-function applyStudentSnapshot(data){serverOffset=Number(data.now)-Date.now();studentLastContact=Date.now();const s=data.session,n=studentCred.name,k=partKey(s.code,n),local=sessionCache[k];sessionCache['s:'+s.code]=s;if(data.lobby)sessionCache[lobbyKey(s.code,n)]=data.lobby;if(data.record){sessionCache[k]=data.record;if(pendingIncident&&data.record.lastEvent!==pendingIncident.eventId&&!data.record.submitted){sessionCache[k]={...data.record,blocked:s.security.strict!==false,approvedAt:null,exits:Math.max(data.record.exits||0,local?.exits||0)};}if(examCtx){examCtx.session=s;examCtx.record=data.record;if(pendingSubmit?.reason==='time'&&!data.record.submitted&&data.record.deadline>serverNow()){pendingSubmit=null;freezeProject(false);$('endExam').disabled=false;if(!waitingApproval()&&!lockIncident){if(cm)cm.setOption('readOnly',false);else $('source').readOnly=false;$('run').disabled=false;$('compile').disabled=false;}}if(data.record.submitted){const backup=examCode();pendingSubmit=null;pendingIncident=null;clearRecovery();completeExam(data.record);const different=backup!==data.record.code;const extra=$('downloadRecovery27');extra.hidden=!different;extra.onclick=different?()=>downloadExamSource(n+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,backup):null;if(different){$('finishedText').textContent+=' Attenzione: il codice locale differisce dalla versione accettata. Scarica anche la copia di recupero non consegnata.';recoveryWrite(studentCred,{code:backup,lang:s.exam.lang,unsubmitted:true});}syncLabel('Consegna confermata','ok');}}}}
+function applyStudentSnapshot(data){serverOffset=Number(data.now)-Date.now();studentLastContact=Date.now();const s=data.session,n=studentCred.name,k=partKey(s.code,n),local=sessionCache[k];sessionCache['s:'+s.code]=s;if(data.lobby)sessionCache[lobbyKey(s.code,n)]=data.lobby;if(data.record){sessionCache[k]=data.record;if(incidentAcknowledged(data.record,pendingIncident?.eventId)||approvalCoversIncident(data.record,pendingIncident))pendingIncident=null;if(pendingIncident&&!data.record.submitted){sessionCache[k]={...data.record,blocked:s.security.strict!==false,approvedAt:null,exits:Math.max(data.record.exits||0,local?.exits||0)};}if(examCtx){examCtx.session=s;examCtx.record=data.record;if(pendingSubmit?.reason==='time'&&!data.record.submitted&&data.record.deadline>serverNow()){pendingSubmit=null;freezeProject(false);$('endExam').disabled=false;if(!waitingApproval()&&!lockIncident){if(cm)cm.setOption('readOnly',false);else $('source').readOnly=false;$('run').disabled=false;$('compile').disabled=false;}}if(data.record.submitted){const backup=examCode();pendingSubmit=null;pendingIncident=null;clearRecovery();completeExam(data.record);const different=backup!==data.record.code;const extra=$('downloadRecovery27');extra.hidden=!different;extra.onclick=different?()=>downloadExamSource(n+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,backup):null;if(different){$('finishedText').textContent+=' Attenzione: il codice locale differisce dalla versione accettata. Scarica anche la copia di recupero non consegnata.';recoveryWrite(studentCred,{code:backup,lang:s.exam.lang,unsubmitted:true});}syncLabel('Consegna confermata','ok');}}}}
 async function cloudJoin(){if(studentBusy)return;const name=cleanName($('studentName').value),code=$('joinCode').value.trim().toUpperCase(),pin=$('joinPin').value.trim().toUpperCase();if(!validUser(name)||! /^[A-Z2-9]{6}$/.test(code)||(pin&&! /^[A-Z2-9]{12}$/.test(pin)))return msg('joinMsg','Inserisci nome utente e codice di 6 caratteri. Se richiesto, inserisci il PIN di 12 caratteri.');studentBusy=true;const btn=$('joinForm').querySelector('button[type=submit]');btn.disabled=true;msg('joinMsg','Collegamento…');try{const key='dc-examlab-v28-token:'+code+':'+name;let token;try{token=sessionStorage.getItem(key);}catch{}const saved=recoveryRead({code,name});if(saved?.unsubmitted&&typeof saved.code==='string'&&confirm('È presente una copia di emergenza non consegnata. Scaricarla adesso?')){downloadExamSource(name+'_RECUPERO_NON_CONSEGNATO.'+(['py','java','cpp'].includes(saved.lang)?saved.lang:'c'),saved.code);}if(!token&&saved?.token&&confirm('Esiste una prova salvata su questo browser. Riprendere il collegamento precedente? Usalo soltanto se sei lo stesso studente.'))token=saved.token;if(!token||! /^[0-9a-f]{64}$/.test(token)){token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');try{sessionStorage.setItem(key,token);}catch{throw Error('Abilita la memoria della sessione nel browser.');}}const cred={name,code,pin,token},data=await studentCall('join',{},cred);if(data.record?.submitted){let backup=recoveryRead(cred);try{backup=backup||JSON.parse(sessionStorage.getItem(draftKey(cred))||'null');}catch{}if(backup&&typeof backup.code==='string'&&backup.code!==data.record.code&&confirm('La prova è già consegnata. Vuoi scaricare la copia locale non consegnata?'))downloadExamSource(name+'_RECUPERO_NON_CONSEGNATO.'+data.session.exam.lang,backup.code);throw Error('Questa prova è già stata consegnata.');}if(data.session.closedAt!=null||(data.session.mode==='sync'&&data.session.openedAt!=null&&data.now>=(data.record?.deadline??sessionEnd(data.session,name))))throw Error('Sessione terminata.');studentCred=cred;sessionCache=Object.create(null);try{sessionStorage.setItem(key,token);}catch{}if(!saved||saved.token!==token){if(saved&&typeof saved.code==='string'&&!saved.unsubmitted){downloadExamSource(name+'_RECUPERO_NON_CONSEGNATO.'+(['py','java','cpp'].includes(saved.lang)?saved.lang:'c'),saved.code);}recoveryWrite(cred,{token});}applyStudentSnapshot(data);waitingCtx={code,name};$('joinPin').value='';$('waitingName').textContent=name;$('waitingClass').textContent=data.session.className;$('waitingCode').textContent=code;$('waitingDuration').textContent=studentDuration(data.session,name)+' minuti';showPage('waiting');renderCloudWaiting();msg('joinMsg','');}catch(e){if(e.message.includes('PIN_REQUIRED')){$('joinPinField').hidden=false;$('joinPin').required=true;$('joinPin').focus();msg('joinMsg','Il docente richiede il PIN personale.');}else if(e.message.includes('ACCESS_OCCUPIED'))msg('joinMsg','Questo nome è già collegato. Chiedi al docente di revocare il vecchio accesso.');else msg('joinMsg',e.message);}finally{studentBusy=false;btn.disabled=false;}}
 function renderCloudWaiting(){if(!waitingCtx||!studentCred)return;const s=read('s:'+waitingCtx.code),r=read(partKey(waitingCtx.code,waitingCtx.name));if(!s)return;const closed=s.closedAt!=null||r?.submitted||(s.mode==='sync'&&s.openedAt!=null&&serverNow()>=(r?.deadline??sessionEnd(s,waitingCtx.name)));const waiting=waitingSession(s),pending=read(lobbyKey(s.code,waitingCtx.name))?.approved===false;setNodeText($('waitingTitle'),closed?'Sessione terminata':pending?'Accesso in attesa di autorizzazione':waiting?'Sei pronto per iniziare.':'La verifica è iniziata!');setNodeText($('waitingText'),closed?'La prova non è più accessibile.':pending?'Il docente deve confermare il tuo accesso.':waiting?'Il docente avvierà la verifica per tutti.':s.mode==='sync'?'Tempo residuo: '+fmtTime((r?.deadline??sessionEnd(s,waitingCtx.name))-serverNow()):'Il timer parte quando entri nella prova.');setNodeText($('waitingStatus'),Date.now()-studentLastContact>15000?'Connessione assente · riconnessione…':closed?'Accesso chiuso':pending?'Richiesta inviata al docente':waiting?'Collegamento riuscito · in attesa':'Avvio autorizzato');$('waitingEnter').hidden=closed||waiting||pending;$('waitingEnter').disabled=studentBusy||Date.now()-studentLastContact>15000;setNodeText($('waitingHint'),closed?'':pending?'Non è necessario inserire altri dati.':waiting?'La traccia sarà disponibile soltanto dopo l’avvio.':'Premi per entrare nella prova.');setNodeText($('waitingLeave'),closed?'Torna alla Home':'Esci dalla sala');}
-async function cloudEnter(){if(studentBusy||!waitingCtx||!studentCred||read(lobbyKey(waitingCtx.code,waitingCtx.name))?.approved===false)return;studentBusy=true;const cred=studentCred;try{const data=await studentCall('enter');if(studentCred!==cred||!waitingCtx)return;applyStudentSnapshot(data);const s=data.session,r=data.record;if(!r||r.submitted||!s.exam.variants.length){renderCloudWaiting();return;}waitingCtx=null;pendingIncident=null;pendingSubmit=null;studentConflict=false;studentDirty=false;const variant=s.exam.variants[0];let restored=recoveryRead();if(restored?.token!==cred.token)restored=null;try{restored=restored||JSON.parse(sessionStorage.getItem(draftKey())||'null');}catch{}openEditor({session:s,name:cred.name,variant,record:r,finished:false});if(restored&&typeof restored.code==='string'&&restored.code!==r.code){if(restored.revision===r.revision){if(projectMode)projectEditor.activate(lang,restored.code);else set(restored.code);studentDirty=true;}else{downloadExamSource(cred.name+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,restored.code);syncLabel('Copia precedente scaricata separatamente','warn');}}if(restored?.pendingIncident&&restored.pendingIncident.eventId!==r.lastEvent){pendingIncident=restored.pendingIncident;sessionCache[partKey(s.code,cred.name)]={...r,blocked:s.security.strict!==false,approvedAt:null};}if(restored?.pendingSubmit){pendingSubmit=restored.pendingSubmit;freezeForSubmit();}if(projectMode&&!pendingSubmit)studentDirty=examCode()!==r.code;startExamLock();syncLabel(studentDirty?'Copia recuperata · da sincronizzare':'Collegato · salvataggio online',studentDirty?'warn':'ok');storeRecovery();}catch(e){if(studentCred===cred&&waitingCtx){$('waitingStatus').textContent=/EXAM_EXPIRED|SUBMISSION_FINAL/.test(e.message)?'Questa prova è terminata.':e.message;}}finally{studentBusy=false;}}
+async function cloudEnter(){if(studentBusy||!waitingCtx||!studentCred||read(lobbyKey(waitingCtx.code,waitingCtx.name))?.approved===false)return;studentBusy=true;const cred=studentCred;try{const data=await studentCall('enter');if(studentCred!==cred||!waitingCtx)return;applyStudentSnapshot(data);const s=data.session,r=data.record;if(!r||r.submitted||!s.exam.variants.length){renderCloudWaiting();return;}waitingCtx=null;pendingIncident=null;pendingSubmit=null;studentConflict=false;studentDirty=false;const variant=s.exam.variants[0];let restored=recoveryRead();if(restored?.token!==cred.token)restored=null;try{restored=restored||JSON.parse(sessionStorage.getItem(draftKey())||'null');}catch{}openEditor({session:s,name:cred.name,variant,record:r,finished:false});if(restored&&typeof restored.code==='string'&&restored.code!==r.code){if(restored.revision===r.revision){if(projectMode)projectEditor.activate(lang,restored.code);else set(restored.code);studentDirty=true;}else{downloadExamSource(cred.name+'_RECUPERO_NON_CONSEGNATO.'+s.exam.lang,restored.code);syncLabel('Copia precedente scaricata separatamente','warn');}}if(restored?.pendingIncident&&!incidentAcknowledged(r,restored.pendingIncident.eventId)&&!approvalCoversIncident(r,restored.pendingIncident)){pendingIncident=restored.pendingIncident;sessionCache[partKey(s.code,cred.name)]={...r,blocked:s.security.strict!==false,approvedAt:null};}if(restored?.pendingSubmit){pendingSubmit=restored.pendingSubmit;freezeForSubmit();}if(projectMode&&!pendingSubmit)studentDirty=examCode()!==r.code;startExamLock();syncLabel(studentDirty?'Copia recuperata · da sincronizzare':'Collegato · salvataggio online',studentDirty?'warn':'ok');storeRecovery();}catch(e){if(studentCred===cred&&waitingCtx){$('waitingStatus').textContent=/EXAM_EXPIRED|SUBMISSION_FINAL/.test(e.message)?'Questa prova è terminata.':e.message;}}finally{studentBusy=false;}}
 function cloudDraft(force=false){if(!examCtx||examCtx.finished||updatingEditor||!studentCred)return;studentDirty=examCode()!==examCtx.record.code;storeRecovery();lastSave=Date.now();if(studentDirty)syncLabel('Modifiche da sincronizzare');if(force&&!studentBusy)studentTick();}
 function freezeForSubmit(){freezeProject(true);if(active)stop();if(cm)cm.setOption('readOnly','nocursor');else $('source').readOnly=true;$('run').disabled=true;$('compile').disabled=true;$('endExam').disabled=true;$('finishDialog').hidden=true;}
 function cloudSubmit(reason){if(!examCtx||examCtx.finished||pendingSubmit)return;if(reason==='manual'&&waitingApproval())return alert('Attendi lo sblocco del docente prima di consegnare.');pendingSubmit={reason,code:examCode()};freezeForSubmit();storeRecovery();syncLabel('Consegna in attesa di conferma…','warn');studentTick();}
-function cloudUpdateExam(){const ctx=examCtx,r=ctx.record,left=personalDeadline(ctx.session,r,ctx.name)-serverNow();setNodeText($('examClock'),fmtTime(left));$('examClock').classList.toggle('low',left<=60000);updateExitCount(read(partKey(ctx.session.code,ctx.name))||r);if(left<=0&&!pendingSubmit){pendingSubmit={reason:'time',code:examCode()};freezeForSubmit();storeRecovery();syncLabel('Tempo scaduto · attesa conferma server','warn');studentTick();}if(Date.now()-studentLastContact>15000&&!pendingSubmit)syncLabel('Offline · recupero locale · riconnessione…','warn');}
-async function studentTick(){if(!studentCred||studentBusy||(!waitingCtx&&(!examCtx||examCtx.finished)))return;studentBusy=true;studentLastAttempt=Date.now();const cred=studentCred;let action='poll',body={},incident=pendingIncident,submission=pendingSubmit,ctx=examCtx,sentCode=null;try{if(ctx&&!ctx.finished){const revision=ctx.record.revision??0;if(incident){action='incident';body={...incident,revision};sentCode=body.code;}else if(submission&&!studentConflict){action='submit';body={code:submission.code,revision,reason:submission.reason};sentCode=body.code;}else if(!submission&&studentDirty&&!studentConflict&&!waitingApproval()){action='save';body={code:examCode(),revision};sentCode=body.code;}}const data=await studentCall(action,body);if(studentCred!==cred)return;if(action==='incident'&&pendingIncident===incident&&data.record?.lastEvent===incident.eventId)pendingIncident=null;const oldRevision=ctx?.record.revision;const oldCode=ctx?.record.code;applyStudentSnapshot(data);if(ctx&&!ctx.finished){if(data.record?.revision!==oldRevision&&data.record?.code!==oldCode&&data.record?.code!==sentCode){studentConflict=true;syncLabel('Conflitto: codice cambiato in un’altra scheda. Copia locale conservata.','warn');freezeForSubmit();}else if(action==='submit'&&!data.record?.submitted){syncLabel('Consegna non accettata: attendi lo sblocco','warn');}else if(pendingSubmit){syncLabel('Consegna in attesa di conferma…','warn');}else if(!studentConflict){studentDirty=examCode()!==ctx.record.code;syncLabel(studentDirty?'Modifiche da sincronizzare':'Salvato online · '+new Date().toLocaleTimeString('it-IT'),studentDirty?'':'ok');}storeRecovery();checkGuard();}else if(waitingCtx)renderCloudWaiting();}catch(e){if(studentCred===cred){if(/ACCESS_REVOKED|ACCESS_OCCUPIED/.test(e.message)){try{sessionStorage.removeItem('dc-examlab-v28-token:'+cred.code+':'+cred.name);}catch{}if(ctx&&!ctx.finished){storeRecovery();freezeForSubmit();syncLabel('Accesso revocato · copia locale conservata','warn');if(confirm('Accesso revocato dal docente. Vuoi scaricare la copia locale prima di tornare alla home?'))downloadExamSource(ctx.name+'_RECUPERO_NON_CONSEGNATO.'+ctx.session.exam.lang,examCode());recoveryWrite(cred,{code:examCode(),lang:ctx.session.exam.lang,unsubmitted:true});releaseExamLock();leaveExamView();}else if(waitingCtx){try{localStorage.removeItem(recoveryKey(cred));}catch{}showPage('student');msg('joinMsg','Accesso revocato. Puoi richiedere un nuovo collegamento.');}return;}if(action==='incident'&&/Versione sorgente non aggiornata/.test(e.message)){
+function cloudUpdateExam(){const ctx=examCtx,r=ctx.record,left=personalDeadline(ctx.session,r,ctx.name)-serverNow();setNodeText($('examClock'),fmtTime(left));$('examClock').classList.toggle('low',left<=60000);updateExitCount(read(partKey(ctx.session.code,ctx.name))||r);if(left<=0&&!pendingSubmit){pendingSubmit={reason:'time',code:examCode()};freezeForSubmit();storeRecovery();syncLabel('Tempo scaduto · attesa conferma server','warn');studentTick();}const offlineFor=studentLastContact?Date.now()-studentLastContact:0;if(offlineFor>studentOfflineLockMs&&!pendingSubmit){if(strictMode()&&examRunning()&&!lockIncident)recordExit('Connessione al server interrotta');syncLabel(lockIncident?'Offline · prova sospesa · riconnessione…':'Offline · recupero locale · riconnessione…','warn');}}
+async function studentTick(){if(!studentCred||studentBusy||(!waitingCtx&&(!examCtx||examCtx.finished)))return;studentBusy=true;studentLastAttempt=Date.now();const cred=studentCred;let action='poll',body={},incident=pendingIncident,submission=pendingSubmit,ctx=examCtx,sentCode=null;try{if(ctx&&!ctx.finished){const revision=ctx.record.revision??0;if(incident){action='incident';body={...incident,revision};sentCode=body.code;}else if(submission&&!studentConflict){action='submit';body={code:submission.code,revision,reason:submission.reason};sentCode=body.code;}else if(!submission&&studentDirty&&!studentConflict&&!waitingApproval()){action='save';body={code:examCode(),revision};sentCode=body.code;}}if(action==='poll'&&ctx&&!ctx.finished)body={clientLocked:strictMode()&&waitingApproval()};const data=await studentCall(action,body);if(studentCred!==cred)return;if(action==='incident'&&pendingIncident===incident&&incidentAcknowledged(data.record,incident.eventId))pendingIncident=null;const oldRevision=ctx?.record.revision;const oldCode=ctx?.record.code;applyStudentSnapshot(data);if(ctx&&!ctx.finished){if(data.record?.revision!==oldRevision&&data.record?.code!==oldCode&&data.record?.code!==sentCode){studentConflict=true;syncLabel('Conflitto: codice cambiato in un’altra scheda. Copia locale conservata.','warn');freezeForSubmit();}else if(action==='submit'&&!data.record?.submitted){syncLabel('Consegna non accettata: attendi lo sblocco','warn');}else if(pendingSubmit){syncLabel('Consegna in attesa di conferma…','warn');}else if(!studentConflict){studentDirty=examCode()!==ctx.record.code;syncLabel(studentDirty?'Modifiche da sincronizzare':'Salvato online · '+new Date().toLocaleTimeString('it-IT'),studentDirty?'':'ok');}storeRecovery();checkGuard();}else if(waitingCtx)renderCloudWaiting();}catch(e){if(studentCred===cred){if(/ACCESS_REVOKED|ACCESS_OCCUPIED/.test(e.message)){try{sessionStorage.removeItem('dc-examlab-v28-token:'+cred.code+':'+cred.name);}catch{}if(ctx&&!ctx.finished){storeRecovery();freezeForSubmit();syncLabel('Accesso revocato · copia locale conservata','warn');if(confirm('Accesso revocato dal docente. Vuoi scaricare la copia locale prima di tornare alla home?'))downloadExamSource(ctx.name+'_RECUPERO_NON_CONSEGNATO.'+ctx.session.exam.lang,examCode());recoveryWrite(cred,{code:examCode(),lang:ctx.session.exam.lang,unsubmitted:true});releaseExamLock();leaveExamView();}else if(waitingCtx){try{localStorage.removeItem(recoveryKey(cred));}catch{}showPage('student');msg('joinMsg','Accesso revocato. Puoi richiedere un nuovo collegamento.');}return;}if(action==='incident'&&/Versione sorgente non aggiornata/.test(e.message)){
   try{
-    const latest=await studentCall('poll',{},cred);
+    const latest=await studentCall('poll',{clientLocked:true},cred);
     if(studentCred!==cred)return;
-    if(pendingIncident===incident&&latest.record?.lastEvent===incident.eventId)pendingIncident=null;
+    if(pendingIncident===incident&&incidentAcknowledged(latest.record,incident.eventId))pendingIncident=null;
     applyStudentSnapshot(latest);
     storeRecovery();
     checkGuard();
+    if(pendingIncident===incident)setTimeout(()=>studentTick(),100);
     return;
   }catch{}
 }
