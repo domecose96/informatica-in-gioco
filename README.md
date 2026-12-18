@@ -72,6 +72,15 @@ python3 scripts/build-site.py
 
 La cartella generata `dist/` contiene i file web e la configurazione per GitHub Pages; non va modificata a mano e si può cancellare in qualsiasi momento. La pubblicazione avviene con il workflow `.github/workflows/deploy.yml` (avvio manuale da GitHub → Actions → DomeCose Deploy), che rigenera `dist/` da `main` e la carica su GitHub Pages. Il ramo `gh-pages` non è più usato per pubblicare. Tre piccole pagine di reindirizzamento nella sola distribuzione mantengono validi i vecchi link dei giochi e dei livelli.
 
+### Sviluppo e rilascio
+
+1. Lavora sul ramo di sviluppo (`sviluppo`, pubblicato su GitHub come `sviluppo-principale`) e salva le modifiche con commit e push.
+2. Esegui i controlli pertinenti e integra le modifiche approvate in `main`.
+3. Per pubblicare, apri **Actions → DomeCose Deploy → Run workflow** e seleziona `main`.
+4. Attendi che i job **Genera e verifica il sito** e **Pubblica DomeCose** terminino correttamente, poi controlla il risultato su https://www.domecose.it/.
+
+Un commit, un push o un merge non pubblicano automaticamente il sito. Il branch `public-view-counts` è dedicato ai conteggi delle visualizzazioni: viene aggiornato dal workflow `.github/workflows/view-counts.yml` ogni ora e non è un branch di sviluppo o di rilascio.
+
 La build genera metadati SEO, `sitemap.xml` e `robots.txt` dai file pubblicati. Una nuova cartella pubblica con un `index.html` viene rilevata automaticamente. Per assegnarle titolo, descrizione e immagine specifici, aggiungi la sua scheda in `scripts/site_seo.py`; altrimenti si usano i metadati o il testo della pagina. Le pagine tecniche e quelle con `noindex` restano fuori dalla sitemap.
 
 ```bash
