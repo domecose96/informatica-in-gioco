@@ -1,24 +1,24 @@
 # Progressi — Il labirinto di ghiaccio
 
-## Checkpoint iniziale
+## Fase 1 — Analisi e predisposizione
 
-- Repository recuperato da `domecose96/informatica-in-gioco`.
-- Verificata l'assenza di modifiche locali o branch remoti della sessione precedente.
-- Creato il branch di sviluppo della sessione.
-- Preparata la struttura della nuova missione in `java-missions/missione-03/`.
+### Attività completate
 
-## Attività completate
+- Repository recuperato e branch di sviluppo creato.
+- Verificata l'assenza di modifiche della sessione `session_failed`.
+- Analizzate Villa Hollow e Operazione Natale: capitoli, editor, terminale, asset, runtime e validazioni.
+- Documentato il contratto del motore ExamLab e l'architettura della nuova missione in `ANALISI.md`.
+- Definita la progressione in 6 capitoli e i vincoli per pila, coda e lista concatenata personalizzate.
 
-- Verifica iniziale completata; analisi della missione non ancora avviata.
+### Problemi aperti
 
-## Problemi aperti
+- Nessun JDK desktop disponibile nel sandbox: la validazione Java finale richiederà il runtime ExamLab o un JDK da aggiungere all'ambiente di test.
 
-- Nessuna modifica recuperabile dalla sessione `session_failed`.
+### Prossimi passi
 
-## Prossimi passi
+- Fase 2: struttura grafica, homepage, navigazione dei capitoli e collegamento al catalogo.
 
-- Fase 1: analisi di Operazione Natale e Villa Hollow, del runtime Java, della catalogazione e delle validazioni.
+### Test eseguiti
 
-## Test eseguiti
-
-- Controllo dello stato Git e dei branch remoti; nessun test applicativo eseguito in questo checkpoint.
+- Analisi statica dei sorgenti esistenti.
+- Nessun test applicativo eseguito in questa fase.
