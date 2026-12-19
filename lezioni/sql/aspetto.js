@@ -50,5 +50,20 @@ dcDrawTheme();
 
 // Classe per le modalità Esercitazione e Sfida: sul telefono la consegna occupa solo lo spazio che serve.
 const dcRender=render;
-render=function(...args){const r=dcRender(...args);document.body.classList.toggle('task-mode',mode!=='guide');return r;};
+render=function(...args){const r=dcRender(...args);document.body.classList.toggle('task-mode',mode!=='guide');dcTablesPanel();return r;};
+
+// Prova: riquadro "Tabelle da usare" sotto la consegna (Esercitazione e Sfida delle interrogazioni, solo da computer).
+// Mostra le colonne delle tabelle citate nella soluzione; un clic inserisce il nome nella query (o nello spazio ___ selezionato).
+function dcTableColumns(name){if(name==='inventario')return initialInventory().cols;return Object.hasOwn(DB,name)?DB[name].cols:null;}
+function dcTablesPanel(){
+  document.getElementById('tablesPanel')?.remove();
+  const lesson=currentLesson(),task=currentTask();
+  if(mode==='guide'||lesson.kind!=='queryBasics'||!task?.sql||!document.getElementById('sqlInput'))return;
+  const names=[...new Set((task.sql.toLowerCase().match(/[a-z_]+/g)||[]).filter(w=>dcTableColumns(w)))];
+  if(!names.length)return;
+  const panel=document.createElement('section');panel.id='tablesPanel';panel.className='tables-panel';
+  panel.innerHTML=`<div class="small tables-heading">${esc(dcText('Tabelle da usare','Tables to use','Tables à utiliser'))}</div>`+names.map(n=>`<div class="tables-row"><button type="button" class="tables-name" data-insert="${n}">${n}</button>${dcTableColumns(n).map(c=>`<button type="button" data-insert="${c}">${c}</button>`).join('')}</div>`).join('')+`<p class="tables-tip">${esc(dcText('Clic su un nome per inserirlo nella query.','Click a name to insert it into the query.','Clique sur un nom pour l’insérer dans la requête.'))}</p>`;
+  panel.querySelectorAll('[data-insert]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById('sqlInput');if(!t)return;if(t.selectionStart===t.selectionEnd)selectBlank(t);t.setRangeText(b.dataset.insert,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));t.focus();}));
+  document.getElementById('explain').after(panel);
+}
 dcDrawTheme();
