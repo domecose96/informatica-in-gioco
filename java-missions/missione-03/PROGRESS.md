@@ -17,35 +17,36 @@
 
 ## Fase 3 — Contenuti, starter e validazione Java
 
-### Attività completate
-
-- Completi contenuti didattici, consegne, starter, suggerimenti e test per i capitoli 1–5.
+- Completati contenuti didactici, consegne, starter, suggerimenti e test per i capitoli 1–5.
 - Aggiunta la soluzione di riferimento del capitolo finale in `soluzioni/Main.java`.
 - Implementate `Pila`, `Coda` e `ListaConcatenata` mediante `Nodo`, senza collezioni sostitutive.
-- Aggiunti `contenuto()` a Pila e Coda per la visualizzazione non distruttiva dello stato.
+- Aggiunto il metodo `contenuto()` a Pila e Coda per la visualizzazione non distruttiva dello stato.
 - Creati `GhiaccioIO.java`, `CheckHarness.java` e `Scenario.java`.
 - Implementati gli scenari `normal`, `missing`, `invalid` ed `eof`.
 - Separato le soluzioni di riferimento dal frontend in `soluzioni/`.
 - Aggiunto `tests/validate_java.py` e la documentazione locale in `README.md`.
 
+## Fase 4 — Labirinto interattivo e integrazione Java
+
+- Sostituito il segnaposto con una mappa SVG interattiva degli otto ambienti.
+- Aggiunti pannelli per posizione, stanze visitate, pila, coda, inventario, lista concatenata, Cuore e portale.
+- Implementati terminale manuale con input Java e scenario automatico.
+- Aggiunti controlli avvia, ferma e nuova partita.
+- Aggiunto `tests/validate_ui.cjs` per la logica di rendering degli eventi.
+
 ### Problemi aperti
 
-- La mappa interattiva e la riproduzione degli eventi nel frontend sono in Fase 4.
-- Il collaudo nel browser con il worker TeaVM reale è ancora da eseguire.
+- Rifinitura grafica responsive e regressioni finali nella Fase 5.
 
 ### Prossimi passi
 
-- Fase 4: labirinto interattivo, riproduzione degli eventi Java e integrazione del finale.
+- Fase 5: controllo layout desktop/mobile, regressioni delle missioni precedenti e checkpoint finale.
 
 ### Test eseguiti
 
-- `python3 java-missions/missione-03/tests/validate_java.py`:
-  - ingresso: 5/5 test e starter compilato;
-  - frammenti: 5/5 test e starter compilato;
-  - tracce: 5/5 test e starter compilato;
-  - altare: 6/6 test e starter compilato;
-  - sentieri: 5/5 test e starter compilato;
-  - cuore: 3/3 test di metodo e scenari `normal`, `missing`, `invalid`, `eof` superati.
+- `python3 java-missions/missione-03/tests/validate_java.py`: tutti i test dei capitoli 1–5 e gli scenari finali superati.
+- `node java-missions/missione-03/tests/validate_ui.cjs`: rendering della simulazione superato.
+- Chromium + Playwright: verifica TeaVM di tutti i capitoli, scenario automatico con `VITTORIA` e terminale manuale con posizione `Ingresso` ed esito `ABBANDONO`.
 - `node --check` su `app.js`, `engine.js`, `missions.js` e `catalogo.js`.
 - `python3 -m json.tool` su `missions.json`.
 - `git diff --check`.

@@ -46,6 +46,19 @@ node --check java-missions/missione-03/missions.js
 python3 -m json.tool java-missions/missione-03/missions.json >/dev/null
 ```
 
+## Simulazione del labirinto
+
+Completato il capitolo finale, apri **Avvia il labirinto**. La mappa mostra posizione di Kai e Nix, stanze visitate, pila, coda, inventario, sentiero ricostruito, Cuore e portale. Puoi:
+
+- usare **Avvia da terminale** per inserire i comandi del menu Java uno alla volta;
+- usare **Esegui scenario automatico** per vedere il percorso di riferimento completo.
+
+Il test di rendering senza browser è:
+
+```bash
+node java-missions/missione-03/tests/validate_ui.cjs
+```
+
 ## Vincoli didattici
 
 Pila, Coda e ListaConcatenata sono implementate mediante classi `Nodo` e riferimenti. Non sono usadas `java.util.Stack`, `LinkedList`, `ArrayDeque` o collezioni sostitutive. `ArrayList` è riservata all’inventario dei frammenti. Il frontend rappresenta gli stati emessi da Java e non sostituisce la logica di gioco.
