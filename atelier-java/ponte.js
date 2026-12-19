@@ -6,28 +6,28 @@ const bridgeSteps = [
     instruction: 'Unisci le rive con un rettangolo pieno. Dalla sagoma ricava l’angolo in alto a sinistra e le dimensioni dell’impalcato.',
     hint: 'Leggi le coordinate dei due angoli opposti della sagoma. La differenza fra le x dà la larghezza, quella fra le y l’altezza. Usa fillRect(x, y, larghezza, altezza).',
     color: '#754754',
-    goal: ''
+    target: [['fillRect', [22, 96, 206, 8]]]
   },
   {
     title: 'Disegna le arcate',
     instruction: 'Disegna tre arcate uguali con la metà superiore di un ovale largo 62 e alto 48. Ricava dalla sagoma la posizione della prima. Per ogni arcata successiva aumenta la x di 64 unità e mantieni la stessa y.',
     hint: 'Per drawArc(), usa la x dell’estremità sinistra e la y del punto più alto. Parti da 0 gradi e usa un’ampiezza di 180 gradi per tracciare la metà superiore.',
     color: '#754754',
-    goal: ''
+    target: [30, 94, 158].map(x => ['drawArc', [x, 104, 62, 48, 0, 180]])
   },
   {
     title: 'Aggiungi le traverse',
     instruction: 'Disegna le due traverse orizzontali. Leggi sulla tela le coordinate delle estremità tratteggiate.',
     hint: 'In drawLine(x1, y1, x2, y2), usa la stessa x1 a sinistra e la stessa x2 a destra per entrambe le traverse. Ogni traversa è orizzontale, quindi per quella linea y1 e y2 sono uguali.',
     color: bridgeRailColor,
-    goal: ''
+    target: [82, 91].map(y => ['drawLine', [25, y, 225, y]])
   },
   {
     title: 'Completa il parapetto',
     instruction: 'Collega la traversa superiore all’impalcato con sei montanti verticali equidistanti. Ricava dalla sagoma la posizione del primo e dell’ultimo.',
     hint: 'Fra sei montanti ci sono cinque intervalli. Sottrai la x del primo da quella dell’ultimo e dividi per cinque. Usa quel risultato per far crescere la x nel ciclo for, oppure per calcolare le sei posizioni.',
     color: bridgeRailColor,
-    goal: ''
+    target: [25, 65, 105, 145, 185, 225].map(x => ['drawLine', [x, 82, x, 96]])
   },
   {
     title: 'Accendi i lampioni',
@@ -35,7 +35,7 @@ const bridgeSteps = [
     hint: 'Imposta il colore con g.setColor(new Color(255, 224, 155)); prima dei due fillOval(). Per trovare l’angolo del riquadro, sottrai il raggio (5) sia dalla x sia dalla y del centro.',
     retry: 'Controlla di aver impostato il giallo caldo prima di disegnare e verifica le coordinate dei due cerchi.',
     color: bridgeRailColor,
-    goal: ''
+    target: [['setColor', ['rgb(255,224,155)']], ['fillOval', [60, 61, 10, 10]], ['fillOval', [180, 61, 10, 10]]]
   }
 ];
 
@@ -418,7 +418,8 @@ function drawingPixels(commands, color) {
   return new Uint32Array(data.buffer);
 }
 function createDrawingStages(steps) {
-  const targets = steps.map(step => readDrawingCode(step.goal));
+  // Ogni passaggio descrive le forme attese (le stesse della sagoma tratteggiata).
+  const targets = steps.map(step => step.target);
   const targetPixels = targets.map((commands, index) => drawingPixels(commands, steps[index].color));
   const guides = targets.map((commands, index) => {
     let color = steps[index].color;

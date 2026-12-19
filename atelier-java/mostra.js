@@ -14,14 +14,12 @@ import javax.swing.*;
 private final JPanel pannello = new JPanel();
 private final JLabel opera = new JLabel("La casa di sera", SwingConstants.CENTER);
 private final JPanel comandi = new JPanel();`,
-    goal: '',
     retry: 'Imposta BorderLayout sul pannello e aggiungi opera con BorderLayout.CENTER.'
   },
   {
     title: 'Riserva lo spazio per i comandi',
     instruction: 'Il pannello comandi è già dichiarato nel «Codice già pronto» del passaggio 1. Aggiungilo al pannello principale nella zona SOUTH. Sulla Tela comparirà una fascia sotto l’opera.',
     hint: 'Usa add() sullo stesso pannello del passaggio precedente. Passagli comandi e la costante della zona in basso.',
-    goal: '',
     retry: 'Usa pannello.add() con comandi e BorderLayout.SOUTH.'
   },
   {
@@ -30,7 +28,6 @@ private final JPanel comandi = new JPanel();`,
     hint: 'Questa volta setLayout() e add() vanno chiamati su comandi. FlowLayout.CENTER centra la fila e l’ordine delle due chiamate add() decide quale pulsante appare a sinistra.',
     readyCode: `JButton precedente = new JButton("Precedente");
 JButton successivo = new JButton("Successivo");`,
-    goal: '',
     retry: 'Controlla il FlowLayout centrato e l’ordine dei pulsanti nel pannello comandi.'
   },
   {
@@ -58,20 +55,83 @@ private void mostraSuccessivo() {
 successivo.addActionListener(evento -> {
     // Mostra l’opera successiva.
 });`,
-    goal: '',
     retry: 'Controlla che ogni pulsante richiami il metodo della direzione giusta nel proprio addActionListener().'
   }
 ];
 
-function exhibitionCodeMatches(index, source) {
-  const goal = exhibitionSteps[index].goal;
-  const variants = [goal];
-  if (index === 2) variants.push(goal.replace('new FlowLayout(FlowLayout.CENTER)', 'new FlowLayout()'));
-  if (index === 3) {
-    variants.push(goal.replace(/-> \{\s*(mostra\w+\(\));\s*\}/g, '-> $1'));
+// Componenti già pronti all’inizio di ogni passaggio della mostra.
+function exhibitionContext(index) {
+  const pannello = createSwingComponent('JPanel', []);
+  const opera = createSwingComponent('JLabel', [exhibitionArtTitles[0]]);
+  const comandi = createSwingComponent('JPanel', []);
+  const variables = { pannello, opera, comandi };
+  const state = { indice: 0, calls: [] };
+  if (index > 0) {
+    pannello.layout = createSwingComponent('BorderLayout', []);
+    pannello.children.push({ component: opera, zone: 'Center', layout: 'BorderLayout' });
   }
-  const tokens = javaCodeTokens(source).join(' ');
-  return variants.some(code => javaCodeTokens(code).join(' ') === tokens);
+  if (index > 1) pannello.children.push({ component: comandi, zone: 'South', layout: 'BorderLayout' });
+  if (index > 1) {
+    variables.precedente = createSwingComponent('JButton', ['Precedente']);
+    variables.successivo = createSwingComponent('JButton', ['Successivo']);
+  }
+  if (index > 2) {
+    comandi.layout = createSwingComponent('FlowLayout', ['flow-center']);
+    comandi.children.push({ component: variables.precedente }, { component: variables.successivo });
+  }
+  const move = (name, step) => () => {
+    state.calls.push(name);
+    state.indice = (state.indice + step + exhibitionArtTitles.length) % exhibitionArtTitles.length;
+    opera.text = exhibitionArtTitles[state.indice];
+  };
+  return { variables, state, methods: { mostraPrecedente: move('mostraPrecedente', -1), mostraSuccessivo: move('mostraSuccessivo', 1) } };
+}
+
+// Esegue il codice del passaggio e controlla il risultato: restituisce true o lancia un errore con il motivo.
+function exhibitionCodeMatches(index, source) {
+  const context = exhibitionContext(index);
+  const { pannello, opera, comandi, precedente, successivo } = context.variables;
+  const before = { pannello: pannello.children.length, comandi: comandi.children.length };
+  const run = runSwing(source, context);
+  const zoneOf = component => pannello.children.find(child => child.component === component);
+  if (index === 0) {
+    if (pannello.layout?.type !== 'BorderLayout') throw new Error('Imposta un BorderLayout sul pannello con pannello.setLayout(new BorderLayout()).');
+    const placed = zoneOf(opera);
+    if (!placed) throw new Error('Aggiungi opera al pannello con pannello.add(opera, BorderLayout.CENTER).');
+    if ((placed.zone ?? 'Center') !== 'Center') throw new Error('opera va nella zona centrale: usa BorderLayout.CENTER.');
+    if (placed.layout !== 'BorderLayout') throw new Error('Imposta il BorderLayout prima di aggiungere opera: la zona viene letta dal layout al momento di add().');
+    return true;
+  }
+  if (index === 1) {
+    const placed = zoneOf(comandi);
+    if (!placed) throw new Error('Aggiungi comandi al pannello principale con pannello.add(comandi, BorderLayout.SOUTH).');
+    if (placed.zone !== 'South') throw new Error('comandi va nella zona in basso: usa BorderLayout.SOUTH.');
+    if (pannello.children.length - before.pannello !== 1) throw new Error('In questo passaggio aggiungi al pannello solo comandi.');
+    return true;
+  }
+  if (index === 2) {
+    if (comandi.layout?.type !== 'FlowLayout' || comandi.layout.align !== 'flow-center') {
+      throw new Error('Imposta su comandi un FlowLayout centrato: comandi.setLayout(new FlowLayout(FlowLayout.CENTER)).');
+    }
+    const added = swingAdded(comandi, before.comandi).map(child => child.component);
+    if (added.length !== 2 || !added.includes(precedente) || !added.includes(successivo)) {
+      throw new Error('Aggiungi a comandi i due pulsanti, precedente e successivo.');
+    }
+    if (added[0] !== precedente) throw new Error('L’ordine di add() decide la posizione: aggiungi prima precedente, poi successivo.');
+    return true;
+  }
+  const checks = [[successivo, 'mostraSuccessivo', 1], [precedente, 'mostraPrecedente', 0], [precedente, 'mostraPrecedente', 3]];
+  for (const [button, method, expected] of checks) {
+    context.state.calls.length = 0;
+    swingClick(button);
+    const calls = context.state.calls;
+    if (calls.length !== 1 || calls[0] !== method) {
+      const done = calls.length ? calls.map(call => call + '()').join(' e ') : 'nessun metodo';
+      throw new Error('Il pulsante ' + button.text + ' richiama ' + done + ': deve richiamare solo ' + method + '().');
+    }
+    if (context.state.indice !== expected) throw new Error('Controlla i collegamenti dei due pulsanti.');
+  }
+  return true;
 }
 
 function renderExhibitionPreview(scene, built, interactive, onDemo, _finished, inGallery = false, galleryNavigation) {

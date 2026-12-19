@@ -1185,3 +1185,10 @@ button.exhibition-control:disabled { opacity: .65; }
   .canvas .exhibition-wall { gap: .12rem; padding: .18rem; }
   .canvas .exhibition-frame { padding: .15rem; }
 }
+
+/* Telefono: campi a 16px, così iPhone non ingrandisce la pagina quando si scrive. */
+@media (max-width: 740px) {
+  #workshop .code-editor,
+  #workshop .code-editor input,
+  #ticket-preview :is(input, select) { font-size: 16px; }
+}

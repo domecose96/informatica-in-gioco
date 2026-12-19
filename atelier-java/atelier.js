@@ -875,7 +875,7 @@ function loadDrawingProgress(frame) {
   }
   if (frame.id === 'citta' && saved?.cityVersion !== 6) {
     if (completed) {
-      const code = citySteps[cityListenerStep].goal;
+      const code = completedDrawingCode(frame, saved);
       return { ...saved, index: final, verified: true, code, moonCode: code, replaying: false };
     }
     if (hasDraft && saved.index >= cityMoonDrawingStep) {
@@ -909,10 +909,18 @@ function loadDrawingProgress(frame) {
     }
   }
   if (completed && (!verified || saved.index !== final)) {
-    return { ...saved, index: final, verified: true, code: frame.steps[final].goal, replaying: false };
+    return { ...saved, index: final, verified: true, code: completedDrawingCode(frame, saved), replaying: false };
   }
   if (!valid) return { index: 0, verified: false, code: frame.steps[0].starter ?? '', replaying: false };
   return { ...saved, verified, replaying: saved.replaying === true };
+}
+
+// Codice da mostrare per un quadro già completato: quello scritto dallo studente, se è ancora salvato.
+function completedDrawingCode(frame, saved) {
+  const final = frame.steps.length - 1;
+  if (saved?.index === final && typeof saved.code === 'string' && saved.code.trim()) return saved.code;
+  if (typeof saved?.moonCode === 'string' && frame.id === 'citta') return saved.moonCode;
+  return '// Quadro completato. Premi Rigioca per ricominciare.';
 }
 
 function saveDrawingProgress() {
@@ -1097,10 +1105,12 @@ function runCityMoon(button) {
   const frame = frames[2];
   const inWorkshop = button === workshopMoon;
   const progress = inWorkshop ? drawingProgress : loadDrawingProgress(frame);
-  const code = inWorkshop ? drawingEditor.value : progress.moonCode ?? citySteps[cityListenerStep].goal;
+  const code = drawingEditor.value;
   if (inWorkshop && !progress.verified && progress.checkedMoonCode !== code) return;
   try {
-    if (!drawingCodeMatches(frame, cityListenerStep, code)) throw new Error('Prima di provare il clic, collega al pulsante il metodo del passaggio precedente.');
+    // Un quadro già verificato o completato non richiede di rileggere il codice.
+    const checked = !inWorkshop || progress.verified;
+    if (!checked && !drawingCodeMatches(frame, cityListenerStep, code)) throw new Error('Prima di provare il clic, collega al pulsante il metodo del passaggio precedente.');
     changeCityLights(progress);
     if (inWorkshop && !progress.verified) {
       progress.moonCode = code;
@@ -1113,8 +1123,13 @@ function runCityMoon(button) {
 }
 
 function changeCityLights(progress) {
-  const code = progress.randomCode ?? citySteps[cityLightsStep].goal;
-  shuffleCityLights(drawingCodeMatches(frames[2], cityLightsStep, code) ? code : citySteps[cityLightsStep].goal);
+  let code = progress.randomCode;
+  try {
+    if (typeof code !== 'string' || !drawingCodeMatches(frames[2], cityLightsStep, code)) code = undefined;
+  } catch {
+    code = undefined;
+  }
+  shuffleCityLights(code);
   for (const canvas of document.querySelectorAll('canvas[data-city-interactive]')) {
     drawCity(canvas, citySteps.length, [], true, true);
   }

@@ -21,13 +21,6 @@ const cityWindows = cityBuildings.flatMap(([x, y]) =>
     return [x + 9 + column * 16, y + 13 + row * 16, 10, 9];
   })
 );
-const cityWindowCode = cityBuildings.map(([x, y]) => {
-  const draw = 'g.fillRect(' + (x + 9) + ' + colonna * 16, ' + (y + 13) + ' + riga * 16, 10, 9);';
-  return 'for (int riga = 0; riga < 4; riga++) {\n'
-    + '    for (int colonna = 0; colonna < 3; colonna++) {\n'
-    + '        ' + draw + '\n'
-    + '    }\n}';
-}).join('\n\n');
 
 const cityMoonDrawingStep = 2;
 const cityButtonStep = 3;
@@ -54,29 +47,26 @@ const citySteps = [
     instruction: 'Disegna tre rettangoli pieni fino alla strada. Sono larghi 60 unità. Leggi dalla sagoma i due angoli opposti di ciascun palazzo per ricavarne la posizione e l’altezza.',
     hint: 'In fillRect(x, y, larghezza, altezza), x e y indicano l’angolo in alto a sinistra. Sottrai la y del tetto dalla y della strada per calcolare l’altezza.',
     color: '#33405e',
-    goal: cityBuildings.map(rect => 'g.fillRect(' + rect.join(', ') + ');').join('\n')
+    target: cityBuildings.map(rect => ['fillRect', rect])
   },
   {
     title: 'Disponi le finestre',
     instruction: 'Ogni palazzo ha quattro piani e tre finestre per piano. Disegna rettangoli di 10 × 9 unità. Parti dall’angolo in alto a sinistra della prima finestra di ogni palazzo. Aumenta x di 16 per ogni colonna verso destra e y di 16 per ogni piano verso il basso.',
     hint: 'Leggi sulla tela l’angolo in alto a sinistra della prima finestra di ciascun palazzo. Fai un for per i piani e, al suo interno, un for per le colonne. Usa gli indici moltiplicati per 16.',
     color: cityWindowColor,
-    goal: cityWindowCode
+    target: cityWindows.map(rect => ['fillRect', rect])
   },
   {
     title: 'Disegna la luna e l’alone',
     instruction: 'Leggi le coordinate del puntino al centro della sagoma e riportale nei campi x e y. Nel campo r scrivi metà del diametro dell’alone (48). Usa g.setPaint(alone) e fillOval() per disegnare l’alone. Poi imposta il colore con g.setColor(coloreLuna) e disegna il disco di diametro 28.',
     hint: 'Leggi x e y sul punto al centro della sagoma e dividi il diametro dell’alone per due. In ogni fillOval() parti dall’angolo in alto a sinistra del riquadro, che trovi sottraendo il raggio a x e y del centro.',
-    exercise: 'moonDrawing',
-    goal: '' + haloOval.join(', ') + ');\n'
-      + 'g.setColor(coloreLuna);\ng.fillOval(' + moonOval.join(', ') + ');'
+    exercise: 'moonDrawing'
   },
   {
     title: 'Posiziona il pulsante della luna',
     instruction: 'Crea un JButton chiamato luna con etichetta "Luna". Usa luna.setBounds() con gli stessi quattro argomenti del fillOval() del disco, il cerchio più piccolo. Il gioco sovrappone il pulsante trasparente al disco. Nel passaggio finale lo userai per cambiare le luci con un clic sulla luna. Cerca setBounds nel Manuale per vedere come funziona in Swing.',
     hint: 'Crea il pulsante con JButton luna = new JButton("Luna");. In luna.setBounds(x, y, larghezza, altezza) riusa il riquadro del cerchio più piccolo.',
-    exercise: 'button',
-    goal: '' + moonOval.join(', ') + ');'
+    exercise: 'button'
   },
   {
     title: 'Scegli le luci a caso',
@@ -99,16 +89,14 @@ if (luciAccese[i]) {
 } else {
     g.setColor(new Color(40, 53, 77));    // Finestra spenta
 }`,
-    starter: 'for (int i = 0; i < luciAccese.length; i++) {\n    // Scegli lo stato di questa finestra\n}',
-    goal: ''
+    starter: 'for (int i = 0; i < luciAccese.length; i++) {\n    // Scegli lo stato di questa finestra\n}'
   },
   {
     title: 'Collega la luna',
     instruction: 'Collega il pulsante della luna al metodo del passaggio 5, richiamandolo prima di repaint(). Premi Verifica, poi clicca sulla luna per vedere se le luci cambiano.',
     hint: 'Quale metodo hai completato nel passaggio precedente per scegliere lo stato delle finestre? Il clic deve aggiornare quello stato prima che repaint() ridisegni la tela.',
     exercise: 'moon',
-    starter: cityListenerCode(),
-    goal: cityListenerCode('cambiaLuci();')
+    starter: cityListenerCode()
   }
 ];
 const cityDrawing = createDrawingStages(citySteps.slice(0, 2));
@@ -165,7 +153,8 @@ function cityExerciseMatches(exercise, commands) {
 }
 
 function shuffleCityLights(code) {
-  const positions = readDrawingCode(code, 'lights');
+  // Senza un codice valido salvato, ogni finestra riceve comunque un valore casuale.
+  const positions = code === undefined ? cityWindows.map((_, index) => index) : readDrawingCode(code, 'lights');
   for (const index of positions) cityLightPattern[index] = Math.random() < .5;
 }
 
