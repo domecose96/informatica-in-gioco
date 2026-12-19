@@ -11,11 +11,6 @@
   <title>Archivio Ombra — SQL Mystery</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/caso01-fascicolo-scomparso-sfondo.webp" as="image" type="image/webp">
-  <link rel="preload" href="assets/caso01-fascicolo-scomparso-documento.webp" as="image" type="image/webp">
-  <link rel="preload" href="assets/caso00-laboratorio-sfondo.webp" as="image" type="image/webp">
-  <link rel="preload" href="assets/caso00-laboratorio-documento.webp" as="image" type="image/webp">
-  <link rel="preload" href="assets/caso02-protocollo-fantasma-sfondo.webp" as="image" type="image/webp">
-  <link rel="preload" href="assets/caso02-protocollo-fantasma-documento.webp" as="image" type="image/webp">
   <link rel="stylesheet" href="styles.css?v=95">
 </head>
 <body>
@@ -124,7 +119,7 @@
         <button class="case-cta case-cta-main" id="startCaseThreeBtn" type="button" disabled><span class="case-cta-copy"><small>CASO 03 · PREPARAZIONE</small><strong>Preparazione database…</strong></span><span class="case-cta-seal" aria-hidden="true">03</span></button>
       </div>
       <aside class="case03-evidence">
-        <img src="assets/caso03-graduatoria.webp?v=3" alt="Ricevuta di protocollo sopra la graduatoria provvisoria di Manerbio. L’orario di consegna e i nomi dei tre assegnatari sono coperti.">
+        <img src="assets/caso03-graduatoria.webp?v=3" loading="lazy" decoding="async" alt="Ricevuta di protocollo sopra la graduatoria provvisoria di Manerbio. L’orario di consegna e i nomi dei tre assegnatari sono coperti.">
       </aside>
     </section>
 
@@ -143,7 +138,7 @@
         <p class="privacy-note">Aggregazioni, HAVING e sottoquery trasformano i registri di transito in una sequenza verificabile.</p>
       </div>
       <aside class="case02-evidence" aria-label="Registro comunale e busta ferroviaria del protocollo P-27">
-        <img src="assets/caso02-protocollo-fantasma-documento.webp" alt="Registro comunale bordeaux e busta ferroviaria contrassegnata P-27 e Consegnato">
+        <img src="assets/caso02-protocollo-fantasma-documento.webp" loading="lazy" decoding="async" alt="Registro comunale bordeaux e busta ferroviaria contrassegnata P-27 e Consegnato">
         <svg class="protocol-copy" viewBox="0 0 1122 1402" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <g transform="rotate(-4.3 284 1015)">
             <text x="284" y="1015">DESTINAZIONE</text>
@@ -369,7 +364,7 @@ WHERE data = '2026-10-31';</textarea>
     <div class="help-footer"><p><span>?</span>Se ti blocchi, usa i suggerimenti progressivi: l’ultimo orienta il ragionamento senza mostrare la query completa.</p><button class="case-cta case-cta-main case-cta-compact" id="beginBtn" type="button"><span class="case-cta-copy"><small>BRIEFING COMPLETATO</small><strong>Entra nell’archivio</strong></span><span class="case-cta-seal" aria-hidden="true">01</span></button></div>
   </dialog>
 
-  <audio id="ambientMusic" src="assets/moil-ruskerdax-cc0.mp3" loop preload="auto"></audio>
+  <audio id="ambientMusic" src="assets/moil-ruskerdax-cc0.mp3" loop preload="none"></audio>
   <script src="vendor/sql-wasm.js"></script>
   <script src="case03.js?v=3"></script>
   <script src="app.js?v=102"></script>

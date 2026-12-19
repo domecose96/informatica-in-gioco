@@ -1,6 +1,6 @@
 # Giochi informatica
 
-Quattro giochi didattici autonomi e un corso interattivo di SQL, accessibili da una home comune.
+Giochi didattici autonomi, le avventure Java Missions, il corso interattivo di SQL e lo strumento Exam Lab, accessibili da una home comune.
 
 ```text
 GIOCHI INFORMATICA/
@@ -20,7 +20,9 @@ GIOCHI INFORMATICA/
 │   ├── scripts/
 │   └── tests/
 ├── rete-zero/                 Sistemi e reti
-├── atelier-java/               Java e OOP
+├── atelier-java/              Java e OOP
+├── java-missions/             Avventure Java a capitoli (missioni 01, 02, 03)
+├── exam-lab/                  Editor d’esame (runtime Java/Python nel browser, Supabase)
 └── scripts/                   Anteprima e preparazione della pubblicazione
 ```
 
@@ -68,7 +70,7 @@ Il test SQL verifica anche che home, contatori e ordine del curriculum siano all
 python3 scripts/build-site.py
 ```
 
-La cartella generata `dist/` contiene i file web e la configurazione per GitHub Pages. Il ramo `gh-pages` pubblica questi file alla radice; `main` conserva sorgenti, documentazione e test. Tre piccole pagine di reindirizzamento nella sola distribuzione mantengono validi i vecchi link dei giochi e dei livelli.
+La cartella generata `dist/` contiene i file web e la configurazione per GitHub Pages; non va modificata a mano e si può cancellare in qualsiasi momento. La pubblicazione avviene con il workflow `.github/workflows/deploy.yml` (avvio manuale da GitHub → Actions → DomeCose Deploy), che rigenera `dist/` da `main` e la carica su GitHub Pages. Il ramo `gh-pages` non è più usato per pubblicare. Tre piccole pagine di reindirizzamento nella sola distribuzione mantengono validi i vecchi link dei giochi e dei livelli.
 
 La build genera metadati SEO, `sitemap.xml` e `robots.txt` dai file pubblicati. Una nuova cartella pubblica con un `index.html` viene rilevata automaticamente. Per assegnarle titolo, descrizione e immagine specifici, aggiungi la sua scheda in `scripts/site_seo.py`; altrimenti si usano i metadati o il testo della pagina. Le pagine tecniche e quelle con `noindex` restano fuori dalla sitemap.
 
@@ -80,6 +82,10 @@ Sito: https://www.domecose.it/
 
 Progressi e preferenze restano nel browser del visitatore. Il corso mantiene i salvataggi della versione precedente quando viene aperto dallo stesso indirizzo. Non occorre un server applicativo.
 
-## Prototipo Sistemi e reti
+## Sistemi e reti
 
-`rete-zero/` contiene **Rete Zero — La città isolata**, un primo episodio autonomo con tre missioni su IPv4 e subnetting. È accessibile dalla home locale; non è stato pubblicato.
+`rete-zero/` contiene **Rete Zero — La città isolata**, un primo episodio autonomo con tre missioni su IPv4 e subnetting. È pubblicato su https://www.domecose.it/rete-zero/.
+
+## Media
+
+Usa MP3 (96–128 kbps) per la musica e WebP per le immagini: niente WAV o PNG grandi nelle cartelle pubblicate. Per la musica di sottofondo metti `preload="none"` sul tag `<audio>`, così il file si scarica solo quando parte. `scripts/validate-layout.py` segnala come errore ogni file in `assets/` che nessuna pagina usa.

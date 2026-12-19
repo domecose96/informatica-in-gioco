@@ -82,6 +82,28 @@ const getRuntimeFile=name=>fetch(new URL('runtime/'+name,engineBase),{cache:'no-
 const classNames=files=>Object.keys(files).filter(name=>name.endsWith('.java')&&!name.endsWith('/CheckHarness.java')).map(name=>name.split('/').pop().slice(0,-5)).filter(name=>/^[A-Za-z_$][\w$]*$/.test(name));
 const keepProjectClasses=files=>{const refs=classNames(files).map(name=>`${name}.class`).join(',');return `\n        Class<?>[] projectClasses = new Class<?>[]{${refs}};\n        if (System.currentTimeMillis() == Long.MIN_VALUE) System.out.println(projectClasses);\n`};
 const reflectionBridge=files=>{const cases=classNames(files).map(name=>`if (n.equals("${name}")) return ${name}.class;`).join('\n        ');return `static Class<?> clazz(String n)throws Exception { ${cases} return Class.forName(n); }`};
+// Se il codice dello studente compila ma i test no, mancano metodi o costruttori: lo spieghiamo senza mostrare il file interno dei test.
+const harnessOnly=problems=>{const errors=(problems||[]).filter(x=>x.kind==='error');return errors.length>0&&errors.every(x=>/(^|\/)CheckHarness\.java$/.test(x.file||''))};
+function describeMissing(problem){
+ const text=String(problem.message||'');
+ let m=text.match(/constructor (\w+) in class \w+ cannot be applied to given types;[\s\S]*?found:\s*([^\n]*)/);
+ if(m)return `costruttore ${m[1]}(${m[2].replace(/java\.lang\.|java\.util\./g,'').replace(/no arguments/,'').trim()})`;
+ m=text.match(/symbol:\s*method (\w+)\(([^)]*)\)[\s\S]*?location:\s*(?:variable \w+ of type|class) (\w+)/);
+ if(m)return `metodo ${m[1]}(${m[2].replace(/java\.lang\.|java\.util\./g,'')}) in ${m[3]}`;
+ m=text.match(/symbol:\s*class (\w+)/);
+ if(m)return `classe ${m[1]}`;
+ m=text.match(/symbol:\s*variable (\w+)/);
+ if(m)return `campo o variabile ${m[1]}`;
+ return 'firma diversa da quella richiesta dalla traccia';
+}
+function missingMembers(chapter,problems,prefix){
+ const items=[...new Set((problems||[]).filter(x=>x.kind==='error').map(describeMissing).filter(x=>!x.includes('<nulltype>')))];
+ const tests=(chapter.tests||[]).map(source=>{
+  const own=items.filter(item=>{const name=(item.match(/^(?:costruttore|metodo|classe|campo o variabile) (\w+)/)||[])[1];return name&&new RegExp('\\b'+name+'\\s*\\(|new\\s+'+name+'\\b|\\b'+name+'\\b').test(source)});
+  return{ok:false,detail:own.length?'Manca: '+own.join(', ')+'.':'Qui non manca nulla: la verifica partirà quando avrai aggiunto gli elementi elencati nel terminale.'};
+ });
+ return{compiled:true,ok:false,output:prefix+'✓ Il tuo codice compila.\n✗ Per verificare gli obiettivi mancano ancora alcuni elementi richiesti dalla traccia:\n'+items.map(x=>'  • '+x).join('\n')+'\nControlla nomi, parametri e tipi di ritorno indicati nella traccia, poi riprova.',tests,events:[]};
+}
 async function execute(payload){
  cancelled=false;
  const manifest=await loadManifest(),chapter=manifest.find(x=>x.id===payload.chapter),track=payload.track||'all',mode=payload.mode||'verify';
@@ -99,6 +121,7 @@ async function execute(payload){
  }
  if(mode==='simulate')files=addFile(files,'Scenario.java',await getRuntimeFile('Scenario.java'));
  const compiled=await javaJob(files,'Main.java','',true);
+ if(mode==='verify'&&compiled.code!==0&&harnessOnly(compiled.problems))return missingMembers(chapter,compiled.problems,prefix);
  if(compiled.code!==0||(compiled.problems||[]).some(x=>x.kind==='error'))return{compiled:false,ok:false,output:prefix+(compiled.output||'')+(compiled.problems?.length?'\n'+formatProblems(compiled.problems):''),tests:[],events:[],problems:compiled.problems||[]};
  if(mode==='compile')return{compiled:true,ok:true,output:prefix+'✓ Compilazione riuscita.\n',tests:[],events:[],problems:compiled.problems||[]};
  if(mode==='verify'&&chapter.id!=='cuore'){

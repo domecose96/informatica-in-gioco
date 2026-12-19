@@ -13,9 +13,60 @@
     && Boolean(config.publishableKey && config.turnstileSiteKey);
   const formatter = new Intl.NumberFormat('it-IT');
   const controls = new Map();
+  const SUPABASE_MODULE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
+  const SESSION_KEY = 'domecose-arcade-feedback';
   let captchaScript;
   let sessionRequest;
   let client;
+  let clientRequest;
+
+  // The Supabase library is only needed to like a card or to read the likes
+  // of a visitor who already has a session; everyone else reads the public
+  // totals with a single lightweight request.
+  function loadClient() {
+    clientRequest ||= import(SUPABASE_MODULE).then(({ createClient }) => {
+      client = createClient(config.supabaseUrl, config.publishableKey, {
+        auth: { storageKey: SESSION_KEY, detectSessionInUrl: false }
+      });
+      return client;
+    }).catch(error => {
+      clientRequest = null;
+      throw error;
+    });
+    return clientRequest;
+  }
+
+  function hasStoredSession() {
+    try {
+      return Boolean(localStorage.getItem(SESSION_KEY));
+    } catch {
+      return false;
+    }
+  }
+
+  async function fetchLikeRows() {
+    if (client || hasStoredSession()) {
+      const { data, error } = await (await loadClient()).rpc('arcade_feedback');
+      if (error) throw error;
+      return data;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(`${config.supabaseUrl}/rest/v1/rpc/arcade_feedback`, {
+        method: 'POST',
+        headers: { apikey: config.publishableKey, 'Content-Type': 'application/json' },
+        body: '{}',
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error('Mi piace non disponibili');
+      return await response.json();
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
 
   function loadCaptcha() {
     if (window.turnstile) return Promise.resolve();
@@ -100,29 +151,33 @@
     }
   }
 
-  async function readPathCount(path) {
+  // Hourly snapshot of every counted page, aliases included (see
+  // scripts/fetch-view-counts.py): one request instead of one per alias.
+  function readPublishedCounts() {
+    publicCounts ||= fetchCounts('https://raw.githubusercontent.com/domecose96/informatica-in-gioco/public-view-counts/views.json?v=20261215-1');
+    return publicCounts;
+  }
+
+  const validCount = value => Number.isSafeInteger(value) && value >= 0;
+
+  async function readLiveCount(path) {
     const endpoint = 'https://domecose.goatcounter.com/counter/';
     const data = await fetchCounts(endpoint + encodeURIComponent(path) + '.json?start=1970-01-01', true);
     const count = data?.count;
-    let views = typeof count === 'string' && /^\d[\d.,\s]*$/.test(count)
+    const views = typeof count === 'string' && /^\d[\d.,\s]*$/.test(count)
       ? Number(count.replace(/\D/g, ''))
       : null;
-
-    // A cached 404 can still contain zero after GoatCounter has recorded visits.
-    if (!Number.isSafeInteger(views) || views === 0) {
-      publicCounts ||= fetchCounts('https://raw.githubusercontent.com/domecose96/informatica-in-gioco/public-view-counts/views.json?v=20261215-1');
-      const published = (await publicCounts)?.[path];
-      if (Number.isSafeInteger(published) && published >= 0) views = published;
-    }
-
     return Number.isSafeInteger(views) ? views : null;
   }
 
   async function readViews(path, element) {
     const alias = path.replace(/index\.html$/, '');
-    const counts = await Promise.all([path, alias].map(readPathCount));
-    if (counts.every(count => count === null)) return;
-    element.textContent = formatter.format(counts.reduce((sum, count) => sum + (count ?? 0), 0));
+    const [live, published] = await Promise.all([readLiveCount(path), readPublishedCounts()]);
+    // A cached 404 can still contain zero after GoatCounter has recorded visits.
+    const main = validCount(live) && live > 0 ? live : validCount(published?.[path]) ? published[path] : live;
+    const previous = validCount(published?.[alias]) ? published[alias] : null;
+    if (main === null && previous === null) return;
+    element.textContent = formatter.format((main ?? 0) + (previous ?? 0));
     element.parentElement.title = 'Visite registrate da GoatCounter, inclusi gli indirizzi precedenti';
   }
 
@@ -156,10 +211,10 @@
   async function refreshLikes() {
     if (likeRefresh || [...controls.values()].some(({ button }) => button.getAttribute('aria-busy') === 'true')) return;
     const revision = likeRevision;
-    likeRefresh = client.rpc('arcade_feedback');
+    likeRefresh = fetchLikeRows();
     try {
-      const { data, error } = await likeRefresh;
-      if (error || revision !== likeRevision) return;
+      const data = await likeRefresh;
+      if (revision !== likeRevision || !Array.isArray(data)) return;
       for (const row of data) {
         const control = controls.get(row.card_id);
         if (!control) continue;
@@ -174,10 +229,6 @@
 
   async function startLikes() {
     if (!configured || !location.protocol.startsWith('http')) return;
-    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
-    client = createClient(config.supabaseUrl, config.publishableKey, {
-      auth: { storageKey: 'domecose-arcade-feedback', detectSessionInUrl: false }
-    });
 
     for (const [id, { button, status, title }] of controls) {
       button.addEventListener('click', async () => {
@@ -186,6 +237,7 @@
         button.setAttribute('aria-busy', 'true');
         status.textContent = '';
         try {
+          await loadClient();
           await ensureSession();
           const result = await client.rpc('arcade_set_like', {
             p_card_id: id,

@@ -15,10 +15,10 @@
   const appPreview=!dhcpPreview&&(startChapterFive||localParams?.get('anteprima')==='applicativi');
   const storageKey=aclPreview?'rete-zero-acl-preview-v1':transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
   const avatars={
-    uomo:{file:'avatar-tecnico.png',role:'Tecnico'},
-    donna:{file:'avatar-tecnica.png',role:'Tecnica'},
-    occhiali:{file:'avatar-tecnico-occhiali.png',role:'Tecnico'},
-    ricci:{file:'avatar-tecnica-ricci.png',role:'Tecnica'}
+    uomo:{file:'avatar-tecnico.webp',role:'Tecnico'},
+    donna:{file:'avatar-tecnica.webp',role:'Tecnica'},
+    occhiali:{file:'avatar-tecnico-occhiali.webp',role:'Tecnico'},
+    ricci:{file:'avatar-tecnica-ricci.webp',role:'Tecnica'}
   };
   let state={curriculum:curriculumVersion,completed:0,studied:[],drafts:{},lessonDrafts:{},nextDayStage:0,avatar:null,badgeName:'',badgeAge:null};
   let hasSavedCampaign=false;
@@ -2208,7 +2208,7 @@
     const medal=medals[image];
     const dialog=$('medal-dialog');
     dialog.dataset.medal=image;
-    $('medal-image').src=`assets/medaglia-${image}.png`;
+    $('medal-image').src=`assets/medaglia-${image}.webp`;
     $('medal-title').textContent=medal.label;
     $('medal-message').textContent=medal.message;
     if(afterClose)dialog.addEventListener('close',afterClose,{once:true});
@@ -2229,7 +2229,7 @@
     const reserved='<li class="badge-award"><span class="badge-award-mark badge-award-placeholder" aria-hidden="true"></span><span class="visually-hidden">Posto riservato per una futura medaglia</span></li>';
     return awards.map(({image,earned,requirement}) => {
       const label=medals[image].label;
-      const content=`<img class="badge-award-mark" src="assets/medaglia-${image}.png" alt="" width="68" height="68">`;
+      const content=`<img class="badge-award-mark" src="assets/medaglia-${image}.webp" alt="" width="68" height="68">`;
       return `<li class="badge-award${earned?' earned':''}">
         ${earned?`<button class="badge-replay" type="button" data-medal="${image}" aria-label="Rivedi la medaglia ${label}" aria-haspopup="dialog">${content}</button>`:`${content}<span class="visually-hidden">${label}. ${requirement}</span>`}
       </li>`;

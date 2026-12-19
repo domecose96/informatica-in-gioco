@@ -117,7 +117,7 @@ async function runLevel(level, saved, expected, source) {
    assert.equal(q('#robot-collection-sequence').attrs['data-active'],'false','L’indicatore si spegne al termine della sequenza');
    assert.equal(q('#robot-actor').style['--x'],3,'Tre passi in entrambe le prove');
    assert.equal(q('#robot-step-values').textContent,'Batteria · 9/12');
-   if(button.textContent==='Casella vuota') assert.notEqual(q('#robot-actor').querySelector('img').src,'assets/robot-cuoricini.png','Niente cuoricini senza una moneta raccolta');
+   if(button.textContent==='Casella vuota') assert.notEqual(q('#robot-actor').querySelector('img').src,'assets/robot-cuoricini.webp','Niente cuoricini senza una moneta raccolta');
   }
   trialCount++;
   if([40,41].includes(level.number)) assert.equal(q('#robot-coin-counter').textContent,'Raccolte 3/3 · Disponibili 0');
@@ -169,7 +169,7 @@ async function checkGadgetPlayback() {
   });
   const image = actor.querySelector('img');
   const hasMagnet = ['26', '16L', '17L', '18L', '27'].includes(displayNumber);
-  assert.match(image.src, hasMagnet ? /magnete-v2\.png$/ : /sensore.*\.png$/);
+  assert.match(image.src, hasMagnet ? /magnete-v2\.webp$/ : /sensore.*\.webp$/);
 
   const controls = q('#robot-directions');
   const buttons = controls.children.filter(node => node.tag === 'button');

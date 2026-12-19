@@ -37,8 +37,8 @@ def check_folder(folder, boundary):
         if file.suffix == ".js":
             refs.extend(re.findall(r"['\"](assets/[^'\"]+)['\"]", source))
             if file.parent.name == "rete-zero" and file.name == "game.js":
-                refs.extend("assets/" + name for name in re.findall(r"\bfile:'([^']+\.png)'", source))
-                refs.extend(f"assets/medaglia-{name}.png" for name in re.findall(r"\bimage:'([^']+)', earned:", source))
+                refs.extend("assets/" + name for name in re.findall(r"\bfile:'([^']+\.(?:png|webp))'", source))
+                refs.extend(f"assets/medaglia-{name}.webp" for name in re.findall(r"\bimage:'([^']+)', earned:", source))
         for ref in refs:
             if "${" in ref:
                 continue

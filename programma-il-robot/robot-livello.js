@@ -455,13 +455,13 @@ function mountRobotLevel(level, replayIntro) {
   }
   const robotSprite = actor.querySelector('img');
   const upgradedSprites = magnetEquipped ? {
-    ready: 'assets/robot-officina-magnete-v2.png',
-    empty: 'assets/robot-scarico-magnete-v2.png',
-    charging: 'assets/robot-in-ricarica-magnete-v2.png'
+    ready: 'assets/robot-officina-magnete-v2.webp',
+    empty: 'assets/robot-scarico-magnete-v2.webp',
+    charging: 'assets/robot-in-ricarica-magnete-v2.webp'
   } : {
-    ready: 'assets/robot-officina-sensore-v2.png',
-    empty: 'assets/robot-scarico-sensore.png',
-    charging: 'assets/robot-in-ricarica-sensore.png'
+    ready: 'assets/robot-officina-sensore-v2.webp',
+    empty: 'assets/robot-scarico-sensore.webp',
+    charging: 'assets/robot-in-ricarica-sensore.webp'
   };
   if (sensorEquipped || magnetEquipped) {
     const upgradedSprite = new Image();
@@ -473,7 +473,7 @@ function mountRobotLevel(level, replayIntro) {
   }
   if (coinMode && !sensorEquipped && !magnetEquipped) {
     const happySprite = new Image();
-    happySprite.src = 'assets/robot-cuoricini.png';
+    happySprite.src = 'assets/robot-cuoricini.webp';
   }
   const chargingSprite = level.baseTiles && new Image();
   if (chargingSprite) {
@@ -513,7 +513,7 @@ function mountRobotLevel(level, replayIntro) {
     if (position.command === 'raccogliMoneta' && position.coinCollected) {
       if (magnetEquipped) actor.dataset.spriteState = 'magnet';
       else if (sensorEquipped) actor.dataset.spriteState = 'coin';
-      else robotSprite.src = 'assets/robot-cuoricini.png';
+      else robotSprite.src = 'assets/robot-cuoricini.webp';
     }
     const count = `Raccolte ${position.moneteRaccolte || 0}/${level.coinTotal} · Disponibili ${remaining.length}`;
     if (coinCounter.textContent !== count) coinCounter.textContent = count;

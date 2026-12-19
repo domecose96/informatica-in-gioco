@@ -28,9 +28,9 @@ window.MISSIONS = [
       "Inventario.java": "public class Inventario {\n\n}\n"
     },
     "tests": [
-      "fields(\"Frammento\",new String[]{\"id\",\"ricordo\",\"collegamento\",\"purificato\"},new Class[]{String.class,String.class,String.class,boolean.class}); Frammento f=new Frammento(\"F1\",\"Portale\",\"Ingresso\"); eq(f.getId(),\"F1\"); eq(f.getRicordo(),\"Portale\"); eq(f.getCollegamento(),\"Ingresso\"); eq(f.isPurificato(),false); f.purifica(); eq(f.isPurificato(),true); ok(f.toString().contains(\"Portale\"),\"toString deve mostrare il ricordo purificato\");",
-      "fields(\"Inventario\",new String[]{\"frammenti\"},new Class[]{ArrayList.class}); Inventario i=new Inventario(); eq(i.size(),0);",
-      "Inventario i=new Inventario(); Frammento f=new Frammento(\"F1\",\"A\",\"B\"); ok(i.aggiungi(f),\"Primo inserimento\"); ok(!i.aggiungi(new Frammento(\"F1\",\"Altro\",\"C\")),\"Duplicato di id\"); ok(!i.aggiungi(null),\"Null non ammessi\"); eq(i.size(),1);",
+      "fields(\"Frammento\",new String[]{\"id\",\"ricordo\",\"collegamento\",\"purificato\"},new Class[]{String.class,String.class,String.class,boolean.class}); Frammento f=new Frammento(\"F1\",\"Portale\",\"Ingresso\"); eq(f.getId(),\"F1\"); eq(f.getRicordo(),\"Portale\"); eq(f.getCollegamento(),\"Ingresso\");",
+      "Frammento f=new Frammento(\"F1\",\"Portale\",\"Ingresso\"); eq(f.isPurificato(),false); f.purifica(); eq(f.isPurificato(),true); ok(f.toString().contains(\"Portale\"),\"toString deve mostrare il ricordo purificato\");",
+      "fields(\"Inventario\",new String[]{\"frammenti\"},new Class[]{ArrayList.class}); Inventario i=new Inventario(); eq(i.size(),0); Frammento f=new Frammento(\"F1\",\"A\",\"B\"); ok(i.aggiungi(f),\"Primo inserimento\"); ok(!i.aggiungi(new Frammento(\"F1\",\"Altro\",\"C\")),\"Duplicato di id\"); ok(!i.aggiungi(null),\"Null non ammessi\"); eq(i.size(),1);",
       "Inventario i=new Inventario(); Frammento f=new Frammento(\"F1\",\"A\",\"B\"); i.aggiungi(f); eq(i.cerca(\"F1\"),f); eq(i.getFrammenti().get(0),f); f.purifica(); ok(i.cerca(\"F1\").isPurificato(),\"Riferimenti condivisi\");",
       "Inventario i=new Inventario(); i.aggiungi(new Frammento(\"F1\",\"A\",\"B\")); ok(i.contiene(\"F1\")); ok(!i.contiene(\"X\")); eq(i.cerca(\"X\"),null);"
     ],
@@ -102,10 +102,11 @@ window.MISSIONS = [
     ],
     "starter": "public class Pila {\n\n}\n",
     "tests": [
-      "Pila p=new Pila(); ok(p.isEmpty()); eq(p.size(),0); eq(p.pop(),null); eq(p.peek(),null);",
-      "Pila p=new Pila(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"),f2=new Frammento(\"F2\",\"C\",\"D\"); ok(p.push(f1)); ok(p.push(f2)); eq(p.size(),2); eq(p.peek(),f2); eq(p.pop(),f2); eq(p.pop(),f1); ok(p.isEmpty());",
-      "Pila p=new Pila(); ok(!p.push(null)); eq(p.size(),0); ok(p.isEmpty());",
-      "Pila p=new Pila(); Frammento f=new Frammento(\"F1\",\"A\",\"B\"); p.push(f); eq(p.peek(),f); f.purifica(); ok(p.peek().isPurificato(),\"La pila conserva il riferimento originale\"); eq(p.pop(),f); ok(p.push(new Frammento(\"F3\",\"E\",\"F\")),\"Riutilizzo dopo pila vuota\");",
+      "fields(\"Pila\",new String[]{\"cima\",\"dimensione\"},new Class[]{Nodo.class,int.class}); Pila p=new Pila(); ok(p.isEmpty()); eq(p.size(),0);",
+      "Pila p=new Pila(); ok(!p.push(null),\"push(null) deve restituire false\"); eq(p.size(),0); ok(p.isEmpty()); ok(p.push(new Frammento(\"F1\",\"A\",\"B\"))); eq(p.size(),1);",
+      "Pila p=new Pila(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"),f2=new Frammento(\"F2\",\"C\",\"D\"); p.push(f1); p.push(f2); eq(p.pop(),f2); eq(p.pop(),f1); eq(p.pop(),null); ok(p.isEmpty());",
+      "Pila p=new Pila(); eq(p.peek(),null); Frammento f=new Frammento(\"F1\",\"A\",\"B\"); p.push(f); eq(p.peek(),f); eq(p.size(),1); f.purifica(); ok(p.peek().isPurificato(),\"La pila conserva il riferimento originale\");",
+      "Pila p=new Pila(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"),f2=new Frammento(\"F2\",\"C\",\"D\"); p.push(f1); p.push(f2); eq(p.size(),2); eq(p.peek(),f2); p.pop(); eq(p.size(),1); eq(p.peek(),f1); p.pop(); ok(p.isEmpty()); ok(p.push(new Frammento(\"F3\",\"E\",\"F\")),\"Riutilizzo dopo pila vuota\"); eq(p.size(),1);",
       "Pila p=new Pila(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"),f2=new Frammento(\"F2\",\"C\",\"D\"); p.push(f1); p.push(f2); eq(p.contenuto(),\"F2 | F1\"); eq(p.pop(),f2); eq(p.contenuto(),\"F1\");"
     ],
     "track": "all",

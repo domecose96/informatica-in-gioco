@@ -1020,3 +1020,6 @@ body[data-view=home] .hero::after{background:linear-gradient(90deg,#061522e8 0%,
 @media(max-width:760px){
   #begin,#startAdventure,.cinematic .storyactions #code.hub-enter{white-space:normal}
 }
+
+/* Allineamento con le missioni 01 e 02: la home sta in una schermata desktop senza scorrere. */
+@media (min-width:1101px){body[data-view=home] .tileart{max-height:86px}}

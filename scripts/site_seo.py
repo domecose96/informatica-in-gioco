@@ -77,6 +77,34 @@ PAGES = {
         "VideoGame", "atelier-java/assets/museo.webp",
         "Il museo di Atelier Java", "Grafica e programmazione Java Swing",
     ),
+    "java-missions/index.html": Metadata(
+        "Java Missions · Avventure per imparare Java | DomeCose",
+        "Impara Java giocando: missioni a capitoli su classi, oggetti, ereditarietà, "
+        "polimorfismo e strutture dati, con il codice che si compila nel browser.",
+        "VideoGame", "java-missions/missione-01/assets/hollow/cover.webp",
+        "Copertina di una missione di Java Missions", "Programmazione Java e OOP",
+    ),
+    "java-missions/missione-01/index.html": Metadata(
+        "Il mistero di Villa Hollow · Missione Java su classi e array | DomeCose",
+        "Esplora Villa Hollow e restituisci i ricordi ai cinque custodi: sette capitoli "
+        "per imparare classi, oggetti, array e interazione tra oggetti in Java.",
+        "VideoGame", "java-missions/missione-01/assets/hollow/cover.webp",
+        "Villa Hollow, copertina della missione", "Programmazione Java e OOP",
+    ),
+    "java-missions/missione-02/index.html": Metadata(
+        "Operazione Natale · Missione Java su ereditarietà e polimorfismo | DomeCose",
+        "Ricostruisci in Java il sistema delle consegne di Natale: nove capitoli su "
+        "classi, ereditarietà e polimorfismo, da completare prima di mezzanotte.",
+        "VideoGame", "java-missions/missione-02/assets/prologue.webp",
+        "Il Polo Nord di Operazione Natale", "Programmazione Java e OOP",
+    ),
+    "java-missions/missione-03/index.html": Metadata(
+        "Il labirinto di ghiaccio · Missione Java su pile, code e liste | DomeCose",
+        "Esplora il labirinto con Kai e Nix e riattiva il portale: sei capitoli per "
+        "imparare pila, coda e liste concatenate in Java.",
+        "VideoGame", "java-missions/missione-03/assets/cover.webp",
+        "Il labirinto di ghiaccio, copertina della missione", "Strutture dati in Java",
+    ),
     "lezioni/sql/index.html": Metadata(
         "Corso SQL interattivo · Dalle tabelle alle transazioni | DomeCose",
         "Impara SQL passo dopo passo: progetta tabelle, interroga i dati e affronta JOIN, "

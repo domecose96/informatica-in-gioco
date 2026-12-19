@@ -1055,9 +1055,9 @@ const SQL_I18N = (() => {
     "expression"
   ],
   "sql.dialect": [
-    "Il laboratorio usa un motore SQL didattico personalizzato, non un DBMS completo. Si ispira allo standard SQL e ad alcuni dialetti: i confronti numero/stringa non convertono automaticamente i tipi e la divisione per zero restituisce NULL con un avviso.",
-    "This lab uses a custom educational SQL engine, not a full DBMS. It draws on standard SQL and selected dialects: number/string comparisons do not coerce types automatically, and division by zero returns NULL with a warning.",
-    "Ce laboratoire utilise un moteur SQL pédagogique personnalisé, et non un SGBD complet. Il s’inspire du SQL standard et de certains dialectes : les comparaisons nombre/chaîne ne convertissent pas automatiquement les types et la division par zéro renvoie NULL avec un avertissement."
+    "Il laboratorio usa un motore SQL didattico personalizzato, non un DBMS completo. Si ispira allo standard SQL e ad alcuni dialetti: i confronti numero/stringa non convertono automaticamente i tipi, la divisione tra interi restituisce un decimale (7 / 2 = 3.5, come in MySQL, mentre PostgreSQL, SQLite e SQL Server restituiscono 3) e la divisione per zero restituisce NULL con un avviso.",
+    "This lab uses a custom educational SQL engine, not a full DBMS. It draws on standard SQL and selected dialects: number/string comparisons do not coerce types automatically, dividing integers returns a decimal (7 / 2 = 3.5, as in MySQL, whereas PostgreSQL, SQLite and SQL Server return 3), and division by zero returns NULL with a warning.",
+    "Ce laboratoire utilise un moteur SQL pédagogique personnalisé, et non un SGBD complet. Il s’inspire du SQL standard et de certains dialectes : les comparaisons nombre/chaîne ne convertissent pas automatiquement les types, la division entre entiers renvoie un décimal (7 / 2 = 3.5, comme dans MySQL, alors que PostgreSQL, SQLite et SQL Server renvoient 3) et la division par zéro renvoie NULL avec un avertissement."
   ],
   "meta.duration": [
     "Durata spiegazione",
