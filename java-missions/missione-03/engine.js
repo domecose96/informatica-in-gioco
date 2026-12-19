@@ -38,6 +38,45 @@ function makeWorker(source,job,timeoutMs=45000,hooks={}){
 async function javaJob(files,main,input,check=false,hooks={}){const source=await loadScriptOnce();if(cancelled)return{code:124,output:'Esecuzione interrotta dall’utente.',problems:[]};return makeWorker(source,{main,files,check,input},45000,hooks)}
 const parseEvents=text=>String(text).split(/\r?\n/).filter(line=>line.startsWith('@JM\t')).map(line=>line.split('\t').slice(1));
 const parseTimeline=text=>(String(text).match(/[^\n]*\n|[^\n]+$/g)||[]).map(line=>line.startsWith('@JM\t')?{event:line.replace(/\r?\n$/,'').slice(4).split('\t')}:{text:line});
+async function scenarioResult(files,mode,input){
+ const source=(files['Scenario.java']||'').replace('String mode=args.length==0?"demo":args[0];',`String mode=${JSON.stringify(mode)};`);
+ const result=await javaJob({...files,'Scenario.java':source},'Scenario.java',input,false);
+ if(result.code!==0)throw new Error(result.output||'Esecuzione dello scenario interrotta.');
+ return{events:parseEvents(result.output),output:result.output};
+}
+const select=(list,key)=>list.filter(e=>e[0]===key);
+async function finalChecks(files){
+ const results=[];
+ const test=async fn=>{try{await fn();results.push({ok:true,detail:'Verifica superata'})}catch(error){results.push({ok:false,detail:String(error.message||error).slice(0,500)})}};
+ const run=async mode=>scenarioResult(files,mode,'');
+ await test(async()=>{
+  const{events}=await run('normal');
+  const esito=select(events,'ESITO').at(-1);
+  if(!esito||esito[1]!=='VITTORIA')throw new Error('Il percorso di vittoria non termina con VITTORIA.');
+  if(select(events,'RACCOLTA').length!==4)throw new Error('Attesi quattro frammenti recuperati.');
+  const purificati=select(events,'PURIFICATO').map(e=>e[1]).join(',');
+  if(purificati!=='Galleria Ovest,Galleria Est,Ponte Spezzato,Vicolo Cieco')throw new Error('Purificazione FIFO non corretta: '+purificati);
+  if(!select(events,'CUORE').some(e=>e[1]==='true'&&e[2]==='true'))throw new Error('Cuore e portale non attivati.');
+  if(select(events,'INDIETRO').length<14)throw new Error('Il ritorno fisico non usa la Pila.');
+  const ultimo=select(events,'STATO').at(-1);
+  if(!ultimo||ultimo[1]!=='0'||ultimo[5]!=='true'||ultimo[6]!=='true')throw new Error('Stato finale non coerente con il ritorno al Portale.');
+  if(!select(events,'PERCORSO').length)throw new Error('Il sentiero non è stato ricostruito.');
+ });
+ await test(async()=>{
+  const{events}=await run('missing');
+  if(select(events,'CUORE').length)throw new Error('Il Cuore non deve attivarsi con frammenti mancanti.');
+  if(!select(events,'AVVISO').some(e=>e[1].includes('Frammenti')))throw new Error('Manca il diagnostico sui frammenti.');
+  const esito=select(events,'ESITO').at(-1);
+  if(!esito||esito[1]!=='ABBANDONO')throw new Error('Lo scenario missing deve terminare con ABBANDONO.');
+ });
+ await test(async()=>{
+  const invalid=await run('invalid'),eof=await run('eof');
+  if(!select(invalid.events,'AVVISO').length)throw new Error('Input non valido non diagnosticato.');
+  const a=select(invalid.events,'ESITO').at(-1),b=select(eof.events,'ESITO').at(-1);
+  if(!a||a[1]!=='IN_CORSO'||!b||b[1]!=='IN_CORSO')throw new Error('EOF deve terminare con IN_CORSO.');
+ });
+ return results;
+}
 const addFile=(files,name,source)=>({...files,[name]:source});
 const getRuntimeFile=name=>fetch(new URL('runtime/'+name,engineBase),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Runtime di supporto non disponibile: '+name);return r.text()});
 const classNames=files=>Object.keys(files).filter(name=>name.endsWith('.java')&&!name.endsWith('/CheckHarness.java')).map(name=>name.split('/').pop().slice(0,-5)).filter(name=>/^[A-Za-z_$][\w$]*$/.test(name));
@@ -52,11 +91,13 @@ async function execute(payload){
  const prefix='$ javac progetto Java\n';
  const formatProblems=items=>(items||[]).map(x=>`${x.kind==='warning'?'Avviso':'Errore'} ${x.file||''}:${x.line||0}:${x.col||0} — ${x.message||'Diagnostica Java'}`).join('\n');
  if(chapter.id==='cuore'||mode==='simulate')files=addFile(files,'GhiaccioIO.java',await getRuntimeFile('GhiaccioIO.java'));
- if(mode==='verify'&&chapter.id!=='cuore'){
+ if(mode==='verify'){
   const harness=await getRuntimeFile('CheckHarness.java');
   const tests=(chapter.tests||[]).map((test,i)=>`test(${i},()->{${test.replaceAll('Class.forName(','clazz(')}});`).join('\n');
   files=addFile(files,'CheckHarness.java',harness.replace('// INSERT_BRIDGE',reflectionBridge(files)).replace('// INSERT_TESTS',keepProjectClasses(files)+'\n        '+tests));
+  if(chapter.id==='cuore')files=addFile(files,'Scenario.java',await getRuntimeFile('Scenario.java'));
  }
+ if(mode==='simulate')files=addFile(files,'Scenario.java',await getRuntimeFile('Scenario.java'));
  const compiled=await javaJob(files,'Main.java','',true);
  if(compiled.code!==0||(compiled.problems||[]).some(x=>x.kind==='error'))return{compiled:false,ok:false,output:prefix+(compiled.output||'')+(compiled.problems?.length?'\n'+formatProblems(compiled.problems):''),tests:[],events:[],problems:compiled.problems||[]};
  if(mode==='compile')return{compiled:true,ok:true,output:prefix+'✓ Compilazione riuscita.\n',tests:[],events:[],problems:compiled.problems||[]};
@@ -66,8 +107,14 @@ async function execute(payload){
   for(const line of result.output.split(/\r?\n/)){if(!line.startsWith('@TEST\t'))continue;const[,i,ok,detail]=line.split('\t');if(tests[Number(i)])tests[Number(i)]={ok:ok==='OK',detail}}
   return{compiled:true,ok:result.code===0&&tests.every(x=>x.ok),output:prefix+'✓ Compilazione riuscita.\n',tests,events:[]};
  }
- if(mode==='verify'&&chapter.id==='cuore')return{compiled:true,ok:false,output:prefix+'La validazione finale sarà disponibile con lo scenario del labirinto.\n',tests:[],events:[]};
- let main=mode==='simulate'?'Main.java':'Main.java';
+ if(mode==='verify'&&chapter.id==='cuore'){
+  const result=await javaJob(files,'CheckHarness.java','',false);
+  const methodTests=(chapter.tests||[]).map(()=>({ok:false,detail:'Test non completato.'}));
+  for(const line of result.output.split(/\r?\n/)){if(!line.startsWith('@TEST\t'))continue;const[,i,ok,detail]=line.split('\t');if(methodTests[Number(i)])methodTests[Number(i)]={ok:ok==='OK',detail}}
+  const tests=[...methodTests,...await finalChecks(files)];
+  return{compiled:true,ok:result.code===0&&tests.every(x=>x.ok),output:prefix+'✓ Compilazione riuscita.\n',tests,events:[]};
+ }
+ let main=mode==='simulate'?'Scenario.java':'Main.java';
  if(mode==='run'){
   const candidates=[...new Set([payload.mainFile,'Main.java',...Object.keys(files)]).values()].filter(Boolean);
   main=candidates.find(name=>typeof files[name]==='string'&&/(?:public\s+static|static\s+public)\s+void\s+main\s*\(\s*(?:java\.lang\.)?String\s*(?:\[\s*\]|\.\.\.)\s*\w+/.test(files[name]));
