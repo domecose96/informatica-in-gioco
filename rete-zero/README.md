@@ -1,15 +1,28 @@
 # Rete Zero — La città isolata
 
-Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e quattro interventi negli edifici del primo distretto.
+Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e gli interventi negli edifici di Valle Nord, in sette capitoli.
 
 ## Percorso
 
-1. Entra nell’Istituto Galilei. Studia e supera otto moduli su IPv4, maschere, FLSM, rete/broadcast/host, VLSM, default gateway, CLI host e CLI router.
-2. Ottieni il tesserino da tecnico. Le risposte corrette assegnano 25 XP per prova, una sola volta.
-3. Raggiungi ospedale, protezione civile e Municipio in sequenza, poi torna alla Protezione civile per il piano VLSM. Configura i dispositivi dal terminale e controlla i risultati prima di confermare il ripristino. Ogni intervento assegna 100 XP una sola volta.
-4. La centrale mostra tesserino, avanzamento e prossimo incarico. Strumenti apre il banco IPv4 e il manuale dei comandi CLI dalla città e durante gli interventi.
+| Capitolo | Scuola (Istituto Galilei) | Interventi | Medaglia |
+|---|---|---|---|
+| 1 | 8 prove: IPv4, maschere, FLSM, rete/broadcast/host, VLSM, gateway, CLI host e router | Ospedale, Protezione civile (×2), Municipio | Tecnico di base (scuola), Tecnico operativo |
+| 2 | Rotte statiche, diagnosi con tracert, RIP | Richiesta di assistenza (3 sedi), Municipio con RIP | Tecnico specialista |
+| 3 | VLAN, interface range, trunk 802.1Q, routing tra VLAN, STP | Palazzo dei servizi | Tecnico di distretto |
+| 4 | DHCP su server e router, esclusioni, relay | Biblioteca, Centro reti e Mercato | Tecnico dei servizi di rete |
+| 5 | DNS e HTTP | Mercato (sito), Centro sportivo (DNS) | Tecnico dei servizi applicativi |
+| 6 | Posta (SMTP/POP3) e FTP | Avviso di posta, Piano dei turni FTP | Tecnico di posta e FTP |
+| 7 | ACL standard ed estese, interfaccia e direzione, diagnosi | Archivio riservato, Posta bloccata | Tecnico del controllo degli accessi |
 
-I progressi restano nel browser. I progressi del precedente prototipo vengono conservati, se presenti. Ricomincia azzera solo questo gioco. Elena cambia messaggio con le prove completate e con ciascun intervento. Il primo distretto si conclude con tre sedi riconnesse; non sono ancora presenti altri distretti giocabili.
+Le prove assegnano 25 XP e gli interventi 100 XP, una sola volta. Il titolo sul tesserino è quello dell'ultima medaglia ottenuta. I progressi restano nel browser (`rete-zero-city-v2`); Ricomincia permette di ripartire da un capitolo già raggiunto.
+
+## Terminali
+
+Tutti i terminali Cisco usano lo stesso lettore di comandi (`cli.js`): ogni parola chiave si può abbreviare finché resta univoca, come su IOS (`en`, `conf t`, `int g0/1`, `no shut`, `sh ip int br`, `sw mo acc`). In ogni capitolo esistono `show running-config` e, dalla configurazione, `do show …`. I prompt seguono IOS, comprese le sottointerfacce `(config-subif)#`. I campi non usano correttore né maiuscole automatiche.
+
+## Banco di calcolo
+
+Strumenti apre il banco IPv4 e il manuale dei comandi CLI. Finché il capitolo 1 non è concluso il banco mostra solo l'indirizzo in binario con i bit di rete e di host: rete, maschera, broadcast e host li calcola lo studente. Il calcolo completo si sblocca con il ripristino del distretto.
 
 ## Avvio e navigazione
 
@@ -39,6 +52,8 @@ Home torna al laboratorio dei giochi. Come si gioca apre la guida, mentre la not
 `node tests/validate-spatial.cjs`
 
 `node tests/validate-discovery.cjs`
+
+`node tests/validate-cli.cjs`
 
 ## Riferimenti
 

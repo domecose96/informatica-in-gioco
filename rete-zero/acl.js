@@ -288,15 +288,18 @@
       return [`${standard?'Standard':'Extended'} IP access list ${id}`,...lines].join('\n');
     }).join('\n');
   }
+  const ftpGreeting=target=>'Servizio FTP di '+(target.host??target.name??target.ip);
   function routerPrompt(session){
     return 'R-ACL'+({user:'>',exec:'#',global:'(config)#',interface:'(config-if)#'}[session.mode]??'>');
   }
   function runRouter(lab,scenario,session,input,readOnly=false){
-    const text=input.trim().toLowerCase().replace(/\s+/g,' ');
-    const command=text.replace(/^do /,'');
+    // Stesse abbreviazioni Cisco degli altri capitoli (cli.js)
+    const configMode=['global','interface'].includes(session.mode);
+    const text=root.ReteZeroCli.normalize(input,configMode).toLowerCase();
+    const command=configMode?text.replace(/^do /,''):text;
     if(text==='enable'&&session.mode==='user'){session.mode='exec';return '';}
     if(text==='disable'&&session.mode==='exec'){session.mode='user';return '';}
-    if(['configure terminal','conf t'].includes(text)&&session.mode==='exec'){session.mode='global';return '';}
+    if(text==='configure terminal'&&session.mode==='exec'){session.mode='global';return '';}
     if(text==='end'&&['global','interface'].includes(session.mode)){session.mode='exec';return '';}
     if(text==='exit'){session.mode=({interface:'global',global:'exec',exec:'user'})[session.mode]??'user';return '';}
     if(/^show (?:ip )?access-lists?$/.test(command)){
@@ -309,8 +312,14 @@
       if(scenario.inspectConfiguration&&!readOnly&&output)(lab.inspection??={}).lists=true;
       return output;
     }
-    if(command==='show running-config')return [showLists(lab,false),...scenario.devices.map(device=>
-      `interface ${device.port}\n`+Object.entries(lab.bindings[device.port]??{}).map(([dir,id])=>` ip access-group ${id} ${dir}`).join('\n'))].join('\n');
+    if(command==='show running-config'){
+      if(session.mode==='user')return '% Digita prima enable: show running-config richiede la modalità privilegiata.';
+      return ['Building configuration...','!','hostname R-ACL','!',
+        ...scenario.devices.flatMap(device=>[`interface GigabitEthernet${device.port.slice(2)}`,` ip address ${device.gateway} 255.255.255.0`,
+          ...Object.entries(lab.bindings[device.port]??{}).map(([dir,id])=>` ip access-group ${id} ${dir}`),'!']),
+        ...Object.entries(lab.lists).flatMap(([id,rules])=>rules.map(rule=>`access-list ${id} ${rule.text}`)),
+        '!','end'].join('\n');
+    }
     if(command==='show ip interface'||command.startsWith('show ip interface ')){
       const selected=command.slice('show ip interface'.length).trim().replace('gigabitethernet','gi');
       const interfaces=scenario.devices.filter(device=>!selected||device.port===selected);
@@ -318,7 +327,7 @@
         Object.values(lab.bindings[device.port]??{}).some(number=>lab.lists[number]?.length)))){
         (lab.inspection??={}).interfaces=true;
       }
-      return interfaces.length?interfaces.map(device=>`${device.port} è UP\n  Indirizzo: ${device.gateway}/24\n  ACL in: ${lab.bindings[device.port]?.in??'—'} · ACL out: ${lab.bindings[device.port]?.out??'—'}`).join('\n'):'Interfaccia sconosciuta.';
+      return interfaces.length?interfaces.map(device=>`GigabitEthernet${device.port.slice(2)} è UP\n  Indirizzo: ${device.gateway}/24\n  ACL in: ${lab.bindings[device.port]?.in??'—'} · ACL out: ${lab.bindings[device.port]?.out??'—'}`).join('\n'):'Interfaccia sconosciuta.';
     }
     const iface=text.match(/^int(?:erface)? (?:gi|gigabitethernet)(0\/[0-2])$/);
     if(iface&&['global','interface'].includes(session.mode)){session.mode='interface';session.port='gi'+iface[1];return '';}
@@ -397,10 +406,10 @@
     if(!target)return 'Destinazione sconosciuta. Consulta la scheda tecnica.';
     const allowed=probeService(lab,device,target,service);
     if(command==='ftp'){
-      const attempt=`Trying to connect...${target.ip}`;
+      // Stessi messaggi del client FTP del capitolo 6
       return allowed
-        ? `${attempt}\nConnected to ${target.ip}\n220- Welcome to PT Ftp server`
-        : `${attempt}\n\n%Error opening ftp://${target.ip}/ (Timed out)\n\n(Disconnecting from ftp server)`;
+        ? `Connesso a ${target.ip}.\n220 ${ftpGreeting(target)}.`
+        : `Impossibile connettersi al server FTP ${target.ip}: nessuna risposta (traffico bloccato).`;
     }
     if(command==='telnet'){
       const attempt=`Trying ${target.ip}...`;
@@ -408,7 +417,7 @@
       const greetings={
         smtp:`220 ${target.host} ESMTP ready`,
         pop3:'+OK POP3 server ready',
-        ftp:'220- Welcome to PT Ftp server'
+        ftp:`220 ${ftpGreeting(target)}.`
       };
       return [attempt,`Connected to ${target.ip}.`,greetings[service]].filter(Boolean).join('\n');
     }

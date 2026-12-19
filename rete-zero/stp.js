@@ -148,14 +148,19 @@
       append(`${prompt.textContent} ${raw}`,true);
       remember(raw);
       input.value='';
-      const command=raw.toLowerCase().replace(/\s+/g,' ');
+      let command=raw.toLowerCase().replace(/\s+/g,' ');
       if(source<2){
-        const {mode}=terminal;
-        const hostname=/^hostname ([a-z0-9][a-z0-9-]{0,62})$/i.exec(raw.replace(/\s+/g,' '));
-        const port=/^(?:interface|int) (?:gi|gigabitethernet)0\/([12])$/.exec(command);
+        let {mode}=terminal;
+        const configMode=mode==='config'||mode==='port';
+        const typed=ReteZeroCli.normalize(raw,configMode);
+        command=typed.toLowerCase();
+        // do show … dalle modalità di configurazione
+        if(configMode&&command.startsWith('do show ')){command=command.slice(3);mode='exec';}
+        const hostname=/^hostname ([a-z0-9][a-z0-9-]{0,62})$/i.exec(typed);
+        const port=/^interface gi0\/([12])$/.exec(command);
         if(command==='enable'&&mode==='user')terminal.mode='exec';
         else if(command==='disable'&&mode==='exec')terminal.mode='user';
-        else if(['configure terminal','conf t'].includes(command)&&mode==='exec'){
+        else if(command==='configure terminal'&&mode==='exec'){
           terminal.mode='config';
           append('Enter configuration commands, one per line.  End with CNTL/Z.');
         }else if(command==='end'&&(mode==='config'||mode==='port'))terminal.mode='exec';
@@ -184,7 +189,12 @@
           }
           append(inspect(lab,source));
           changed();
-        }else append('% Invalid input detected.');
+        }else if(command==='show running-config'&&mode!=='user'){
+          append(['Building configuration...','!','hostname '+lab.switchNames[source],'!','spanning-tree mode rapid-pvst',...(source===0?['spanning-tree vlan 30 priority 24576']:[]),'!',
+            ...(source===1?[0,1].flatMap(link=>['interface GigabitEthernet0/'+(link+1),' switchport mode trunk',...(lab.links[link]?[]:[' shutdown']),'!']):['interface GigabitEthernet0/1',' switchport mode trunk','!','interface GigabitEthernet0/2',' switchport mode trunk','!']),
+            'end'].join('\n'));
+        }else if(command==='show running-config')append('% Digita prima enable: show running-config richiede la modalità privilegiata.');
+        else append('% Invalid input detected.');
         updatePrompt();
         scrollOutput();
         return;

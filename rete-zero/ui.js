@@ -106,3 +106,27 @@
   document.addEventListener('pointerdown',()=>{if(settings.enabled)play();},{once:true});
   sync();
 })();
+
+/* Campi di testo: niente correttore né maiuscola automatica sul telefono,
+   così i comandi e gli indirizzi arrivano come sono stati digitati. */
+(() => {
+  'use strict';
+  const selector='input:not([type]),input[type="text"],input[type="search"],input[type="password"],input[type="number"],textarea';
+  const keepNatural=input=>input.name==='badgeName';
+  function plain(input){
+    if(keepNatural(input)||input.dataset.plainText)return;
+    input.dataset.plainText='1';
+    input.setAttribute('autocapitalize','off');
+    input.setAttribute('autocorrect','off');
+    input.spellcheck=false;
+    if(!input.hasAttribute('autocomplete'))input.setAttribute('autocomplete','off');
+  }
+  const scan=root=>{
+    if(root.matches?.(selector))plain(root);
+    root.querySelectorAll?.(selector).forEach(plain);
+  };
+  scan(document);
+  new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)scan(node);
+  }).observe(document.body,{childList:true,subtree:true});
+})();

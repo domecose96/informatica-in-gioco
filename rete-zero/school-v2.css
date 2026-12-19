@@ -3507,3 +3507,52 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   .school-screen [data-school-chapter="7"] .practice { overflow-y: auto; }
   [data-school-chapter="7"] .routing-school-practice { flex: 1 0 auto; }
 }
+
+/* Telefono e tablet: almeno 16px nei campi, così iOS non ingrandisce la pagina a ogni tocco. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Telefono: più spazio e testo leggibile per le risposte dei terminali. */
+@media (max-width: 700px) {
+  .terminal-screen,
+  .mission-terminal-output,
+  .mission-screen .mission-terminal-output,
+  .mission-screen .mission-workspace.with-prompt .mission-terminal-output,
+  :is(.transfer-field-mission, .acl-field-mission) .mission-terminal-output {
+    height: 240px !important;
+    min-height: 240px !important;
+    max-height: none !important;
+    flex: none;
+    overflow: auto;
+    font-size: 12px !important;
+    line-height: 1.5;
+  }
+  .training-terminal,
+  .routing-console,
+  .routing-school-practice,
+  .school-screen .practice,
+  .school-screen .lesson-columns {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .training-terminal,
+  .routing-console { flex: none !important; }
+}
+
+/* Telefono: switch e router leggibili negli schemi degli interventi;
+   l'icona si riduce solo quando mostra le etichette delle porte. */
+@media (max-width: 700px) {
+  .routing-intervention .field-local-path li:has(.routing-router-ports) img,
+  .routing-intervention .municipal-lan-path li > .routing-node .routing-router-diagram img {
+    max-width: 56px;
+  }
+  .routing-path li:has(button:is([aria-pressed="true"], [aria-expanded="true"]) .routing-router-ports:not([hidden])) img {
+    max-width: 36px !important;
+  }
+}

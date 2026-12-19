@@ -112,8 +112,8 @@
     {title:'Routing tra VLAN',concepts:[
       ['Il gateway della VLAN','Ogni VLAN usa una sottorete IP distinta. Lo switch inoltra a livello 2. Il router collega le sottoreti attraverso un trunk e una sottointerfaccia per ciascuna VLAN.'],
       ['Router-on-a-stick',[
-        ['interface <interfaccia>.<numero>','In configurazione globale crea o seleziona una sottointerfaccia. Il prompt diventa (config-if)#.'],
-        ['encapsulation dot1Q <ID>','In (config-if)# associa la sottointerfaccia alla VLAN indicata.'],
+        ['interface <interfaccia>.<numero>','In configurazione globale crea o seleziona una sottointerfaccia. Il prompt diventa (config-subif)#.'],
+        ['encapsulation dot1Q <ID>','In (config-subif)# associa la sottointerfaccia alla VLAN indicata.'],
         ['show ip interface brief','Da Router# controlla indirizzo IP, stato e protocollo delle sottointerfacce.']
       ]]],
       steps:[
@@ -273,6 +273,7 @@
     function prompt() {
       if (session.kind==='pc') return 'C:\\>';
       const mode = {user:'>',exec:'#',config:'(config)#',port:'(config-if)#',range:'(config-if-range)#',vlan:'(config-vlan)#'};
+      if (session.mode==='port'&&session.port?.includes('.')) return session.name+'(config-subif)#';
       return session.name+mode[session.mode];
     }
 
@@ -419,9 +420,39 @@
       return lines.join('\n');
     }
 
+    function showRunningConfig(kind, number) {
+      const lines=['Building configuration...','!','hostname '+session.name,'!'];
+      if(kind==='floor'){
+        V.hosts.forEach((host,i)=>{
+          if(host.floor!==number+1)return;
+          lines.push(`interface FastEthernet0/${host.port}`,...(net.access[i]&&net.access[i]!==1?[` switchport access vlan ${net.access[i]}`]:[]),' switchport mode access','!');
+        });
+        const link=net.trunks[number];
+        lines.push('interface GigabitEthernet0/1',...(link.nativeLocal&&link.nativeLocal!==1?[` switchport trunk native vlan ${link.nativeLocal}`]:[]),` switchport trunk allowed vlan ${link.local.slice().sort((a,b)=>a-b).join(',')||'none'}`,' switchport mode trunk','!');
+      }else if(kind==='core'){
+        net.trunks.forEach((link,i)=>{
+          lines.push(`interface GigabitEthernet0/${i+1}`,...(link.coreTrunk===false?[]:[...(link.nativeCore&&link.nativeCore!==1?[` switchport trunk native vlan ${link.nativeCore}`]:[]),` switchport trunk allowed vlan ${link.core.slice().sort((a,b)=>a-b).join(',')||'none'}`,' switchport mode trunk']),'!');
+        });
+      }else if(kind==='router'){
+        lines.push('interface GigabitEthernet0/0',' no ip address','!');
+        for(const vlan of V.vlans){
+          const tagged=net.taggedVlans?.includes(vlan)||net.gateways.includes(vlan);
+          if(!tagged)continue;
+          lines.push(`interface GigabitEthernet0/0.${vlan}`,` encapsulation dot1Q ${vlan}`,...(net.gateways.includes(vlan)?[` ip address 192.168.${vlan}.1 255.255.255.0`]:[]),'!');
+        }
+      }
+      lines.push('end');
+      return lines.join('\n');
+    }
+
     function run(raw, print) {
-      const command = raw.toLowerCase().replace(/\s+/g, ' ');
-      const {kind,number,mode,port}=session;
+      const {kind,number,port}=session;
+      let {mode}=session;
+      const plain = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+      const configMode = !['user','exec'].includes(mode);
+      let command = kind === 'pc' || plain === '?' || /^(pc|sw) [1-9]\d*$/.test(plain) ? plain : ReteZeroCli.normalize(raw, configMode).toLowerCase();
+      // do show … dalle modalità di configurazione
+      if (kind !== 'pc' && configMode && command.startsWith('do show ')) { command = command.slice(3); mode = 'exec'; }
       const switchId = kind === 'core' ? 'core' : `floor-${number + 1}`;
       let match;
       if (command === '?' && kind !== 'pc' && kind !== 'router') {
@@ -459,9 +490,13 @@
         return '% Usa ping <IP> oppure pc <numero>.';
       }
       if(command==='enable'&&mode==='user'){session.mode='exec';return '';}
-      if(['configure terminal','conf t'].includes(command)&&mode==='exec'){session.mode='config';return 'Enter configuration commands, one per line.  End with CNTL/Z.';}
+      if(command==='configure terminal'&&mode==='exec'){session.mode='config';return 'Enter configuration commands, one per line.  End with CNTL/Z.';}
       if(command==='end'&&mode!=='user'){session.mode='exec';return '';}
       if(command==='exit'&&mode!=='user'){session.mode={exec:'user',config:'exec',port:'config',range:'config',vlan:'config'}[mode];return '';}
+      if(kind!=='pc'&&command==='show running-config'){
+        if(mode==='user')return '% Digita prima enable: show running-config richiede la modalità privilegiata.';
+        return showRunningConfig(kind, number);
+      }
       if(kind==='router'&&mode==='exec'&&command==='show ip interface brief'){
         if(index===3&&!locked&&V.routingReady(net)&&!net.gatewaysInspected){
           net.gatewaysInspected=true;
@@ -487,7 +522,7 @@
           return showInterfacesTrunk(kind, number);
         }
       }
-      if(kind==='floor'&&mode==='config'&&(match=/^(?:interface|int) range (?:fa|fastethernet)0\/(\d+) *- *(?:(?:fa|fastethernet)0\/|0\/)?(\d+)$/.exec(command))){
+      if(kind==='floor'&&['config','port','range'].includes(mode)&&(match=/^interface range fa0\/(\d+) - (\d+)$/.exec(command))){
         const first=Number(match[1]),last=Number(match[2]);
         const range=V.hosts.flatMap((host,i)=>host.floor===number+1&&host.port>=first&&host.port<=last?[i]:[]);
         if(last<=first||range.length!==last-first+1)return '% Intervallo di porte non valido per questo switch.';
@@ -496,8 +531,8 @@
         return '';
       }
       if(mode==='config'||mode==='port'||mode==='range'){
-        if((match=/^(?:interface|int) (\S+)$/.exec(command))){
-          const value=match[1].replace(/^fastethernet/,'fa').replace(/^gigabitethernet/,'gi');
+        if((match=/^interface (\S+)$/.exec(command))){
+          const value=match[1];
           const access=/^fa0\/([123])$/.exec(value);
           const uplink=/^gi0\/([1-4])$/.exec(value);
           const subinterface=/^gi0\/0\.(10|20|30|40)$/.exec(value);
@@ -543,7 +578,7 @@
         if (session.vlan === 1) return '% VLAN 1 may not be modified.';
         net.vlanNames ??= {};
         net.vlanNames[switchId] ??= {};
-        net.vlanNames[switchId][session.vlan] = raw.split(/\s+/)[1];
+        net.vlanNames[switchId][session.vlan] = ReteZeroCli.normalize(raw, true).split(' ')[1];
         if(accessLesson&&switchId===switchKey(exercise.floor)&&session.vlan===exercise.vlan&&!accessVlanNamed(net,exercise)){
           accessLesson.verified=false;
         }

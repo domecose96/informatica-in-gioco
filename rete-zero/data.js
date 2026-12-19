@@ -82,7 +82,7 @@ function practice(index,values){
  if(!lesson)return {ok:false,message:'Prova non riconosciuta.'};
  if(lesson.terminal)return {ok:false,message:'Completa gli obiettivi direttamente nella console della prova.'};
  const incorrect=Object.entries(lesson.solution).filter(([key,value])=>String(values[key]??'').trim()!==value);
- if(incorrect.length){const labels=incorrect.map(([key])=>lesson.fields.find(field=>field.key===key).label.toLowerCase());return {ok:false,message:'Controlla: '+labels.join(', ')+'. Rileggi l’esempio o usa il banco di calcolo, poi riprova.'};}
+ if(incorrect.length){const labels=incorrect.map(([key])=>lesson.fields.find(field=>field.key===key).label.replace(/[?:.]\s*$/,'').replace(/^./,c=>c.toLowerCase()));return {ok:false,message:'Controlla: '+labels.join(', ')+'. Rileggi l’esempio o guarda i bit nel banco di calcolo, poi riprova.'};}
  return {ok:true,message:lesson.explanation};
 }
 function isLessonUnlocked(index,studied){return Number.isInteger(index)&&index>=0&&index<lessons.length&&(index===0||lessons.slice(0,index).every(lesson=>studied.includes(lesson.id)));}

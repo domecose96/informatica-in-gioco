@@ -288,6 +288,10 @@
   }
   let activeBuilding=null,activeLesson=0,returnFocus=null;
   const graduated=()=>state.studied.length===lessons.length;
+  // Comandi Cisco con le stesse abbreviazioni in tutti i terminali (cli.js); prompt del PC esclusi.
+  const portLabel=port=>port.replace(/^gi/i,'Gi').replace(/^fa/i,'Fa');
+  const ciscoCommand=(raw,configMode)=>ReteZeroCli.normalize(raw,configMode).toLowerCase();
+  const terminalCommand=(raw,prompt)=>/^C:/i.test(prompt)?raw.trim().toLowerCase().replace(/\s+/g,' '):ciscoCommand(raw,prompt.includes('(config'));
   const xp=()=>aclPassed()*25+chapterMissionCounts(7)[0]*100+transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
   function save(){
     if(previewSchoolEnding||previewVlsmEnding||previewRoutingEnding)return;
@@ -858,7 +862,7 @@
       document.createTextNode(weather.label),
       Object.assign(document.createElement('small'), {textContent:`${day.toUpperCase()} · ${time} · VALLE NORD`})
     );
-    const rank=aclDone(1)?'Tecnico del controllo degli accessi':state.appField?.sportsComplete?'Tecnico dei servizi applicativi':state.dhcp?.marketComplete?'Tecnico dei servizi di rete':state.vlan?.complete?'Tecnico di distretto':state.routing?.municipalComplete?'Tecnico specialista':graduated()?(districtRestored()?'Tecnico di distretto':'Tecnico di rete'):'In formazione';
+    const rank=badgeTitle(avatars[state.avatar]?.role||'Tecnico');
     $('phone-open').hidden=false;
     document.querySelector('.profile-chip').hidden=!graduated();
     $('profile-rank').replaceChildren(document.createTextNode('Il tuo tesserino'),Object.assign(document.createElement('small'),{textContent:graduated()?(hasBadgeProfile()?`${rank} · ${xp()} XP`:'Da configurare'):`Da ottenere · ${state.studied.length}/${lessons.length} prove`}));
@@ -1457,14 +1461,15 @@
       rememberCommand(raw);
       const value=raw.toLowerCase().replace(/\s+/g,' ');
       if(!expected){
-        const inspect=value===review.command||(review===pcReview&&value==='ipconfig');
+        const inspect=terminalCommand(raw,review.prompt)===terminalCommand(review.command,review.prompt)||(review===pcReview&&value==='ipconfig');
         appendLine(activeScreen,review.prompt+raw,'terminal-command');
         appendLine(activeScreen,inspect?review.response:'Prova superata. Usa '+review.command+' per consultare la configurazione.');
         input.value='';
         activeScreen.scrollTop=activeScreen.scrollHeight;
         return;
       }
-      const accepted=value===expected.command||expected.aliases?.includes(value);
+      const typed=terminalCommand(raw,expected.prompt);
+      const accepted=[expected.command,...(expected.aliases??[])].some(command=>typed===terminalCommand(command,expected.prompt));
       if(accepted)step++;
       state.lessonDrafts[lesson.id]={terminalStep:step,terminalRevision,terminalHistory:[...history]};
       save();
@@ -1648,8 +1653,11 @@
     renderPort();
     async function run(raw,print,ping){
       print(raw,true,prompt());
-      const command=raw.toLowerCase().replace(/\s+/g,' ');
-      const iface=/^(?:interface|int) (?:gi|gigabitethernet) ?0\/([01])$/.exec(command);
+      const configMode=mode==='global'||mode==='port';
+      const typed=pcIndex===null?ReteZeroCli.normalize(raw,configMode):raw.trim().replace(/\s+/g,' ');
+      const command=typed.toLowerCase();
+      const iface=/^interface gi0\/([01])$/.exec(command);
+      const showCommand=configMode&&command.startsWith('do show ')?command.slice(3):mode==='privileged'?command:null;
       const ipCommand=/^ip address (\S+) (\S+)$/.exec(command);
       if(!allowed){print('Completa prima il percorso richiesto.');return;}
       if(pcIndex!==null){
@@ -1695,7 +1703,7 @@
         return;
       }
       if(command==='enable'&&mode==='user')mode='privileged';
-      else if(['configure terminal','configur terminal','conf terminal','conf t'].includes(command)){
+      else if(command==='configure terminal'){
         if(mode==='user'){
           print('% Digita prima enable. Quando compare Router#, puoi entrare in configurazione.');
           return;
@@ -1712,7 +1720,7 @@
       }else if(command==='exit'&&mode==='port')mode='global';
       else if((command==='exit'&&mode==='global')||(command==='end'&&(mode==='global'||mode==='port')))mode='privileged';
       else if(command==='disable'&&mode==='privileged')mode='user';
-      else if(mode==='global'&&/^hostname [a-z][a-z0-9-]{0,31}$/i.test(raw))config.hostname=raw.split(/\s+/)[1];
+      else if(mode==='global'&&/^hostname [a-z][a-z0-9-]{0,31}$/i.test(typed))config.hostname=typed.split(' ')[1];
       else if(ipCommand&&mode==='port'){
         const ip=ipv4(ipCommand[1]),mask=ipv4(ipCommand[2]);
         if(ip===null||mask===null||!/^1*0*$/.test(mask.toString(2).padStart(32,'0'))){
@@ -1726,7 +1734,13 @@
         const enabled=command==='no shutdown';
         if(Boolean(ports[selected]?.enabled)!==enabled){config.routerStep=0;delete config.pings?.[selected];}
         ports[selected]={...ports[selected],enabled};
-      }else if(command==='show ip interface brief'&&mode==='privileged'){
+      }else if(showCommand==='show running-config'){
+        print(['Building configuration...','!','hostname '+(config.hostname||'Router'),'!',...routerPorts.flatMap(({name})=>{
+          const port=ports[name];
+          return ['interface '+name,port?.ip?` ip address ${port.ip} ${port.mask}`:' no ip address',...(port?.enabled?[]:[' shutdown']),'!'];
+        }),'end'].join('\n'));
+        return;
+      }else if(showCommand==='show ip interface brief'){
         const lines=routerPorts.map(({name})=>{
           const port=ports[name],status=port?.enabled?'up':'administratively down';
           return name.padEnd(22)+(port?.ip||'unassigned').padEnd(17)+status.padEnd(23)+(port?.enabled?'up':'down');
@@ -1920,6 +1934,12 @@
         return;
       }
       if(!allowed){print('Completa prima il percorso richiesto.');return;}
+      const hostRange=ReteZero.calculate(ip,prefix);
+      const hostValue=ReteZero.ipv4(ip);
+      if(prefix<31&&(hostValue===ReteZero.ipv4(hostRange.network)||hostValue===ReteZero.ipv4(hostRange.broadcast))){
+        print(`${ip} è l’indirizzo di ${hostValue===ReteZero.ipv4(hostRange.network)?'rete':'broadcast'} della sottorete /${prefix}: non si può assegnare a un PC.`);
+        return;
+      }
       setField('ip',ip);
       setField('prefix',String(prefix));
       if(gateway)setField('gateway',gateway);
@@ -2214,8 +2234,8 @@
     if(afterClose)dialog.addEventListener('close',afterClose,{once:true});
     dialog.showModal();
   }
-  function renderBadgeAwards(){
-    const awards = [
+  function badgeAwards(){
+    return [
       {image:'base', earned:graduated(), requirement:'Completa la scuola'},
       {image:'operativo', earned:state.completed>=missions.length, requirement:`Completa tutti gli interventi · ${state.completed}/${missions.length}`},
       {image:'specialista', earned:Boolean(state.routing?.municipalComplete), requirement:'Completa gli interventi del Capitolo 2'},
@@ -2225,6 +2245,16 @@
       {image:'posta-ftp', earned:transferFieldComplete(1), requirement:'Completa gli interventi del Capitolo 6'},
       {image:'acl', earned:aclDone(1), requirement:'Completa gli interventi del Capitolo 7'}
     ];
+  }
+  // Il titolo del tesserino è sempre quello dell'ultima medaglia ottenuta.
+  function badgeTitle(role='Tecnico'){
+    const latest=badgeAwards().filter(award=>award.earned).at(-1);
+    if(!latest)return 'Apprendista';
+    const label=medals[latest.image].label.replace(/^Tecnico/,role);
+    return role==='Tecnica'?label.replace(/ operativo$/,' operativa'):label;
+  }
+  function renderBadgeAwards(){
+    const awards=badgeAwards();
     const reservedCount=9-awards.length;
     const reserved='<li class="badge-award"><span class="badge-award-mark badge-award-placeholder" aria-hidden="true"></span><span class="visually-hidden">Posto riservato per una futura medaglia</span></li>';
     return awards.map(({image,earned,requirement}) => {
@@ -2320,10 +2350,7 @@
         portrait.dataset.avatar=avatar;
         portrait.innerHTML=avatar?badgePortrait(avatar):'<span>FOTO</span>';
       }
-      const district=state.completed===missions.length?' del distretto':' di rete';
-      $('badge-role').textContent=graduated()
-        ? (avatars[avatar]?.role||'Tecnico')+district
-        : 'Apprendista';
+      $('badge-role').textContent=badgeTitle(avatars[avatar]?.role||'Tecnico');
     }
     updateBadgePreview(state.badgeName,state.badgeAge,state.avatar||'');
     if(showSettings){
@@ -2525,8 +2552,8 @@
     return session.hostname+(session.privileged?'#':'>');
   }
   function switchCli(session,command){
-    const normalized=command.trim().toLowerCase().replace(/\s+/g,' ');
-    if(normalized==='en'||normalized==='enable'){
+    const normalized=ciscoCommand(command,false);
+    if(normalized==='enable'){
       session.privileged=true;
       return '';
     }
@@ -2535,16 +2562,20 @@
       return '';
     }
     if(normalized==='?'||normalized==='help'){
-      return 'enable · disable · show interfaces status · show interfaces <porta> · show vlan brief';
+      return 'enable · disable · show interfaces status · show interfaces <porta> · show vlan brief · show running-config';
     }
-    if(/^(?:show|sh) (?:interfaces?|int) status$/.test(normalized)){
+    if(normalized==='show running-config'){
+      if(!session.privileged)return '% Digita prima enable: show running-config richiede la modalità privilegiata.';
+      return ['Building configuration...','!','hostname '+session.hostname,'!',...session.ports.flatMap(([port])=>['interface FastEthernet'+port.slice(2),' switchport mode access','!']),'end'].join('\n');
+    }
+    if(normalized==='show interfaces status'){
       return ['Port      Status       Vlan  Duplex  Speed',
         ...session.ports.map(([port])=>port.padEnd(10)+'connected    1     a-full  a-100')].join('\n');
     }
-    if(/^(?:show|sh) vlan(?: brief)?$/.test(normalized)){
+    if(/^show vlan(?: brief)?$/.test(normalized)){
       return 'VLAN  Name       Status    Ports\n1     default    active    '+session.ports.map(([port])=>port).join(', ');
     }
-    const match=/^(?:show|sh) (?:interfaces?|int) (?:fa|fastethernet)\s*(0\/\d+)$/.exec(normalized);
+    const match=/^show interfaces fa(0\/\d+)$/.exec(normalized);
     if(match){
       const port=session.ports.find(([name])=>name.slice(2)===match[1]);
       return port?'FastEthernet'+match[1]+' is up, line protocol is up (connected)\n  Full-duplex, 100Mb/s'
@@ -2794,7 +2825,9 @@
       result.textContent=error?'Pool non salvato. '+error
         :settings.enabled?'Pool salvato. Servizio DHCP attivo.':'Pool salvato. Servizio DHCP spento.';
       if(error)return;
-      service.querySelector('.mission-port-state').textContent=settings.enabled?'ON':'OFF';
+      let portState=service.querySelector('.mission-port-state');
+      if(!portState){portState=document.createElement('span');portState.className='mission-port-state';service.append(portState);}
+      portState.textContent=settings.enabled?'ON':'OFF';
       editingPoolName=settings.name;
       renderSavedPools();
       onSaved?.();
@@ -3125,16 +3158,16 @@
       ${nodes.map(node=>`<li><button type="button" class="routing-node routing-local-node" data-acl-node="${node.id}" ${node===router?'aria-expanded="false" aria-controls="acl-router-ports"':'aria-pressed="false"'}>
         <span class="routing-router-diagram"><img src="assets/icons/${node===router?'router':node===server?'server':'pc'}.png" width="56" height="56" alt=""></span>
         <span>${node.name}</span>
-        ${node===router?`<span id="acl-router-ports" class="routing-router-ports" hidden>${scenario.devices.map(device=>`<span aria-label="${device.port.toUpperCase()} verso ${device.name}">${device.port.toUpperCase()}</span>`).join('')}</span>`:''}
+        ${node===router?`<span id="acl-router-ports" class="routing-router-ports" hidden>${scenario.devices.map(device=>`<span aria-label="${portLabel(device.port)} verso ${device.name}">${portLabel(device.port)}</span>`).join('')}</span>`:''}
       </button></li>`).join('')}
     </ol></div>`:schoolServerTopology({
       devices:nodes.map(node=>({...node,icon:node===router?'router':node===server?'server':'pc'})),
       group:'acl',label:'Due PC e il server collegati al router del Galilei',active:server.id,portsId:'acl-router-ports',
-      ports:scenario.devices.map((node,index)=>[node.port.toUpperCase(),node.name,['top','left','right'][index]])
+      ports:scenario.devices.map((node,index)=>[portLabel(node.port),node.name,['top','left','right'][index]])
     });
     const sheet=scenario.devices.map(node=>technicalSheetSection(node.name,[
       ['Indirizzo IPv4',node.ip],['Subnet mask','255.255.255.0'],['Rete',node.ip.replace(/\.\d+$/,'.0')+'/24'],
-      [node===server?'Interfaccia verso il server':'Interfaccia verso la LAN',node.port.toUpperCase()],
+      [node===server?'Interfaccia verso il server':'Interfaccia verso la LAN',portLabel(node.port)],
       ['Gateway',node.gateway]
     ]));
     if(!field&&scenario.repair){
@@ -3278,7 +3311,7 @@
       if(field){
         $('mission-terminal-title').textContent='Terminale / '+node.name;
         const rows=node===router
-          ?scenario.devices.map(device=>[portStatusLabel('Indirizzo IP',device.port.toUpperCase()),device.gateway+'/24'])
+          ?scenario.devices.map(device=>[portStatusLabel('Indirizzo IP',portLabel(device.port)),device.gateway+'/24'])
           :[['Indirizzo IP',node.ip],['Subnet mask','255.255.255.0'],['Gateway',node.gateway]];
         $('acl-device-details').replaceChildren(...missionReadOnlyFields(rows));
       }
@@ -3968,8 +4001,8 @@
         <div id="app-field-details" class="fields mission-device-fields"></div>
         <div class="dhcp-centre-tools app-field-tools">
           ${serverServiceMenu(serverName,publish
-            ?[['app-menu-http','HTTP','app-service-dialog',lab.http]]
-            :[['app-menu-dns','DNS','app-service-dialog',lab.dns]])}
+            ?[['app-menu-http','HTTP','app-service-dialog',Boolean(lab.http)]]
+            :[['app-menu-dns','DNS','app-service-dialog',Boolean(lab.dns)]])}
           <button id="app-open-browser" class="text-button lab-action-button" type="button" aria-haspopup="dialog" aria-controls="app-service-dialog">Browser</button>
         </div>
       </div>`,
@@ -4101,10 +4134,11 @@
         if(message)print(message);
       }else if(device.id==='router'){
         const inConfig=routerMode==='global'||routerMode==='port';
+        const normalized=ciscoCommand(command,inConfig);
         const show=inConfig?normalized.replace(/^do /,''):normalized;
-        const port=/^(?:interface|int) (?:gi|gigabitethernet) ?0\/([01])$/.exec(normalized);
-        if(['enable','en'].includes(normalized)&&routerMode==='user')routerMode='privileged';
-        else if(/^conf(?:igure)? t(?:erminal)?$/.test(normalized)&&routerMode==='privileged')routerMode='global';
+        const port=/^interface gi0\/([01])$/.exec(normalized);
+        if(normalized==='enable'&&routerMode==='user')routerMode='privileged';
+        else if(normalized==='configure terminal'&&routerMode==='privileged')routerMode='global';
         else if(port&&inConfig){
           routerMode='port';
           routerPort=routerPorts[Number(port[1])];
@@ -4118,14 +4152,16 @@
           }
         }
         else if(normalized==='disable'&&routerMode==='privileged')routerMode='user';
-        else if((!inConfig||normalized.startsWith('do '))&&/^show ip int(?:erface)? brief$/.test(show)){
+        else if((!inConfig||normalized.startsWith('do '))&&show==='show ip interface brief'){
           print(['Interface             IP-Address       Status       Protocol',
             ...routerPorts.map(({name,ip})=>name.replace('Gi','GigabitEthernet').padEnd(22)+ip.padEnd(17)+'up           up')
           ].join('\n'),'dhcp-terminal-table');
         }else if((!inConfig||normalized.startsWith('do '))&&show==='show ip route'){
           print('Gateway of last resort is '+nextHop+' to network 0.0.0.0\nS*  0.0.0.0/0 [1/0] via '+nextHop);
+        }else if((!inConfig||normalized.startsWith('do '))&&show==='show running-config'){
+          print(['Building configuration...','!','hostname '+router,'!',...routerPorts.flatMap(({name,ip,mask})=>['interface '+name.replace('Gi','GigabitEthernet'),' ip address '+ip+' '+mask,'!']),'ip route 0.0.0.0 0.0.0.0 '+nextHop,'!','end'].join('\n'));
         }else if(inConfig)print('% Porte già configurate per questa missione. Usa interface <porta> per consultarle.');
-        else print('% Usa enable, show ip interface brief o show ip route.');
+        else print('% Usa enable, show ip interface brief, show ip route o show running-config.');
       }else{
         const reply=commandReply(device.id,command,device);
         if(reply.destination)void runPcPing(reply.destination,reply.ttl,input,print);
@@ -4328,7 +4364,7 @@
     const content=$('building-content');
     let serverServices;
     const serverEditor=(atCentre||(!field&&serverIp))?serverDhcpDialog(serverName,serverReadOnly):'';
-    const serverTools=serverEditor?serverServiceMenu(serverName,[['server-service-dhcp','DHCP','server-dhcp-dialog',lab.serverDhcp?.enabled]]):'';
+    const serverTools=serverEditor?serverServiceMenu(serverName,[['server-service-dhcp','DHCP','server-dhcp-dialog',Boolean(lab.serverDhcp?.enabled)]]):'';
     if(field){
       const story=atCentre
         ?done?'Il pool MERCATO è pronto. Il collaudo prosegue al Mercato.':`Il pool MERCATO di ${serverName} contiene un parametro errato. Confrontalo con la scheda tecnica e correggilo.`
@@ -4532,9 +4568,12 @@
         return;
       }
 
-      const reply=RZDhcp.cli(lab,active,routerSessions.get(source),source,command,done,field,atCentre);
+      const routerSession=routerSessions.get(source);
+      if(routerSession)routerSession.name=source==='router'&&!atCentre?lab.hostname:devices.find(([id])=>id===source)[1];
+      const typed=routerSession?ciscoCommand(command,!['user','exec'].includes(routerSession.mode)):'';
+      const reply=RZDhcp.cli(lab,active,routerSession,source,command,done,field,atCentre);
       if(reply){
-        const table=source==='router'&&/^(?:do\s+)?show\s+ip\s+dhcp\s+(?:binding|pool)$/i.test(command)&&reply.includes('\n');
+        const table=source==='router'&&/^(?:do )?show ip dhcp (?:binding|pool)$/.test(typed)&&reply.includes('\n');
         print(reply,table?'dhcp-terminal-table':'');
       }
       refresh();
@@ -5367,10 +5406,14 @@
       print(prompt()+(isLab?'':' ')+raw,true);
       input.value='';
       const {index,pc}=selected;
-      const [command,...parts]=raw.toLowerCase().split(/\s+/);
+      const configMode=!['user','privileged'].includes(modes[index]);
+      const typed=pc?raw:ReteZeroCli.normalize(raw,configMode);
+      let [command,...parts]=typed.toLowerCase().split(/\s+/);
+      let mode=modes[index];
+      // do show … / do ping … dalle modalità di configurazione
+      if(!pc&&configMode&&command==='do'&&['show','ping','traceroute'].includes(parts[0])){[command,...parts]=parts;mode='privileged';}
       const args=parts.join(' ');
-      const portMatch=!isLab&&!pc&&/^(?:interface|int) (?:gi|gigabitethernet) ?0\/(\d+)$/.exec([command,...parts].join(' '));
-      const mode=modes[index];
+      const portMatch=!isLab&&!pc&&/^interface gi0\/(\d+)$/.exec([command,...parts].join(' '));
       const exec=mode==='user'||mode==='privileged';
       const readOnly=isLab&&done();
       const lockedMessage='% Prova già superata. Puoi consultare la configurazione ed eseguire le verifiche.';
@@ -5386,7 +5429,7 @@
       }else if(command==='traceroute'&&exec&&parts.length===1)runTrace(args);
       else if(command==='enable'&&!args&&mode==='user')modes[index]='privileged';
       else if(command==='disable'&&!args&&mode==='privileged')modes[index]='user';
-      else if(mode==='privileged'&&/^(?:conf|confi|config|configu|configur|configure)$/.test(command)&&args.length>0&&'terminal'.startsWith(args))modes[index]='global';
+      else if(mode==='privileged'&&command==='configure'&&args==='terminal')modes[index]='global';
       else if((command==='exit'||command==='end')&&!args&&mode==='global')modes[index]='privileged';
       else if(portMatch&&(mode==='global'||mode==='port')){
         const slot=Number(portMatch[1]);
@@ -5401,7 +5444,15 @@
         activePorts[index]=null;
         renderDevice();
       }
-      else if(!isLab&&command==='show'&&args==='ip interface brief'&&mode==='privileged'){
+      else if(command==='show'&&args==='running-config'&&mode==='privileged'){
+        const router=routers[index];
+        print(['Building configuration...','!','hostname '+router.name,'!',
+          ...interfaces(topology,index).flatMap(({ip,prefix},slot)=>[`interface GigabitEthernet0/${slot}`,` ip address ${ip} ${ReteZero.calculate(ip,prefix).mask}`,'!']),
+          ...(router.rip?['router rip',...(router.rip.version===2?[' version 2']:[]),...router.rip.networks.map(network=>' network '+network),...(router.rip.noSummary?[' no auto-summary']:[]),'!']:[]),
+          ...router.routes.map(route=>`ip route ${route.network} ${ReteZero.calculate(route.network,route.prefix).mask} ${route.next}`),
+          'end'].join('\n'));
+      }
+      else if(command==='show'&&args==='ip interface brief'&&mode==='privileged'){
         const rows=interfaces(topology,index).map(({ip},slot)=>
           `GigabitEthernet0/${slot}`.padEnd(22)+ip.padEnd(17)+'up'.padEnd(23)+'up');
         print(['Interface             IP-Address       Status                 Protocol',...rows].join('\n'));
@@ -5439,7 +5490,7 @@
       else if(command==='hostname'&&mode==='global'&&/^[a-z][a-z0-9-]{0,31}$/i.test(args)){
         if(readOnly)print(lockedMessage);
         else{
-          routers[index].name=raw.split(/\s+/)[1];
+          routers[index].name=typed.split(' ')[1];
           renderDevice();
           if(isLab&&!diagnosis&&index===0)connectionChecked=false;
           save();
@@ -5536,7 +5587,9 @@
     $('calc-title').textContent=show?'Comandi CLI':'Banco di calcolo';
     $('calc-description').textContent=show
       ?'Sintassi e modalità dei prompt di Rete Zero.'
-      :'Calcola la sottorete a partire da un indirizzo IPv4 e dal suo prefisso.';
+      :calculatorGuided()
+        ?'Converte un indirizzo IPv4 in binario e separa i bit di rete da quelli di host.'
+        :'Calcola la sottorete a partire da un indirizzo IPv4 e dal suo prefisso.';
     const toggle=$('toggle-cli-reference');
     toggle.setAttribute('aria-expanded',String(show));
     toggle.firstChild.textContent=show?'Banco di calcolo ':'Comandi CLI ';
@@ -5552,6 +5605,9 @@
   function cliReferenceUnlocked(entry){
     return Object.entries(cliReferenceAvailability).every(([attribute,available])=>!entry.hasAttribute(attribute)||available());
   }
+  // Finché le prove e gli interventi sul subnetting del capitolo 1 non sono chiusi,
+  // il banco mostra solo i bit: rete, maschera, broadcast e host li calcola lo studente.
+  const calculatorGuided=()=>!districtRestored();
   function openCalculator(example){
     const aclTab=$('cli-acl-tab');
     aclTab.hidden=!aclAvailable();
@@ -5563,7 +5619,8 @@
       const current=picker.querySelector('[aria-pressed="true"]');
       (current.hidden?picker.querySelector('button'):current).click();
     }
-    if(example){$('calc-ip').value=example.ip;$('calc-prefix').value=String(example.prefix);}
+    if(example&&!calculatorGuided()){$('calc-ip').value=example.ip;$('calc-prefix').value=String(example.prefix);}
+    $('calculator-form').querySelector('[type="submit"]').firstChild.textContent=calculatorGuided()?'Mostra i bit ':'Calcola la sottorete ';
     showCalculatorReference(false);
     calculate();
     if(!$('calculator-dialog').open)$('calculator-dialog').showModal();
@@ -5636,11 +5693,24 @@
       target.innerHTML=`<p class="feedback error">${message}</p>`;
       return;
     }
+    if(calculatorGuided()){
+      target.innerHTML=`${binaryView(result)}
+        <p class="gateway-note">Durante le prove sul subnetting il banco non mostra rete, maschera, broadcast e host: ricavali tu dai bit. Il calcolo completo si sblocca quando hai ripristinato il distretto.</p>`;
+      return;
+    }
     const entries=[
       ['Indirizzo di rete',result.network],['Maschera di sottorete',result.mask],
       ['Broadcast',result.broadcast??'Non previsto'],['Primo host',result.first],
       ['Ultimo host',result.last],['Host utilizzabili',result.hosts.toLocaleString('it-IT')]
     ];
+    target.innerHTML=`
+      <dl class="calc-result-grid">
+        ${entries.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
+      </dl>
+      ${binaryView(result,true)}
+      <p class="gateway-note">Per il gateway predefinito, usa l’indirizzo dell’interfaccia del router collegata alla sottorete.</p>`;
+  }
+  function binaryView(result,withNote=false){
     const octets=result.binary.match(/.{8}/g).map((octet,index)=>{
       const digits=[...octet].map((bit,offset)=>{
         const type=index*8+offset<result.prefix?'network':'host';
@@ -5648,10 +5718,7 @@
       }).join('');
       return `<span class="binary-octet">${digits}</span>`;
     }).join('');
-    target.innerHTML=`
-      <dl class="calc-result-grid">
-        ${entries.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
-      </dl>
+    return `
       <section class="binary-view" aria-labelledby="calc-binary-title">
         <div class="binary-heading">
           <h3 id="calc-binary-title" class="eyebrow">INDIRIZZO IN BINARIO</h3>
@@ -5661,9 +5728,8 @@
           </ul>
         </div>
         <div class="binary-digits" role="img" aria-label="${result.binary.match(/.{8}/g).join(' ')}">${octets}</div>
-        <p>${result.note}</p>
-      </section>
-      <p class="gateway-note">Per il gateway predefinito, usa l’indirizzo dell’interfaccia del router collegata alla sottorete.</p>`;
+        ${withNote?`<p>${result.note}</p>`:''}
+      </section>`;
   }
   const restartDialog=$('restart-dialog'),restartForm=$('restart-form');
   const confirmRestart=$('confirm-restart');

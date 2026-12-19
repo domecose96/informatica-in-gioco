@@ -304,8 +304,32 @@
     if(renewal)lines.push(row('DNS Server',lease?.dns));
     return lines.join('\n');
   }
+  function runningConfig(lab,active,session,device,atCentre){
+    const lines=['Building configuration...','!','hostname '+(session.name??'Router'),'!'];
+    const relay=active[0].serverGateway?active[0]:null;
+    const ports=atCentre?[marketNetwork.serverGateway,marketNetwork.transit.r2]
+      :relay?(device==='router'?[relay.gateway,relay.transit.r1]:[relay.transit.r2,relay.serverGateway])
+      :active[0].localServer?[active[0].gateway]
+      :active.map(network=>network.gateway);
+    const helpers=relay?(device==='router'?lab.relay:lab.relayTransit)??{}:{};
+    ports.forEach((address,index)=>{
+      const transit=[relay?.transit.r1,relay?.transit.r2,marketNetwork.transit.r1,marketNetwork.transit.r2];
+      const mask=transit.includes(address)?'255.255.255.252':'255.255.255.0';
+      lines.push(`interface GigabitEthernet0/${index}`,` ip address ${address} ${mask}`,...(helpers['Gi0/'+index]?[` ip helper-address ${helpers['Gi0/'+index]}`]:[]),'!');
+    });
+    if(!relay&&!atCentre&&!active[0].localServer){
+      for(const [first,last] of lab.excluded??[])lines.push(`ip dhcp excluded-address ${first}${last!==first?' '+last:''}`);
+      for(const pool of lab.pools??[]){
+        lines.push('!',`ip dhcp pool ${pool.name}`,...(pool.address?[` network ${pool.address} ${pool.mask}`]:[]),
+          ...(pool.gateway?[` default-router ${pool.gateway}`]:[]),...(pool.dns?[` dns-server ${pool.dns}`]:[]));
+      }
+      lines.push('!');
+    }
+    lines.push('end');
+    return lines.join('\n');
+  }
   function cli(lab,active,session,device,raw,locked=false,field=false,atCentre=false){
-    const parts=raw.trim().split(/\s+/), command=parts.join(' ').toLowerCase(), first=parts[0].toLowerCase();
+    let parts=raw.trim().split(/\s+/), command=parts.join(' ').toLowerCase(), first=parts[0].toLowerCase();
     const ip=value=>ReteZero.ipv4(value);
     if(device==='server'){
       const {serverIp,serverMac,mask,gateway,serverGateway}=active[0];
@@ -346,15 +370,23 @@
       lab.leases[net.id]={ip:ReteZero.address(candidate),mask:pool.mask,gateway:pool.gateway,dns:pool.dns,expiresAt:Date.now()+leaseDuration,request:command};
       return command==='ipconfig /renew'?pcConfiguration(lab.leases[net.id],net,'renew'):'';
     }
+    // Router: stesse abbreviazioni Cisco degli altri capitoli (cli.js)
+    const typed=root.ReteZeroCli.normalize(raw,!['user','exec'].includes(session.mode));
+    parts=typed.split(' ');
+    command=typed.toLowerCase();
+    first=parts[0].toLowerCase();
     if(command==='enable'&&session.mode==='user'){session.mode='exec';return '';}
-    if(/^conf(?:igure)? t(?:erminal)?$/.test(command)&&session.mode==='exec'){session.mode='global';return '';}
-    if(command==='end'){session.mode='exec';return '';}
+    if(command==='configure terminal'&&session.mode==='exec'){session.mode='global';return '';}
+    if(command==='end'&&session.mode!=='user'){session.mode='exec';return '';}
+    const shown=session.mode==='exec'?command:session.mode!=='user'&&command.startsWith('do ')?command.slice(3):null;
+    if(command==='show running-config'&&session.mode==='user')return '% Digita prima enable: show running-config richiede la modalità privilegiata.';
+    if(shown==='show running-config')return runningConfig(lab,active,session,device,atCentre);
     if(command==='exit'){
       session.mode={port:'global',pool:'global',global:'exec',exec:'user',user:'user'}[session.mode];
       return '';
     }
     if(atCentre||active[0].localServer){
-      if(command==='show ip interface brief'&&session.mode==='exec'){
+      if(shown==='show ip interface brief'){
         const ports=atCentre?[marketNetwork.serverGateway,marketNetwork.transit.r2]:[active[0].gateway];
         return ['Interface             IP-Address       Status       Protocol',
           ...ports.map((address,index)=>`GigabitEthernet0/${index}`.padEnd(22)+address.padEnd(17)+'up           up')
@@ -365,7 +397,7 @@
     }
     const relay=active[0].serverGateway?active[0]:null;
     if(relay){
-      if(command==='show ip interface brief'&&session.mode==='exec'){
+      if(shown==='show ip interface brief'){
         const ports=device==='router'
           ?[relay.gateway,relay.transit.r1]
           :[relay.transit.r2,relay.serverGateway];
@@ -374,7 +406,7 @@
         ].join('\n');
       }
       if(locked)return 'Prova conclusa. Puoi consultare il pool in Servizi.';
-      const port=/^(?:interface|int) (?:gi|gigabitethernet) ?0\/([01])$/.exec(command);
+      const port=/^interface gi0\/([01])$/.exec(command);
       if(port){
         if(!['global','port'].includes(session.mode))return '% Entra in configurazione globale con configure terminal prima di selezionare l’interfaccia.';
         session.port='Gi0/'+port[1];

@@ -5,8 +5,8 @@
 <meta name="description" content="Una città 3D da riconnettere. Studia reti e subnetting alla scuola Galilei e diventa tecnico sul campo.">
 <title>Rete Zero · La città isolata</title>
     <link rel="preload" as="image" href="assets/telefono.webp">
-<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=122"><link rel="stylesheet" href="school-v2.css?v=300">
-<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="data.js?v=70" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=66" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=58" defer></script><script src="stp.js?v=12" defer></script><script src="dhcp.js?v=35" defer></script><script src="app-services.js?v=42" defer></script><script src="transfer-services.js?v=39" defer></script><script src="acl.js?v=36" defer></script><script src="game.js?v=525" defer></script><script src="ui.js?v=13" defer></script>
+<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=122"><link rel="stylesheet" href="school-v2.css?v=303">
+<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="cli.js?v=1" defer></script><script src="data.js?v=71" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=66" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=59" defer></script><script src="stp.js?v=13" defer></script><script src="dhcp.js?v=36" defer></script><script src="app-services.js?v=42" defer></script><script src="transfer-services.js?v=39" defer></script><script src="acl.js?v=37" defer></script><script src="game.js?v=526" defer></script><script src="ui.js?v=14" defer></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -216,6 +216,8 @@
               <h3><span>Modalità privilegiata</span><code>Router#</code></h3>
               <dl>
                 <div><dt><code>configure terminal</code></dt><dd>Entra nella modalità di configurazione globale.</dd></div>
+                <div><dt><code>show running-config</code></dt><dd>Mostra la configurazione attiva del dispositivo.</dd></div>
+                <div><dt><code>conf t · sh ip int br · no shut</code></dt><dd>Come su un dispositivo Cisco, ogni parola chiave si può abbreviare finché resta univoca. Dalla configurazione puoi eseguire un comando show scrivendo <code>do</code> davanti.</dd></div>
                 <div><dt><code>show ip interface brief</code></dt><dd>Mostra un riepilogo delle interfacce con indirizzo IP, stato e protocollo.</dd></div>
                 <div data-routing-command hidden><dt><code>traceroute &lt;IP&gt;</code></dt><dd>Mostra i salti dal router all’host di destinazione.</dd></div>
                 <div data-routing-command hidden><dt><code>show ip route</code></dt><dd>Mostra le reti connesse (<code>C</code>), le rotte statiche (<code>S</code>) e quelle apprese via RIP (<code>R</code>).</dd></div>
@@ -349,6 +351,8 @@
               <h3><span>Modalità privilegiata</span><code>Switch#</code></h3>
               <dl>
                 <div><dt><code>configure terminal</code></dt><dd>Entra nella configurazione globale.</dd></div>
+                <div><dt><code>show running-config</code></dt><dd>Mostra la configurazione attiva del dispositivo.</dd></div>
+                <div><dt><code>conf t · sh vl br · no shut</code></dt><dd>Come su un dispositivo Cisco, ogni parola chiave si può abbreviare finché resta univoca. Dalla configurazione puoi eseguire un comando show scrivendo <code>do</code> davanti.</dd></div>
                 <div><dt><code>show vlan brief</code></dt><dd>Mostra ID, nome, stato e porte access di ciascuna VLAN.</dd></div>
                 <div><dt><code>show interfaces trunk</code></dt><dd>Mostra i trunk, le VLAN native e le VLAN ammesse.</dd></div>
                 <div><dt><code>show spanning-tree</code></dt><dd>Mostra lo switch radice e i ruoli e gli stati delle porte STP.</dd></div>
