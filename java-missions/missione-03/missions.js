@@ -24,8 +24,8 @@ window.MISSIONS = [
       "Due riferimenti allo stesso Frammento devono osservare le stesse modifiche, inclusa purifica()."
     ],
     "starters": {
-      "Frammento.java": "public class Frammento {\n    private String id;\n    private String ricordo;\n    private String collegamento;\n    private boolean purificato;\n\n    public Frammento(String id, String ricordo, String collegamento) {\n    }\n\n    public String getId() { return null; }\n    public String getRicordo() { return null; }\n    public String getCollegamento() { return null; }\n    public boolean isPurificato() { return false; }\n    public void purifica() {\n    }\n    public String toString() { return \"\"; }\n}",
-      "Inventario.java": "import java.util.ArrayList;\n\npublic class Inventario {\n    private ArrayList<Frammento> frammenti = new ArrayList<>();\n\n    public boolean aggiungi(Frammento f) { return false; }\n    public boolean contiene(String id) { return false; }\n    public Frammento cerca(String id) { return null; }\n    public int size() { return 0; }\n    public ArrayList<Frammento> getFrammenti() { return null; }\n}"
+      "Frammento.java": "public class Frammento {\n\n}\n",
+      "Inventario.java": "public class Inventario {\n\n}\n"
     },
     "tests": [
       "fields(\"Frammento\",new String[]{\"id\",\"ricordo\",\"collegamento\",\"purificato\"},new Class[]{String.class,String.class,String.class,boolean.class}); Frammento f=new Frammento(\"F1\",\"Portale\",\"Ingresso\"); eq(f.getId(),\"F1\"); eq(f.getRicordo(),\"Portale\"); eq(f.getCollegamento(),\"Ingresso\"); eq(f.isPurificato(),false); f.purifica(); eq(f.isPurificato(),true); ok(f.toString().contains(\"Portale\"),\"toString deve mostrare il ricordo purificato\");",
@@ -34,7 +34,11 @@ window.MISSIONS = [
       "Inventario i=new Inventario(); Frammento f=new Frammento(\"F1\",\"A\",\"B\"); i.aggiungi(f); eq(i.cerca(\"F1\"),f); eq(i.getFrammenti().get(0),f); f.purifica(); ok(i.cerca(\"F1\").isPurificato(),\"Riferimenti condivisi\");",
       "Inventario i=new Inventario(); i.aggiungi(new Frammento(\"F1\",\"A\",\"B\")); ok(i.contiene(\"F1\")); ok(!i.contiene(\"X\")); eq(i.cerca(\"X\"),null);"
     ],
-    "track": "all"
+    "track": "all",
+    "signatures": [
+      "Frammento: Frammento(String id, String ricordo, String collegamento); String getId(), getRicordo(), getCollegamento(); boolean isPurificato(); void purifica(); String toString().",
+      "Inventario: boolean aggiungi(Frammento f), contiene(String id); Frammento cerca(String id); int size(); ArrayList<Frammento> getFrammenti()."
+    ]
   },
   {
     "id": "frammenti",
@@ -59,7 +63,7 @@ window.MISSIONS = [
       "setSuccessivo modifica il collegamento del nodo, non crea un nuovo oggetto.",
       "Due variabili che puntano allo stesso oggetto osservano le stesse modifiche."
     ],
-    "starter": "public class Nodo {\n    private Frammento valore;\n    private Nodo successivo;\n\n    public Nodo(Frammento valore) {\n    }\n\n    public Nodo(Frammento valore, Nodo successivo) {\n    }\n\n    public Frammento getValore() { return null; }\n    public Nodo getSuccessivo() { return null; }\n    public void setSuccessivo(Nodo successivo) {\n    }\n}",
+    "starter": "public class Nodo {\n\n}\n",
     "tests": [
       "fields(\"Nodo\",new String[]{\"valore\",\"successivo\"},new Class[]{Frammento.class,Nodo.class});",
       "Frammento f=new Frammento(\"F1\",\"A\",\"B\"); Nodo n=new Nodo(f); eq(n.getValore(),f); eq(n.getSuccessivo(),null);",
@@ -67,7 +71,10 @@ window.MISSIONS = [
       "Frammento f=new Frammento(\"F1\",\"A\",\"B\"); Nodo n=new Nodo(f); Nodo alias=n; alias.getValore().purifica(); ok(n.getValore().isPurificato(),\"Stesso oggetto osservato tramite due riferimenti\");",
       "Frammento f=new Frammento(\"F1\",\"A\",\"B\"); Nodo n=new Nodo(f); n.setSuccessivo(null); eq(n.getSuccessivo(),null); ok(f!=null,\"L’oggetto Frammento resta raggiungibile tramite f\");"
     ],
-    "track": "all"
+    "track": "all",
+    "signatures": [
+      "Nodo: Nodo(Frammento valore); Nodo(Frammento valore, Nodo successivo); Frammento getValore(); Nodo getSuccessivo(); void setSuccessivo(Nodo successivo)."
+    ]
   },
   {
     "id": "tracce",
@@ -93,7 +100,7 @@ window.MISSIONS = [
       "Dopo ogni pop aggiorna sia cima sia dimensione.",
       "L’ultimo frammento inserito è il primo che deve tornare alla superficie."
     ],
-    "starter": "public class Pila {\n    private Nodo cima;\n    private int dimensione;\n\n    public boolean push(Frammento f) { return false; }\n    public Frammento pop() { return null; }\n    public Frammento peek() { return null; }\n    public String contenuto() { return \"\"; }\n    public boolean isEmpty() { return false; }\n    public int size() { return 0; }\n}",
+    "starter": "public class Pila {\n\n}\n",
     "tests": [
       "Pila p=new Pila(); ok(p.isEmpty()); eq(p.size(),0); eq(p.pop(),null); eq(p.peek(),null);",
       "Pila p=new Pila(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"),f2=new Frammento(\"F2\",\"C\",\"D\"); ok(p.push(f1)); ok(p.push(f2)); eq(p.size(),2); eq(p.peek(),f2); eq(p.pop(),f2); eq(p.pop(),f1); ok(p.isEmpty());",
@@ -101,7 +108,10 @@ window.MISSIONS = [
       "Pila p=new Pila(); Frammento f=new Frammento(\"F1\",\"A\",\"B\"); p.push(f); eq(p.peek(),f); f.purifica(); ok(p.peek().isPurificato(),\"La pila conserva il riferimento originale\"); eq(p.pop(),f); ok(p.push(new Frammento(\"F3\",\"E\",\"F\")),\"Riutilizzo dopo pila vuota\");",
       "Pila p=new Pila(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"),f2=new Frammento(\"F2\",\"C\",\"D\"); p.push(f1); p.push(f2); eq(p.contenuto(),\"F2 | F1\"); eq(p.pop(),f2); eq(p.contenuto(),\"F1\");"
     ],
-    "track": "all"
+    "track": "all",
+    "signatures": [
+      "Pila: boolean push(Frammento f); Frammento pop(), peek(); String contenuto(); boolean isEmpty(); int size(). In contenuto separa gli id con \" | \", restituisci una stringa vuota se non ci sono elementi."
+    ]
   },
   {
     "id": "altare",
@@ -127,7 +137,7 @@ window.MISSIONS = [
       "Dopo l’estrazione dell’ultimo elemento, testa e coda devono diventare null.",
       "purificaPrimo deve usare estrai per preservare l’ordine FIFO."
     ],
-    "starter": "public class Coda {\n    private Nodo testa;\n    private Nodo coda;\n    private int dimensione;\n\n    public boolean inserisci(Frammento f) { return false; }\n    public Frammento estrai() { return null; }\n    public Frammento primo() { return null; }\n    public Frammento purificaPrimo() { return null; }\n    public boolean contiene(String id) { return false; }\n    public String contenuto() { return \"\"; }\n    public boolean isEmpty() { return false; }\n    public int size() { return 0; }\n}",
+    "starter": "public class Coda {\n\n}\n",
     "tests": [
       "Coda c=new Coda(); ok(c.isEmpty()); eq(c.size(),0); eq(c.estrai(),null); eq(c.primo(),null); eq(c.purificaPrimo(),null);",
       "Coda c=new Coda(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"),f2=new Frammento(\"F2\",\"C\",\"D\"),f3=new Frammento(\"F3\",\"E\",\"F\"); c.inserisci(f1); c.inserisci(f2); c.inserisci(f3); eq(c.size(),3); eq(c.primo(),f1); eq(c.estrai(),f1); eq(c.estrai(),f2); eq(c.primo(),f3);",
@@ -136,7 +146,10 @@ window.MISSIONS = [
       "Coda c=new Coda(); c.inserisci(new Frammento(\"F1\",\"A\",\"B\")); c.inserisci(new Frammento(\"F2\",\"C\",\"D\")); ok(c.contiene(\"F1\")); ok(!c.contiene(\"X\")); c.estrai(); ok(!c.contiene(\"F1\")); ok(!c.inserisci(null));",
       "Coda c=new Coda(); c.inserisci(new Frammento(\"F1\",\"A\",\"B\")); c.inserisci(new Frammento(\"F2\",\"C\",\"D\")); eq(c.contenuto(),\"F1 | F2\"); c.estrai(); eq(c.contenuto(),\"F2\");"
     ],
-    "track": "all"
+    "track": "all",
+    "signatures": [
+      "Coda: boolean inserisci(Frammento f); Frammento estrai(), primo(), purificaPrimo(); boolean contiene(String id), isEmpty(); String contenuto(); int size(). In contenuto separa gli id con \" | \", restituisci una stringa vuota se non ci sono elementi."
+    ]
   },
   {
     "id": "sentieri",
@@ -161,7 +174,7 @@ window.MISSIONS = [
       "Eliminare la testa significa spostare testa al successivo e decrementare dimensione.",
       "percorso attraversa i nodi nell’ordine dei riferimenti, non ordina gli id."
     ],
-    "starter": "public class ListaConcatenata {\n    private Nodo testa;\n    private int dimensione;\n\n    public boolean inserisciInTesta(Frammento f) { return false; }\n    public boolean inserisciInCoda(Frammento f) { return false; }\n    public Frammento eliminaInTesta() { return null; }\n    public Frammento cerca(String id) { return null; }\n    public boolean contiene(String id) { return false; }\n    public String percorso() { return \"\"; }\n    public int size() { return 0; }\n    public boolean isEmpty() { return false; }\n}",
+    "starter": "public class ListaConcatenata {\n\n}\n",
     "tests": [
       "ListaConcatenata l=new ListaConcatenata(); ok(l.isEmpty()); eq(l.size(),0); eq(l.eliminaInTesta(),null); eq(l.percorso(),\"\");",
       "ListaConcatenata l=new ListaConcatenata(); Frammento f1=new Frammento(\"F1\",\"A\",\"B\"); ok(l.inserisciInCoda(f1)); eq(l.size(),1); eq(l.cerca(\"F1\"),f1); eq(l.percorso(),\"F1\");",
@@ -169,7 +182,10 @@ window.MISSIONS = [
       "ListaConcatenata l=new ListaConcatenata(); l.inserisciInCoda(new Frammento(\"F1\",\"A\",\"B\")); l.inserisciInTesta(new Frammento(\"F2\",\"C\",\"D\")); l.inserisciInTesta(new Frammento(\"F3\",\"E\",\"F\")); eq(l.eliminaInTesta().getId(),\"F3\"); eq(l.percorso(),\"F2 -> F1\"); ok(!l.contiene(\"F3\"));",
       "ListaConcatenata l=new ListaConcatenata(); l.inserisciInCoda(new Frammento(\"F1\",\"A\",\"B\")); l.inserisciInTesta(new Frammento(\"F2\",\"C\",\"D\")); eq(l.cerca(\"F2\").getId(),\"F2\"); eq(l.cerca(\"X\"),null); l.inserisciInCoda(new Frammento(\"F4\",\"G\",\"H\")); eq(l.percorso(),\"F2 -> F1 -> F4\");"
     ],
-    "track": "all"
+    "track": "all",
+    "signatures": [
+      "ListaConcatenata: boolean inserisciInTesta(Frammento f), inserisciInCoda(Frammento f); Frammento eliminaInTesta(), cerca(String id); boolean contiene(String id), isEmpty(); String percorso(); int size()."
+    ]
   },
   {
     "id": "cuore",
@@ -180,7 +196,7 @@ window.MISSIONS = [
     ],
     "img": "capitolo-06",
     "story": "Kai e Nix raggiungono il tempio centrale. Tutte le strutture sviluppate devono collaborare per ricostruire il cristallo, riaprire il portale e tornare all’uscita.",
-    "trace": "Conserva le classi precedenti. Implementa Main con creaLabirinto(), ricostruisciSentiero(Frammento[], boolean), main() e gioca(Frammento[] stanze, Scanner input). Il gioco deve offrire esplorazione, ritorno sui propri passi con la Pila, inventario ArrayList, deposito e purificazione FIFO con la Coda, ricostruzione dei sentieri con la ListaConcatenata, attivazione del Cuore solo con tutti i frammenti purificati e ritorno fisico al portale. Usa GhiaccioIO per comunicare gli stati effettivi al frontend. Gestisci input non validi senza bloqueare il ciclo e termina con VITTORIA, ABBANDONO o IN_CORSO.",
+    "trace": "Conserva le classi precedenti. Implementa Main con creaLabirinto(), ricostruisciSentiero(Frammento[], boolean), main() e gioca(Frammento[] stanze, Scanner input). Il gioco deve offrire esplorazione, ritorno sui propri passi con la Pila, inventario ArrayList, deposito e purificazione FIFO con la Coda, ricostruzione dei sentieri con la ListaConcatenata, attivazione del Cuore solo con tutti i frammenti purificati e ritorno fisico al portale. Usa GhiaccioIO per comunicare gli stati effettivi al frontend. Gestisci input non validi senza bloccare il ciclo e termina con VITTORIA, ABBANDONO o IN_CORSO.",
     "objectives": [
       "Creazione delle otto stanze e avvio del programma",
       "Esplorazione e ritorno con la Pila",
@@ -195,12 +211,17 @@ window.MISSIONS = [
       "Conserva i collegamenti necessari al ritorno finché la Pila li utilizza.",
       "Se l’input termina, esci dal ciclo con IN_CORSO invece di attendere indefinitamente."
     ],
-    "starter": "import java.util.Scanner;\n\npublic class Main {\n    public static Frammento[] creaLabirinto() {\n        return new Frammento[0];\n    }\n\n    public static ListaConcatenata ricostruisciSentiero(Frammento[] stanze, boolean viaEst) {\n        return null;\n    }\n\n    public static void main(String[] args) {\n        gioca(creaLabirinto(), new Scanner(System.in));\n    }\n\n    public static void gioca(Frammento[] stanze, Scanner input) {\n    }\n}",
+    "starter": "public class Main {\n\n}\n",
     "tests": [
       "Frammento[] stanze=Main.creaLabirinto(); eq(stanze.length,8); eq(stanze[0].getId(),\"Portale\"); eq(stanze[7].getId(),\"Tempio\");",
       "Frammento[] stanze=Main.creaLabirinto(); ListaConcatenata l=Main.ricostruisciSentiero(stanze,true); eq(l.percorso(),\"Ingresso -> Galleria Est -> Ponte Spezzato -> Tempio\");",
       "Frammento[] stanze=Main.creaLabirinto(); ListaConcatenata l=Main.ricostruisciSentiero(stanze,false); eq(l.percorso(),\"Ingresso -> Galleria Ovest -> Altare -> Tempio\");"
     ],
-    "track": "all"
+    "track": "all",
+    "signatures": [
+      "Main: public static Frammento[] creaLabirinto(); public static ListaConcatenata ricostruisciSentiero(Frammento[] stanze, boolean viaEst); public static void main(String[] args); public static void gioca(Frammento[] stanze, Scanner input).",
+      "Ordine degli ambienti (indici 0–7): Portale, Ingresso, Galleria Ovest, Galleria Est, Vicolo Cieco, Altare, Ponte Spezzato, Tempio. Collegamenti selezionabili nello stesso ordine: 0→1; 1→2,3,4,0; 2→5,1; 3→6,1; 4→1; 5→2,7; 6→3,7; 7→5,6. Frammenti raccoglibili: 2,3,4,6. Sentiero ovest: 1,2,5,7; est: 1,3,6,7.",
+      "Menu: 1 Esplora (segue scelta numerata della stanza), 2 Indietro, 3 Inventario, 4 Deposita, 5 Purifica, 6 Ricostruisci, 7 Attiva Cuore, 8 Stato, 0 Esci. Deposita e purifica solo all’Altare; ricostruisci solo sul Ponte Spezzato; attiva solo nel Tempio con quattro frammenti purificati e sentiero ricostruito. Consulta Ponte grafico per gli eventi richiesti."
+    ]
   }
 ];
