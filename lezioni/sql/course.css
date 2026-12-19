@@ -276,9 +276,11 @@ html[lang=fr] .controls.controls-three button{font-size:clamp(9px,.8vw,11px)}
 
 /* Prova: riquadro "Tabelle da usare" nelle esercitazioni (solo schermi larghi). */
 .tables-panel{margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper2)}
-.tables-heading{margin-bottom:6px}
-.tables-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:6px}
+.tables-block+.tables-block{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.tables-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.tables-attrs-label{font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px}
+.tables-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .tables-row button{font:11px var(--mono);padding:3px 7px;border-radius:6px;background:var(--paper);color:var(--ink)}
-.tables-row button.tables-name{font-weight:700;color:var(--accent);margin-right:4px}
-.tables-tip{margin:2px 0 0;font-size:12px;color:var(--ink-soft)}
+.tables-name{font:700 12px var(--mono);padding:3px 9px;border-radius:6px;background:var(--paper);color:var(--accent)}
+.tables-tip{margin:8px 0 0;font-size:12px;color:var(--ink-soft)}
 @media(max-width:800px){.tables-panel{display:none}}
