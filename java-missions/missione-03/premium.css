@@ -826,3 +826,36 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline-color:#8ee7f
 .ice-result.victory{border-color:#83e6d0;background:#103b3a}
 .ice-result strong{color:#dff6ff}.ice-result span{color:#b9d5e2;font-size:12px}
 @media(max-width:1000px){.ice-sim-grid{grid-template-columns:1fr}.ice-sim{padding:0 12px}}
+
+/* Fase 5 — Overflow verticale desktop: la simulazione .ice-sim deve restare
+   entro il viewport come .sim-wow, senza scroll indesiderato. */
+@media(min-width:1101px){
+ body[data-view=simulation]{overflow:hidden}
+ .ice-sim{height:calc(100dvh - 66px);display:flex;flex-direction:column;gap:10px;padding-top:12px;padding-bottom:12px;overflow:hidden;max-width:1740px}
+ .ice-sim .sim-hero{flex:0 0 auto;margin:0}
+ .ice-sim .sim-hero h1{font-size:clamp(28px,3vw,42px);margin:7px 0 4px}
+ .ice-sim .sim-hero p{font-size:11px}
+ .ice-sim-grid{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:10px}
+ .ice-sim .ice-map-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+ .ice-sim .ice-map{flex:1 1 0;min-height:0;height:auto}
+ .ice-sim .ice-legend{flex:0 0 auto}
+ .ice-sim .ice-state-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+ .ice-sim .ice-state-grid{flex:0 0 auto}
+ .ice-sim .ice-structures{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin}
+ .ice-sim .ice-log{flex:0 0 auto;max-height:130px}
+ .ice-sim .ice-console{flex:0 0 auto;margin-top:0;max-height:280px;display:flex;flex-direction:column}
+ .ice-sim .ice-console .output{flex:1 1 0;min-height:0;max-height:none;overflow:auto}
+ .ice-sim .ice-result{flex:0 0 auto;margin-top:0}
+}
+@media(min-width:1101px) and (max-height:790px){
+ .ice-sim .ice-log{max-height:90px}
+ .ice-sim .ice-console{max-height:220px}
+ .ice-sim .ice-structures code{font-size:10px;padding:6px 8px}
+}
+
+/* Fase 5 — Altezze workspace consistenti: un solo calcolo per desktop.
+   Top bar 66px + padding work 15px/18px = 99px di chrome verticale. */
+@media(min-width:1051px){
+ body[data-view=work] .work{height:calc(100dvh - 66px);display:flex;flex-direction:column;padding-bottom:12px}
+ body[data-view=work] .workspace{flex:1 1 0;height:auto;min-height:0}
+}
