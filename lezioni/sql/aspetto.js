@@ -14,8 +14,7 @@ function dcDrawTheme(){
 document.getElementById('themeToggle')?.addEventListener('click',()=>{
   const root=document.documentElement;root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
   try{localStorage.setItem('domecose-home-theme',root.dataset.theme);}catch(e){}
-  dcDrawTheme();
-});
+  });
 
 // Medaglie: un modulo è completato quando tutte le sue attività (esercitazione e sfida) sono superate.
 function dcMedal(n,size=18){
@@ -47,4 +46,9 @@ function dcCelebrate(g){
   document.body.append(toast);
   setTimeout(()=>toast.classList.add('leaving'),4500);setTimeout(()=>toast.remove(),5000);
 }
+dcDrawTheme();
+
+// Classe per le modalità Esercitazione e Sfida: sul telefono la consegna occupa solo lo spazio che serve.
+const dcRender=render;
+render=function(...args){const r=dcRender(...args);document.body.classList.toggle('task-mode',mode!=='guide');return r;};
 dcDrawTheme();

@@ -265,3 +265,11 @@ html[lang=fr] .controls.controls-three button{font-size:clamp(9px,.8vw,11px)}
 :root[data-theme=dark] .lab-key.pk{color:var(--gold)}
 :root[data-theme=dark] button.primary:hover:not(:disabled),:root[data-theme=dark] button.on:hover:not(:disabled){background:#d4651c}
 :root[data-theme=dark] .medal-toast{box-shadow:0 14px 40px #000a}
+
+/* 1024 px circa: titolo e riquadri su una colonna, allineati a sinistra. */
+@media(max-width:1050px){.hero-meta,.hero-meta .meta-pills{justify-content:flex-start}}
+/* Telefono: niente scorciatoie da tastiera e schermo intero, così il nome del corso resta leggibile;
+   nelle esercitazioni la consegna occupa solo lo spazio necessario e l’editor sale subito sotto. */
+@media(max-width:600px){#shortcutsBtn,#fullscreen,.tool-divider{display:none}}
+@media(max-width:800px){body.task-mode:not(.intro-quiz-mode) .layout{grid-template-rows:fit-content(58%) minmax(0,1fr)}}
+@media(max-width:420px){#metaTimeLabel{display:none}}
