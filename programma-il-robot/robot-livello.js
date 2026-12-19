@@ -739,6 +739,37 @@ function mountRobotLevel(level, replayIntro) {
     return checksBattery ? 300 : 720;
   }
 
+  // L'anteprima usa percorsi già calcolati (robot-anteprime.js): le soluzioni del
+  // docente non vengono pubblicate. Se sono caricate (solo in sviluppo), si ricalcola.
+  function referencePreview(trial) {
+    const source = level.referenceSolution || '';
+    const entry = RobotEngine.extractFunction(source, level.functionName, level.arity || 0);
+    if (!entry) throw new Error('Soluzione di riferimento assente.');
+    const helperSolutions = new Map(ROBOT_LEVELS.map(candidate => [candidate.progressKey, candidate.referenceSolution]));
+    const previewReferences = RobotEngine.referenceFunctions(level, ROBOT_LEVELS, key => helperSolutions.get(key), source);
+    const functions = RobotEngine.program(level, level.referenceHelpers || level.advanced ? entry : source, previewReferences);
+    return RobotEngine.run(functions, level.functionName, previewStart(trial), trial, trialOptions(trial));
+  }
+  const previewFields = ['x','y','dx','dy','energia','command','teleport','coins','moneteRaccolte','coinCollected','collected'];
+  function storedPreview(trial) {
+    const stored = globalThis.ROBOT_PREVIEWS?.[level.displayNumber]?.[trials.indexOf(trial)];
+    if (!stored) return null;
+    const trace = stored.trace.map(frame => Object.fromEntries(previewFields.map((field, i) => [field, frame[i]])
+      .filter(([, value]) => value !== null && value !== undefined)));
+    return {...trace.at(-1), trace, gadgetEvents: new Map(stored.gadgetEvents), value: stored.value};
+  }
+  window.robotPreviewDump = () => {
+    coinSeed = 1;
+    return trials.map(trial => {
+      let result;
+      try { result = referencePreview(trial); } catch { return null; }
+      return {
+        trace: result.trace.map(frame => previewFields.map(field => frame[field] ?? null)),
+        gadgetEvents: [...result.gadgetEvents],
+        value: result.value ?? null
+      };
+    });
+  };
   expectedPreviewButton.addEventListener('click', async event => {
     event.preventDefault();
     if (!access.unlocked || expectedPreviewButton.disabled || form.querySelector('[type="submit"]').disabled) return;
@@ -749,13 +780,7 @@ function mountRobotLevel(level, replayIntro) {
     expectedPreviewButton.classList.add('is-running');
     expectedPreviewButton.setAttribute('aria-busy', 'true');
     try {
-      const source = level.referenceSolution || '';
-      const entry = RobotEngine.extractFunction(source, level.functionName, level.arity || 0);
-      if (!entry) throw new Error('Soluzione di riferimento assente.');
-      const helperSolutions = new Map(ROBOT_LEVELS.map(candidate => [candidate.progressKey, candidate.referenceSolution]));
-      const previewReferences = RobotEngine.referenceFunctions(level, ROBOT_LEVELS, key => helperSolutions.get(key), source);
-      const functions = RobotEngine.program(level, level.referenceHelpers || level.advanced ? entry : source, previewReferences);
-      const result = RobotEngine.run(functions, level.functionName, previewStart(trial), trial, trialOptions(trial));
+      const result = storedPreview(trial) || referencePreview(trial);
 
       report('Anteprima in esecuzione…');
       await playTrace(result, trial, token);
@@ -773,7 +798,8 @@ function mountRobotLevel(level, replayIntro) {
   form.addEventListener('submit', async event => {
     event.preventDefault(); if (!access.unlocked) return; clearTrial();
     window.RobotAudio?.effect('run');
-    const token = runId, trial = selectedTrial;
+    const token = runId;
+    let trial = selectedTrial;
     if (coinMode === 'collect') highlightCollectionStep(0);
     const submit = form.querySelector('[type="submit"]'); submit.disabled = true;
     try {
@@ -783,10 +809,24 @@ function mountRobotLevel(level, replayIntro) {
       const options = trialOptions(trial);
       try { preview = RobotEngine.run(functions,level.functionName,previewStart(trial),trial,options); } catch (error) { failure = error; preview = error.preview; }
       if (!failure) { try { RobotEngine.validate(level,functions); } catch (error) { failure = error; } }
+      // Se fallisce un'altra direzione, mostriamo quella invece della prova scelta.
+      const failedTrial = failure?.trialName && failure.trialName !== trial.name
+        && !directionControls.hidden && trials.find(candidate => candidate.name === failure.trialName);
+      if (failedTrial) {
+        selectedTrial = trial = failedTrial;
+        showTrialImmediately(trial);
+        try { preview = RobotEngine.run(functions,level.functionName,previewStart(trial),trial,trialOptions(trial)); }
+        catch (error) { preview = error.preview; }
+      }
       report(checksBattery ? 'Il banco esegue i comandi e verifica la carica…' : checksRecharge ? 'Verifica di ricarica()…' : checksCoordinates ? 'Verifica delle coordinate…' : level.returnType === 'bool' ? 'Verifica del risultato…' : 'Robot in movimento…');
+      // Sul telefono la griglia è sotto l'editor: la portiamo in vista per seguire il robot.
+      if (matchMedia('(max-width: 720px), (max-height: 500px)').matches) {
+        editor.blur?.();
+        find('.level-simulation')?.scrollIntoView?.({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+      }
       await playTrace(preview, trial, token, {onFrame: reportExecutionFrame});
       if (token !== runId) return;
-      if (failure) { report(failure.message,'error'); return; }
+      if (failure) { report((failedTrial ? `Prova «${failedTrial.arrow ? failedTrial.arrow + ' ' : ''}${failedTrial.name}» non superata. ` : '') + failure.message,'error'); return; }
       let saved = true;
       try { localStorage.setItem(level.progressKey,editor.value); } catch { saved = false; }
       const message = level.success

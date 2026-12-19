@@ -359,7 +359,7 @@
   .robot-paths .map-viewport { max-height: none; }
 }
 
-.route-node strong, .route-node small { position: relative; z-index: 1; padding-inline: .2rem; max-width: 100%; overflow-wrap: anywhere; text-shadow: 0 1px 3px #141e37, 0 0 5px #141e37; }
+.route-node strong, .route-node small { position: relative; z-index: 1; padding-inline: .2rem; max-width: 100%; overflow-wrap: break-word; hyphens: auto; text-shadow: 0 1px 3px #141e37, 0 0 5px #141e37; }
 @media (max-width: 700px) {
   .route-node strong { font-size: .65rem; }
   .route-node small { font-size: .6rem; }

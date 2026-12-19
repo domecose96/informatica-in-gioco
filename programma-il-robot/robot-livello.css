@@ -775,3 +775,23 @@
   70% { transform: scale(1.09); }
   to { opacity: 1; transform: scale(1); }
 }
+
+/* Telefono (verticale e orizzontale): la pagina scorre, così editor, griglia e
+   messaggi hanno lo spazio necessario. Testo dell'editor a 16px: iOS non ingrandisce. */
+@media (max-width: 720px), (max-height: 500px) {
+  .robot-home.robot-level { height: auto; min-height: 100dvh; overflow: visible; }
+  .robot-level main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  .level-workspace, .level-simulation { min-height: 0; }
+  #robot-form { grid-template-rows: auto auto auto; }
+  .code-workspace textarea { flex: none; }
+  #robot-code { font-size: 16px; line-height: 1.5; min-height: 14rem; height: 45dvh; max-height: 26rem; }
+  .level-simulation { display: flex; flex-direction: column; }
+  .simulation-stage { display: flex; flex: none; }
+  .level-simulation #robot-directions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .level-simulation #robot-directions.coordinate-trials { grid-template-columns: repeat(var(--coordinate-trial-count), minmax(0, 1fr)); }
+  .level-simulation #robot-directions button { padding: .45rem 0; font-size: .75rem; }
+  .robot-status-line { display: flex; }
+  .board-space { flex: none; block-size: min(88vw, 60dvh, 24rem); --coordinate-gutter: 1.5rem; }
+  .simulation-results { overflow: visible; border-top: 1px solid #35476b; }
+  #robot-feedback { block-size: auto; min-block-size: 3em; overflow: visible; font-size: .85rem; }
+}

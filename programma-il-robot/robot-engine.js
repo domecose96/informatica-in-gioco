@@ -5,15 +5,27 @@ const RobotEngine = (() => {
   const readOnlyNames = ['LARGHEZZA', 'ALTEZZA', 'larghezza', 'altezza', 'CARICA_MASSIMA', 'ARRIVO_X', 'ARRIVO_Y', 'NUMERO_MONETE', 'PASSI_PROVA'];
   function parse(source) {
     const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ');
-    const tokens = code.match(/\s+|[A-Za-z_]\w*|\d+|\+\+|--|\+=|-=|<=|>=|==|!=|&&|\|\||./g).filter(t => !/^\s+$/.test(t));
+    const alternatives = {and:'&&', or:'||', not:'!'};
+    const tokens = code.match(/\s+|[A-Za-z_]\w*|\d+|\+\+|--|\+=|-=|\*=|\/=|%=|<=|>=|==|!=|&&|\|\||./g)
+      .filter(t => !/^\s+$/.test(t)).map(t => alternatives[t] || t);
+    let loopDepth = 0;
     let cursor = 0;
     const peek = () => tokens[cursor], take = () => tokens[cursor++];
     function expect(value) { if (take() !== value) throw new Error(`Atteso «${value}». Controlla sintassi e parentesi.`); }
-    function identifier() { const name = take(); if (!/^[A-Za-z_]\w*$/.test(name || '') || ['int','bool','void','for','while','do','if','else','return','true','false'].includes(name)) throw new Error('Serve un nome valido.'); return name; }
+    function identifier() {
+      const name = take();
+      if (['double','float','char','string','auto','long','short','unsigned'].includes(name)) throw new Error(`Il tipo ${name} non è usato in questo gioco: dichiara variabili int o bool.`);
+      if (['switch','case','default','goto'].includes(name)) throw new Error(`${name} non è supportato in questo gioco: usa if ed else.`);
+      if (['break','continue'].includes(name)) throw new Error(`${name} si usa solo dentro un ciclo, seguito da «;».`);
+      if (name === undefined) throw new Error('Il codice finisce troppo presto: controlla parentesi graffe e «;».');
+      if (!/^[A-Za-z_]\w*$/.test(name) || ['int','bool','void','for','while','do','if','else','return','true','false','const'].includes(name)) throw new Error(`Qui serve un nome di variabile o di funzione, non «${name}».`);
+      return name;
+    }
     const precedence = {'||':1,'&&':2,'==':3,'!=':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6};
     function expression(min = 0, depth = 0) {
       if (depth > 40) throw new Error('Espressione troppo annidata.');
       let left;
+      if (['++','--'].includes(peek())) throw new Error(`Usa ${peek()} come istruzione a sé (ad esempio «i${peek()};»), non dentro un’espressione.`);
       if (['!','-','+'].includes(peek())) left = {type:'unary',op:take(),operand:expression(7,depth+1)};
       else if (peek() === '(') { take(); left=expression(0,depth+1); expect(')'); }
       else if (/^\d+$/.test(peek() || '')) left={type:'literal',value:Number(take())};
@@ -29,14 +41,27 @@ const RobotEngine = (() => {
           expect('['); const column = expression(0, depth + 1); expect(']');
           left = {type:'mapCell', name, row, column};
         } else left={type:'variable',name};
+        if (['++','--'].includes(peek())) throw new Error(`Usa ${name}${peek()} come istruzione a sé, seguita da «;», non dentro un’espressione.`);
       }
       while (precedence[peek()] !== undefined && precedence[peek()] >= min) {
         const op=take(); left={type:'binary',op,left,right:expression(precedence[op]+1,depth+1)};
       }
+      if (min === 0 && peek() === '?') {
+        take(); const yes = expression(0, depth + 1); expect(':');
+        left = {type:'ternary', condition:left, yes, no:expression(0, depth + 1)};
+      }
       return left;
     }
     function assignment(declaration = null) {
+      if (!declaration && ['++','--'].includes(peek())) {
+        const op = take(), name = identifier();
+        return {type:'assign',name,op,declaration,expression:{type:'literal',value:1}};
+      }
       const name=identifier();
+      if (declaration && [';', ','].includes(peek())) {
+        if (peek() === ',') throw new Error('Dichiara una variabile per riga, ad esempio «int a = 0;».');
+        return {type:'assign',name,op:'=',declaration,implicit:true,expression:{type:'literal',value:declaration === 'bool' ? false : 0}};
+      }
       let cell;
       if (!declaration && name === 'monete' && peek() === '[') {
         take(); const row = expression(); expect(']');
@@ -44,7 +69,10 @@ const RobotEngine = (() => {
         cell = {row, column};
       }
       const op=take();
-      if(!['=','+=','-=','++','--'].includes(op) || (declaration && op!=='=')) throw new Error('Controlla l’assegnazione: usa =, +=, -=, ++ o --.');
+      if(!['=','+=','-=','*=','/=','%=','++','--'].includes(op) || (declaration && op!=='=')) {
+        if (op === '(') throw new Error(`Per chiamare ${name}() scrivi l’istruzione da sola, seguita da «;».`);
+        throw new Error(`Dopo «${name}» serve un’assegnazione (=, +=, -=, ++, --) oppure manca un «;».`);
+      }
       return {type:'assign',name,op,declaration,cell,expression:['++','--'].includes(op)?{type:'literal',value:1}:expression()};
     }
     function block(depth=0) {
@@ -57,12 +85,26 @@ const RobotEngine = (() => {
     function condition() { expect('('); const result=expression(); expect(')'); return result; }
     function statement(depth) {
       if(depth>24) throw new Error('Troppe istruzioni annidate.');
+      if(peek()===';') {take();return {type:'empty'};}
+      if(['break','continue'].includes(peek())) {
+        const type=take();
+        if(!loopDepth) throw new Error(`${type} si usa solo dentro un ciclo.`);
+        expect(';');return {type};
+      }
+      const loopBody = () => { loopDepth++; try { return nested(depth); } finally { loopDepth--; } };
       if(peek()==='for') {
         take();expect('(');expect('int');const init=assignment('int');expect(';');const test=expression();expect(';');const update=assignment();expect(')');
-        return {type:'for',init,condition:test,update,body:nested(depth)};
+        return {type:'for',init,condition:test,update,body:loopBody()};
       }
-      if(peek()==='while') {take();const test=condition();return {type:'while',condition:test,body:nested(depth)};}
-      if(peek()==='do') {take();const body=nested(depth);expect('while');const test=condition();expect(';');return {type:'do',condition:test,body};}
+      if(peek()==='while') {take();const test=condition();return {type:'while',condition:test,body:loopBody()};}
+      if(peek()==='do') {take();const body=loopBody();expect('while');const test=condition();expect(';');return {type:'do',condition:test,body};}
+      if(peek()==='const') {
+        take();
+        if(!['int','bool'].includes(peek())) throw new Error('Dopo const scrivi int o bool.');
+        const node=assignment(take());
+        if(node.implicit) throw new Error('Una costante va inizializzata: «const int nome = valore;».');
+        node.constant=true;expect(';');return node;
+      }
       if(peek()==='if') {take();const test=condition(), body=nested(depth);let otherwise=[];if(peek()==='else'){take();otherwise=nested(depth);}return {type:'if',condition:test,body,otherwise};}
       if(peek()==='return') {take();const result=peek()===';'?null:expression();expect(';');return {type:'return',expression:result};}
       if(['int','bool'].includes(peek())) {const node=assignment(take());expect(';');return node;}
@@ -71,6 +113,7 @@ const RobotEngine = (() => {
     }
     const functions=new Map();
     while(peek()) {
+      if(peek()===';') {take();continue;}
       const type=take();if(!['void','int','bool'].includes(type)) throw new Error('Usa funzioni void, int o bool con una firma valida.');
       const name=identifier(); if(builtins.includes(name)) throw new Error(`${name}() è un lettore fornito dal gioco: non ridefinirlo.`);
       expect('(');const params=[];
@@ -138,6 +181,7 @@ const RobotEngine = (() => {
         return tiles && !tiles.has(`${column},${row}`) ? 1 : 0;
       }
       if(node.type==='call')return call(node.name,node.args.map(a=>value(a,scopes,depth)),depth+1);
+      if(node.type==='ternary')return value(value(node.condition,scopes,depth)?node.yes:node.no,scopes,depth);
       if(node.type==='unary'){const a=value(node.operand,scopes,depth);return node.op==='!'?!a:node.op==='-'?-a:+a;}
       const a=value(node.left,scopes,depth);
       if(node.op==='&&')return !!a&&!!value(node.right,scopes,depth);
@@ -168,16 +212,22 @@ const RobotEngine = (() => {
       if (scope === globals && node.name === 'moneteRaccolte' && fn !== 'raccogliMoneta') {
         throw new Error('Aggiorna moneteRaccolte dentro raccogliMoneta().');
       }
+      if(!node.declaration&&scope.__constants?.[node.name])throw new Error(`${node.name} è una costante: non puoi modificarla.`);
       const amount=value(node.expression,scopes,depth);
-      const result=node.op==='='?amount:Number(scope[node.name])+(['-=','--'].includes(node.op)?-amount:+amount);
+      const current=Number(scope[node.name]);
+      if(['/=','%='].includes(node.op)&&!amount)throw new Error('Divisione per zero.');
+      const result=node.op==='='?amount:node.op==='*='?current*amount:node.op==='/='?Math.trunc(current/amount):node.op==='%='?current%amount
+        :current+(['-=','--'].includes(node.op)?-amount:+amount);
       if(node.declaration) scope.__types[node.name]=node.declaration;
+      if(node.constant) scope.__constants[node.name]=true;
       scope[node.name]=convert(result,scope.__types?.[node.name]||'int');
     }
-    const local=()=>{const s=Object.create(null);Object.defineProperty(s,'__types',{value:Object.create(null)});return s;};
+    const local=()=>{const s=Object.create(null);Object.defineProperty(s,'__types',{value:Object.create(null)});Object.defineProperty(s,'__constants',{value:Object.create(null)});return s;};
     function execute(body,scopes,depth,fn){
       for(const node of body){
         budget();
         if(node.type==='return')return {returned:true,value:node.expression?value(node.expression,scopes,depth):undefined};
+        if(node.type==='break'||node.type==='continue')return {jump:node.type};
         if(node.type==='assign')assign(node,scopes,depth,fn);
         if(node.type==='expression')value(node.expression,scopes,depth);
         if(node.type==='if'){const r=execute(value(node.condition,scopes,depth)?node.body:node.otherwise,[...scopes,local()],depth,fn);if(r)return r;}
@@ -186,7 +236,9 @@ const RobotEngine = (() => {
           const loop={type:node.type,functionName:fn,iterations:0,calls:0};loops.push(loop);const before=calls.length;
           while((node.type==='do'&&loop.iterations===0)||value(node.condition,nested,depth)){
             budget();loopIterations++;loop.iterations++;
-            const r=execute(node.body,[...nested,local()],depth,fn);if(r)return r;
+            const r=execute(node.body,[...nested,local()],depth,fn);
+            if(r?.returned)return r;
+            if(r?.jump==='break')break;
             if(node.update)assign(node.update,nested,depth,fn);
           }
           loop.calls=calls.slice(before).filter(name=>name==='avanza').length;
@@ -423,7 +475,7 @@ const RobotEngine = (() => {
       if (!functions.has(helper)) throw new Error(`Mantieni anche la funzione ${helper}() già costruita.`);
       for (const direction of level.checks) checkPrimitive(number, functions, helper, {x:2,y:2}, direction);
     }
-    for (const fixedStart of starts) for (const trial of directions) {
+    for (const fixedStart of starts) for (const trial of directions) try {
       const start = fixedStart || trialStart(level, trial);
       let result;
       if (level.number <= 5) result = checkPrimitive(level.number, functions, level.functionName, start, trial);
@@ -450,6 +502,10 @@ const RobotEngine = (() => {
         if (level.number === 9 && result.loops.filter(loop => loop.type === 'for' && loop.functionName === 'main' && loop.calls === 6).length !== 2) throw new Error('Usa due cicli for per ripetere i passi: uno per ciascun tratto del corridoio.');
       }
       results.push({trial, start, ...result});
+    } catch (error) {
+      // L'interfaccia mostra la prova che non passa, anche se è diversa da quella scelta.
+      error.trialName ??= trial.name;
+      throw error;
     }
     if (level.number === 25) {
       const result = results[0];
@@ -622,6 +678,10 @@ const RobotEngine = (() => {
     if(!fn || fn.type!==(level.returnType||'void'))throw new Error(`Mantieni la firma ${level.returnType||'void'} ${level.functionName}(${level.parameters||''}).`);
     const results=[];
     function test(start,trial,options,expected) {
+      try { return check(start,trial,options,expected); }
+      catch (error) { error.trialName ??= trial.name; throw error; }
+    }
+    function check(start,trial,options,expected) {
       const r=run(functions,level.functionName,start,trial,options);
       for(const [field,value] of Object.entries(expected))if(r[field]!==value){
         if (level.number === 22 && options.energiaIniziale > 0) {
@@ -825,6 +885,8 @@ const RobotEngine = (() => {
         variants.push({...level, goal:{x:4,y:1}}, {...level, goal:{x:2,y:2}}, {...level, goal:{...level.start}});
       } else if (!level.transition) {
         variants.push({...level, start:{x:0,y:4}, goal:{x:2,y:2}, tiles:levelCatalogue()[32].tiles, baseTiles:levelCatalogue()[32].baseTiles});
+        // Svolta in cui è libera solo la sinistra: verifica il terzo ramo della regola.
+        variants.push({...level, start:{x:0,y:4}, goal:{x:2,y:2}, tiles:[[0,4],[1,4],[2,4],[2,3],[2,2]], baseTiles:[[1,4]]});
       }
       for(const options of variants){
         const {dx,dy}=options.checks[0];

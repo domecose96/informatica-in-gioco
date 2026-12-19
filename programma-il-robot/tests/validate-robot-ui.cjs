@@ -36,7 +36,7 @@ function mountLevel(level, saved, reducedMotion = true) {
   matchMedia: () => ({ matches: reducedMotion }),
   setTimeout: queueMicrotask
  });
- for (const file of ['robot-revision-content.js', 'robot-levels.js', 'robot-engine.js', 'robot-livello.js']) {
+ for (const file of ['robot-revision-content.js', 'robot-levels.js', 'robot-engine.js', 'robot-anteprime.js', 'robot-livello.js']) {
   vm.runInContext(read(file), context);
  }
  return key => document.querySelector(key);

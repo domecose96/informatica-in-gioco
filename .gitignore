@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 /dist/
+
+# Soluzioni del docente: solo in locale, il repository è pubblico
+programma-il-robot/scripts/robot-soluzioni-docente.js

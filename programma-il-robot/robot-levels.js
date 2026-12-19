@@ -10,6 +10,11 @@ const ROBOT_ADVANCED_HELPERS = [2,3,4,5,10,11,12,19,18,13,14,15,24,23,22];
 const ROBOT_AUTONOMOUS_TILES = [[0,4],[1,4],[1,3],[1,2],[2,2],[3,2],[3,1],[3,0]];
 const ROBOT_REVISION_TEXT = (typeof globalThis !== 'undefined' && globalThis.ROBOT_REVISION_CONTENT)
   || (typeof module !== 'undefined' && module.exports ? require('./robot-revision-content.js').ROBOT_REVISION_CONTENT : {});
+// Le soluzioni del docente non vengono pubblicate: esistono solo in scripts/ per test e anteprime.
+const ROBOT_TEACHER_TEXT = (typeof globalThis !== 'undefined' && globalThis.ROBOT_TEACHER_SOLUTIONS)
+  || (typeof module !== 'undefined' && module.exports ? (() => {
+    try { return require('./scripts/robot-soluzioni-docente.js').ROBOT_TEACHER_SOLUTIONS; } catch { return {}; }
+  })() : {});
 const ROBOT_DECISION_TILES = [[0,4],[1,4],[2,4],[3,4],[4,4],[2,3],[2,2]];
 const ROBOT_LEVELS = [
   { title: 'Avanti', success: 'Funzione verificata! Nel prossimo livello estenderai avanza() a tutte le direzioni.', functionName: 'avanza', task: "Completa avanza(): sposta il robot di una casella a destra, fino alla stella. Modifica x, non y.", hint: "Osserva come cambia il numero della colonna quando il robot si sposta verso destra.", variables: [["x","Colonna del robot. Aumenta verso destra."],["y","Riga del robot. Aumenta verso il basso."]], checks: ROBOT_DIRECTIONS.slice(0, 1) },
@@ -69,8 +74,8 @@ for (const level of ROBOT_LEVELS) {
     // Mantieni distinti consegna, riferimenti, aiuto e svolgimento docente.
     const plainText = value => String(value || '').replace(/`/g, '');
     level.availableFunctions = (revision.functions || []).map(([name, description]) => [plainText(name), plainText(description)]);
-    level.referenceSolution = revision.solution || '';
   }
+  level.referenceSolution = ROBOT_TEACHER_TEXT[level.displayNumber] || '';
 }
 // Optional missions never gate another level. Their tools come from the main path.
 const ROBOT_OPTIONAL_REQUIREMENTS = {

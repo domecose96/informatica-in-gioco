@@ -5,6 +5,12 @@ const {ROBOT_LEVELS: levels} = require('../robot-levels.js');
 assert.equal(levels.length, 45, 'The course must contain 45 levels.');
 assert.equal(new Set(levels.map(level => level.displayNumber)).size, 45, 'Level labels must be unique.');
 
+// Le soluzioni del docente restano solo sul computer del docente, fuori da git.
+if (!require('node:fs').existsSync(require('node:path').join(__dirname, '..', 'scripts', 'robot-soluzioni-docente.js'))) {
+  console.log('scripts/robot-soluzioni-docente.js assente: controllo delle soluzioni del docente saltato.');
+  process.exit(0);
+}
+
 for (const level of levels) {
   assert.ok(level.task, `${level.displayNumber}: missing task.`);
   assert.ok(level.hint, `${level.displayNumber}: missing hint.`);
@@ -27,3 +33,17 @@ for (const level of ordered) {
 }
 
 console.log(`Robot reference content: ${levels.length} levels and all teacher solutions validated.`);
+
+// Le soluzioni restano in scripts/ (non pubblicata): nessun file servito deve contenerle.
+const fs = require('node:fs'), path = require('node:path');
+const published = fs.readdirSync(path.join(__dirname, '..')).filter(file => /\.(js|html)$/.test(file));
+for (const level of levels) {
+  const body = engine.extractFunction(level.referenceSolution, level.functionName, level.arity || 0);
+  if (!body || body.length < 40) continue;
+  for (const file of published) {
+    assert.ok(!fs.readFileSync(path.join(__dirname, '..', file), 'utf8').includes(body),
+      `${level.displayNumber}: la soluzione del docente compare in ${file}.`);
+  }
+}
+require('node:child_process').execFileSync(process.execPath,
+  [path.join(__dirname, '..', 'scripts', 'generate-robot-anteprime.cjs'), '--check'], {stdio: 'inherit'});

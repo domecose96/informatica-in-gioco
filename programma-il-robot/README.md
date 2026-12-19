@@ -24,9 +24,12 @@ Il percorso comprende movimenti, parametri, condizioni, cicli, sensori, batteria
 - `robot-livello.html`: editor e simulatore; `?livello=1` apre il primo esercizio.
 - `robot-levels.js`: consegne, percorsi e prerequisiti; ID e chiavi dei progressi rimangono stabili.
 - `robot-engine.js`: interprete di un sottoinsieme didattico di C++, con limiti di esecuzione.
+- `robot-anteprime.js`: percorsi già calcolati per il pulsante «Anteprima». È generato: non modificarlo a mano.
+- `scripts/robot-soluzioni-docente.js`: soluzioni del docente. Resta solo su questo computer: è in `.gitignore` (il repository è pubblico) e la build esclude `scripts/`. Tienine una copia di sicurezza.
 - `robot-map.js`, `robot-livello.js`, `robot-ui.js`: interfaccia, mappa e audio.
 - `assets/`: immagini e brano originale «Circuiti in movimento».
 - `scripts/generate-robot-theme.py`: rigenera la musica.
+- `scripts/generate-robot-anteprime.cjs`: rigenera `robot-anteprime.js` dopo aver cambiato un livello o una soluzione.
 
 ## Verifica
 
@@ -34,6 +37,9 @@ Il percorso comprende movimenti, parametri, condizioni, cicli, sensori, batteria
 node tests/validate-robot.cjs
 node tests/validate-robot-map.cjs
 node tests/validate-robot-ui.cjs
+node tests/validate-robot-reference-solutions.cjs
 ```
+
+Se cambi un livello o una soluzione, esegui `node scripts/generate-robot-anteprime.cjs`: il test delle soluzioni segnala le anteprime non aggiornate e controlla che nessun file pubblicato contenga le soluzioni.
 
 Per pubblicare il gioco basta servire questa cartella con un hosting statico. `tests/`, `scripts/` e questo README servono allo sviluppo e non sono necessari online. I progressi e le preferenze sono salvati nel browser. Il motore non è un compilatore C++ completo e non esegue JavaScript fornito dallo studente.
