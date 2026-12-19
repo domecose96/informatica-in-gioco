@@ -7,7 +7,7 @@ const missions = [
   { skill:'JOIN · ORDER BY', title:'Chi conosceva F-204?', text:'Il registro mostra più persone che avevano consultato il fascicolo e lo avevano regolarmente restituito. La conoscenza del documento apre più piste, ma non basta per accusare qualcuno.', objective:'Mostra tutte le persone che hanno preso F-204, con le date di prestito e restituzione.', tables:['prestiti_documenti','cittadini'], starter:"SELECT c.nome, c.cognome, p.data_prestito, p.data_restituzione\nFROM prestiti_documenti p\nJOIN cittadini c ON c.id = p.cittadino_id", hints:["Filtra il codice del fascicolo richiesto.","Usa p.codice_fascicolo = 'F-204'.","Aggiungi il WHERE sul codice e ordina per p.data_prestito."], validate: rows => rows.length === 3 && includes(rows,'nome','Marco') && includes(rows,'nome','Sara') && includes(rows,'nome','Giulia') && rows.every(r=>r.data_restituzione) },
   { skill:'DISTINCT · JOIN', title:'Una rete intorno all’archivio', text:'Anche i contatti telefonici aprono più piste. Cerca chi ha telefonato a persone che lavorano nell’archivio, mantenendo una sola riga per ogni nome.', objective:'Mostra una sola volta nome e cognome di chi ha chiamato personale con professione “archivista”.', tables:['telefonate','cittadini'], starter:"SELECT DISTINCT mitt.nome, mitt.cognome\nFROM telefonate t\nJOIN cittadini mitt ON mitt.id = t.mittente_id\nJOIN cittadini dest ON dest.id = t.destinatario_id", hints:["La professione da controllare appartiene alla tabella cittadini usata con alias dest.","Filtra dest.professione usando il valore 'archivista'.","Aggiungi un WHERE che confronti la professione del destinatario con quella richiesta."], validate: rows => rows.length === 2 && includes(rows,'nome','Sara') && includes(rows,'nome','Laura') },
   { skill:'JOIN MULTIPLA · IN · BETWEEN', title:'Dalle piste al colpevole', text:'Entrambi i proprietari hanno telefonato poco prima del furto, ma da luoghi diversi. Incrocia le auto sospette con la cella agganciata dal telefono: soltanto uno dei due era nella zona dell’archivio.', objective:'Trova nome, cognome, professione e cella del proprietario di uno dei due veicoli sospetti che ha chiamato tra le 21:30 e le 22:00 dalla zona “Archivio Civico”.', tables:['cittadini','veicoli','telefonate'], starter:"SELECT DISTINCT c.nome, c.cognome, c.professione, t.cella\nFROM cittadini c\nJOIN veicoli v ON v.cittadino_id = c.id\nJOIN telefonate t ON t.mittente_id = c.id", hints:["Confronta v.targa con entrambe le targhe annotate usando IN.","Filtra la data, limita t.ora con BETWEEN e osserva la colonna cella.","Nel WHERE combina le due targhe, la data del 31 ottobre, l’intervallo orario e t.cella = 'Archivio Civico'."], validate: rows => rows.length === 1 && includes(rows,'nome','Marco') && includes(rows,'cognome','Riva') && includes(rows,'professione','geometra comunale') && includes(rows,'cella','Archivio Civico') },
-  { skill:'JOIN MULTIPLA · BETWEEN', title:'L’ultimo contatto', text:'Il colpevole ha telefonato a una delle persone già emerse nella rete di contatti poco prima del furto. Incrocia mittente, destinatario e orario per scoprire chi.', objective:'Trova chi ha ricevuto una chiamata da Marco Riva il 31 ottobre 2026, tra le 21:30 e le 22:00.', tables:['telefonate','cittadini'], starter:"SELECT dest.nome, dest.cognome, t.ora, t.durata_sec\nFROM telefonate t\nJOIN cittadini mitt ON mitt.id = t.mittente_id\nJOIN cittadini dest ON dest.id = t.destinatario_id", hints:["Filtra il mittente usando nome e cognome del colpevole.","Filtra t.data con '2026-10-31' e limita t.ora con BETWEEN '21:30' AND '22:00'.","Nel WHERE combina nome e cognome del mittente con la data e l’intervallo orario."], validate: rows => rows.length === 1 && includes(rows,'nome','Laura') && includes(rows,'cognome','Neri') && includes(rows,'ora','21:48') }
+  { skill:'JOIN MULTIPLA · BETWEEN', title:'L’ultimo contatto', text:'Il colpevole ha telefonato a una delle persone già emerse nella rete di contatti poco prima del furto. Incrocia mittente, destinatario e orario per scoprire chi.', objective:'Trova chi ha ricevuto una chiamata da Marco Riva il 31 ottobre 2026, tra le 21:30 e le 22:00.', tables:['telefonate','cittadini'], starter:"SELECT dest.nome, dest.cognome, t.ora, t.durata_sec\nFROM telefonate t\nJOIN cittadini mitt ON mitt.id = t.mittente_id\nJOIN cittadini dest ON dest.id = t.destinatario_id", hints:["Filtra il mittente usando nome e cognome del colpevole.","Filtra t.data con '2026-10-31' e limita t.ora con BETWEEN '21:30' AND '22:00'.","Nel WHERE combina nome e cognome del mittente con la data e l’intervallo orario."], validate: rows => rows.length === 1 && includes(rows,'nome','Laura') && includes(rows,'cognome','Neri') }
 ];
 
 const clueTexts = [
@@ -62,9 +62,9 @@ const case02Missions = [
   {skill:'JOIN · ORDER BY',title:'La sequenza di P‑27',text:'Il numero dei passaggi è anomalo. Ricostruisci l’intera catena senza saltare operatori o luoghi.',objective:'Unisci movimenti a plichi e persone. Mostra ora, stato, luogo, nome e cognome dei movimenti di P‑27, in ordine cronologico.',tables:['plichi','movimenti','persone'],starter:"SELECT m.ora, m.stato, m.luogo,\n       pe.nome, pe.cognome\nFROM movimenti m",hints:['Collega plichi p tramite m.plico_id e persone pe tramite m.operatore_id.','Filtra il protocollo P-27 e ordina i passaggi per m.ora.','Usa JOIN plichi p ON p.id = m.plico_id, JOIN persone pe ON pe.id = m.operatore_id, WHERE p.protocollo = \'P-27\' e ORDER BY m.ora.'],validate:r=>r.length===5&&r[0].ora==='18:42'&&r[4].ora==='19:31'&&includes(r,'nome','Davide')&&includes(r,'nome','Paolo')},
   {skill:'GROUP BY · HAVING',title:'Isola l’anomalia',text:'Un plico ordinario non dovrebbe produrre più di tre registrazioni nella stessa sera.',objective:'Unisci plichi e movimenti. Per il 6 novembre mostra protocollo e numero di passaggi, conservando solo i protocolli con più di tre movimenti.',tables:['plichi','movimenti'],starter:"SELECT p.protocollo,\n       COUNT(*) AS passaggi\nFROM plichi p",hints:['Collega movimenti m, filtra la data e raggruppa per protocollo.','Il filtro sul conteggio va scritto con HAVING, dopo GROUP BY.','Completa con JOIN movimenti m ON m.plico_id = p.id, WHERE m.data = \'2026-11-06\', GROUP BY p.protocollo e HAVING COUNT(*) > 3.'],validate:r=>r.length===1&&r[0].protocollo==='P-27'&&Number(r[0].passaggi)===5},
   {skill:'SOTTOQUERY · BETWEEN',title:'Chi era ancora in servizio?',text:'Alle 19:26 il sistema segna la consegna. Più persone erano ancora presenti: non fermarti al primo nome.',objective:'Mostra nome, cognome e ruolo delle persone il cui id compare nei turni del 6 novembre, alle 19:26, con sede Scalo merci o Magazzino 2.',tables:['persone','turni'],starter:"SELECT nome, cognome, ruolo\nFROM persone\nWHERE id IN (\n  \n);",hints:['Nella sottoquery seleziona persona_id da turni e filtra la data 2026-11-06.','Limita sede alle due indicate e verifica l’orario con BETWEEN inizio AND fine.','Dentro IN usa SELECT persona_id FROM turni WHERE data = \'2026-11-06\' AND sede IN (\'Scalo merci\', \'Magazzino 2\') AND \'19:26\' BETWEEN inizio AND fine.'],validate:r=>r.length===4&&includes(r,'nome','Davide')&&includes(r,'nome','Paolo')&&includes(r,'nome','Giulia')&&includes(r,'nome','Luca')},
-  {skill:'MIN · MAX · HAVING',title:'Il peso che non torna',text:'I varchi pesano automaticamente ogni collo. Soltanto una spedizione è uscita molto più leggera di quando è entrata.',objective:'Unisci plichi e scansioni. Per protocollo mostra peso_massimo, peso_minimo e la loro differenza; conserva solo differenze superiori a 200 grammi.',tables:['plichi','scansioni'],starter:"SELECT p.protocollo,\n       MAX(s.peso_grammi) AS peso_massimo\nFROM plichi p",hints:['Aggiungi MIN(s.peso_grammi) AS peso_minimo e calcola MAX(...) - MIN(...) AS differenza.','Collega scansioni s, raggruppa per protocollo e applica la condizione aggregata con HAVING.','Usa JOIN scansioni s ON s.plico_id = p.id, GROUP BY p.protocollo e HAVING MAX(s.peso_grammi) - MIN(s.peso_grammi) > 200.'],validate:r=>r.length===1&&r[0].protocollo==='P-27'&&Number(r[0].differenza)===324},
+  {skill:'MIN · MAX · HAVING',title:'Il peso che non torna',text:'I varchi pesano automaticamente ogni collo. Soltanto una spedizione è uscita molto più leggera di quando è entrata.',objective:'Unisci plichi e scansioni. Per protocollo mostra peso_massimo, peso_minimo e la loro differenza; conserva solo differenze superiori a 200 grammi.',tables:['plichi','scansioni'],starter:"SELECT p.protocollo,\n       MAX(s.peso_grammi) AS peso_massimo\nFROM plichi p",hints:['Aggiungi MIN(s.peso_grammi) AS peso_minimo e calcola MAX(...) - MIN(...) AS differenza.','Collega scansioni s, raggruppa per protocollo e applica la condizione aggregata con HAVING.','Usa JOIN scansioni s ON s.plico_id = p.id, GROUP BY p.protocollo e HAVING MAX(s.peso_grammi) - MIN(s.peso_grammi) > 200.'],validate:r=>r.length===1&&r[0].protocollo==='P-27'&&Object.values(r[0]).some(v=>Number(v)===324)},
   {skill:'IN · SOTTOQUERY',title:'Gli operatori del plico',text:'Ora sai che la busta è stata alleggerita. Restringi il gruppo alle persone che hanno effettivamente registrato P‑27.',objective:'Mostra nome, cognome e ruolo delle persone il cui id compare tra gli operatori dei movimenti di P‑27.',tables:['persone','movimenti','plichi'],starter:"SELECT nome, cognome, ruolo\nFROM persone\nWHERE id IN (\n  \n);",hints:['La sottoquery deve restituire gli operatore_id dalla tabella movimenti.','Nella sottoquery collega movimenti a plichi e filtra il protocollo P-27.','Dentro IN usa SELECT m.operatore_id FROM movimenti m JOIN plichi p ON p.id = m.plico_id WHERE p.protocollo = \'P-27\'.'],validate:r=>r.length===3&&includes(r,'nome','Giulia')&&includes(r,'nome','Davide')&&includes(r,'nome','Paolo')},
-  {skill:'JOIN MULTIPLA · BETWEEN',title:'La telefonata prima della consegna',text:'Tra deposito e consegna parte una sola chiamata fra due operatori già collegati a P‑27.',objective:'Mostra mittente, destinatario e ora delle chiamate tra le 19:15 e le 19:30; entrambi gli interlocutori devono comparire nei movimenti di P‑27.',tables:['chiamate','persone','movimenti','plichi'],starter:"SELECT DISTINCT mitt.nome AS mittente,\n       dest.nome AS destinatario, c.ora\nFROM chiamate c",hints:['Collega persone due volte: mitt al mittente_id e dest al destinatario_id; poi filtra l’orario con BETWEEN.','Controlla mittente e destinatario con due condizioni IN e due sottoquery sui movimenti di P-27.','Per entrambi gli ID usa IN (SELECT m.operatore_id FROM movimenti m JOIN plichi p ON p.id = m.plico_id WHERE p.protocollo = \'P-27\').'],validate:r=>r.length===1&&r[0].mittente==='Davide'&&r[0].destinatario==='Paolo'&&r[0].ora==='19:18'},
+  {skill:'JOIN MULTIPLA · BETWEEN',title:'La telefonata prima della consegna',text:'Tra deposito e consegna parte una sola chiamata fra due operatori già collegati a P‑27.',objective:'Mostra mittente, destinatario e ora delle chiamate tra le 19:15 e le 19:30; entrambi gli interlocutori devono comparire nei movimenti di P‑27.',tables:['chiamate','persone','movimenti','plichi'],starter:"SELECT DISTINCT mitt.nome AS mittente,\n       dest.nome AS destinatario, c.ora\nFROM chiamate c",hints:['Collega persone due volte: mitt al mittente_id e dest al destinatario_id; poi filtra l’orario con BETWEEN.','Controlla mittente e destinatario con due condizioni IN e due sottoquery sui movimenti di P-27.','Per entrambi gli ID usa IN (SELECT m.operatore_id FROM movimenti m JOIN plichi p ON p.id = m.plico_id WHERE p.protocollo = \'P-27\').'],validate:r=>r.length===1&&includes(r,null,'Davide')&&includes(r,null,'Paolo')&&includes(r,null,'19:18')},
   {skill:'JOIN MULTIPLA · DEDUZIONE',title:'Firma falsa e uscita',text:'La consegna contestata è stata firmata nel magazzino; pochi minuti dopo il plico alleggerito è passato dal varco del custode.',objective:'Mostra il nome completo del magazziniere della consegna come colpevole e quello del custode dell’uscita successiva come complice, limitando l’analisi a P‑27.',tables:['plichi','movimenti','persone'],starter:"SELECT col.nome || ' ' || col.cognome AS colpevole,\n       comp.nome || ' ' || comp.cognome AS complice\nFROM plichi p",hints:["Collega un movimento consegna allo stesso plico, poi la persona col che lo ha registrato; filtra P-27 e lo stato 'consegnato'.",'Collega un secondo movimento uscita allo stesso plico: deve avere stato uscita e ora successiva alla consegna.','Collega persone comp all’operatore dell’uscita e filtra col.ruolo = \'magazziniere\' e comp.ruolo = \'custode\'.'],validate:r=>r.length===1&&includes(r,'colpevole','Davide Moretti')&&includes(r,'complice','Paolo Serra')}
 ];
 
@@ -123,11 +123,12 @@ const trainingVerificationTexts = [
   'Consegna completata: la tabella temporanea è stata rimossa e il database è pronto per il controllo finale.'
 ];
 
+let solvedSql=[];
 let SQLRuntime, db, currentCase='mystery', activeMissions=missions, activeClueTexts=clueTexts, step = 0, hintLevel = 0, queryCount = 0, solvedCurrent = false, collectedClues = [];
 const $ = id => document.getElementById(id);
 const els = {hub:$('caseHub'),trainingIntro:$('trainingIntro'),case02Intro:$('case02Intro'),case03Intro:$('case03Intro'),intro:$('intro'),workspace:$('workspace'),completion:$('completion'),editor:$('sqlEditor'),results:$('results'),feedback:$('feedback'),feedbackText:$('feedbackText')};
 
-const readVolume=(key,fallback)=>{try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)?Math.max(0,Math.min(1,value)):fallback}catch(e){return fallback}};
+const readVolume=(key,fallback)=>{try{const stored=localStorage.getItem(key);if(stored===null||stored==='')return fallback;const value=Number(stored);return Number.isFinite(value)?Math.max(0,Math.min(1,value)):fallback}catch(e){return fallback}};
 const readFlag=key=>{try{return localStorage.getItem(key)==='true'}catch(e){return false}};
 const music=$('ambientMusic');
 const audio={ctx:null,fxGain:null,started:false,muted:readFlag('ao-muted'),musicVolume:readVolume('ao-music-volume',.20),effectsVolume:readVolume('ao-effects-volume',.55)};
@@ -155,7 +156,7 @@ function toggleMuteAll(){const silent=isAudioSilent();if(silent && audio.musicVo
 function includes(rows,key,needle){ return rows.some(r => Object.entries(r).some(([k,v]) => (!key || k===key) && String(v).toLowerCase().includes(String(needle).toLowerCase()))); }
 function has(rows,key,value){ return rows.some(r => String(r[key])===String(value)); }
 function valueOf(rows,key){ return rows[0]?.[key]; }
-function rowsFrom(result){ if(!result.length) return []; const last=result[result.length-1]; return last.values.map(vals=>Object.fromEntries(last.columns.map((c,i)=>[c,vals[i]]))); }
+function rowsFrom(result){ if(!result.length) return []; const last=result[result.length-1]; const keys=last.columns.map((c,i)=>last.columns.indexOf(c)===i?c:`${c}_${i+1}`); return last.values.map(vals=>Object.fromEntries(keys.map((c,i)=>[c,vals[i]]))); }
 function queryRows(sql,params=[]){const statement=db.prepare(sql);try{statement.bind(params);const rows=[];while(statement.step())rows.push(statement.getAsObject());return rows}finally{statement.free()}}
 function scalar(sql,params=[]){const row=queryRows(sql,params)[0];return row?Object.values(row)[0]:undefined}
 function tableExists(name){return scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",[name])===1}
@@ -190,6 +191,8 @@ async function initDb(){
   $('startCaseThreeBtn').querySelector('small').textContent='CASO 03 · PRONTO';
   $('startCaseThreeBtn').querySelector('strong').textContent='Inizia l’indagine';
   $('dbStatus').className='footer-status db-status ready';$('dbStatus').innerHTML='<i></i><span>DATABASE PRONTO</span>';
+  for(const id of Object.values(startButtons))delete $(id).dataset.label;
+  updateResumeButtons();
 }
 
 function renderMission(){
@@ -214,7 +217,7 @@ function renderMission(){
   setHintsOpen(false);$('hintBtn').setAttribute('aria-label',training?'Apri i suggerimenti':'Apri gli indizi');$('hintBtn').title=training?'Suggerimenti':'Indizi';
   $('notebookBtn').classList.toggle('hidden',training);if($('trainingSuccessDialog').open)$('trainingSuccessDialog').close();
   $('foundClue').classList.add('hidden');$('runBtn').disabled=!db;$('runBtn').querySelector('.run-step').textContent='03';$('runBtn').querySelector('.run-step').classList.remove('advance');$('runBtn').querySelector('.run-label').textContent='Esegui e verifica';els.editor.readOnly=false;
-  $('clueInput').value='';$('continueBtn').disabled=true;
+  $('clueInput').value='';$('clueInput').disabled=false;$('continueBtn').disabled=true;$('continueBtn').textContent='Salva';updateLineNumbers();
   $('notebookEyebrow').textContent=training?'REGISTRO DEL LABORATORIO':'STRUMENTI DELL’INVESTIGATORE';
   $('notebookTitle').textContent=training?'Diario di costruzione':'Taccuino degli indizi';
   $('notebookCloseBtn').setAttribute('aria-label',training?'Chiudi il diario':'Chiudi taccuino');
@@ -229,7 +232,7 @@ function renderMission(){
   $('clueInput').placeholder=training?'Esempio: Ho creato la tabella con…':'Esempio: L’allarme è scattato alle…';
   $('clueInputHelp').textContent=training?'Riassumi il comando e il risultato in una breve frase.' :'Scrivi liberamente ciò che hai scoperto.';$('clueInputHelp').className='';
   els.results.innerHTML='<div class="empty-state">I risultati del comando appariranno qui.</div>';$('rowCount').textContent='0 righe';setFeedback(training?'Completa il comando e premi «Esegui e verifica». Se è corretto, il pulsante diventerà «Continua».':'Completa la query e premi «Esegui e verifica». Se è corretta, salva l’indizio nel taccuino: il pulsante diventerà «Continua».');
-  document.querySelectorAll('[data-table]').forEach(b=>b.onclick=()=>{els.editor.value=`SELECT *\nFROM ${b.dataset.table}\nLIMIT 20;`;els.editor.focus()});
+  document.querySelectorAll('[data-table]').forEach(b=>b.onclick=()=>{els.editor.value=`SELECT *\nFROM ${b.dataset.table}\nLIMIT 20;`;updateLineNumbers();els.editor.focus()});
 }
 
 function renderNotebook(){
@@ -239,7 +242,7 @@ function renderNotebook(){
   $('notebookBtn').setAttribute('aria-label',`${training?'Apri il diario di costruzione':'Apri il taccuino'}: ${collectedClues.length} ${collectedClues.length===1?'nota':'note'} su ${activeMissions.length}`);
   $('notebookBtn').title=training?'Diario di costruzione':'Taccuino';
   $('clueList').innerHTML=collectedClues.length
-    ? collectedClues.map((clue,i)=>`<p class="clue-note${i===collectedClues.length-1?' latest':''}"><b>${i+1}.</b> ${escapeHtml(clue)}</p>`).join('')
+    ? collectedClues.map((clue,i)=>`<p class="clue-note${i===collectedClues.length-1?' latest':''}"><b>${i+1}.</b> ${escapeHtml(clue)}${!training&&activeClueTexts[i]?`<small class="clue-official">Archivio: ${escapeHtml(activeClueTexts[i])}</small>`:''}</p>`).join('')
     : `<p class="notebook-empty">${training?'Qui raccoglierai le tue annotazioni tecniche, una per ogni fase completata.':'Le prove corrette verranno annotate qui e resteranno disponibili per gli enigmi successivi.'}</p>`;
 }
 
@@ -282,6 +285,8 @@ function setAudioPanel(open){
   if(open){ensureAudio();syncAudioControls()}
 }
 
+function isCompactLayout(){return matchMedia('(max-width:850px), (max-height:500px)').matches}
+function updateLineNumbers(){const gutter=document.querySelector('.line-number');if(!gutter)return;const lines=els.editor.value.split('\n').length;if(gutter.childElementCount!==lines)gutter.innerHTML=Array.from({length:lines},(_,i)=>`<span>${i+1}</span>`).join('');gutter.scrollTop=els.editor.scrollTop}
 function setFeedback(text,type=''){ els.feedbackText.textContent=text;els.feedback.className=`feedback ${type}`; }
 function escapeHtml(v){return String(v??'NULL').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function renderResults(result,elapsed=0){
@@ -302,8 +307,9 @@ function inspectSql(sql){
     if(/\b(attach|detach|vacuum|pragma|replace)\b/i.test(singleStatement))return 'Questo comando non fa parte del laboratorio guidato.';
     return '';
   }
-  if(!/^(select|with|explain)\b/i.test(singleStatement))return 'Sono consentite soltanto query di lettura.';
-  if(/\b(insert|update|delete|drop|alter|create|replace|attach|detach|vacuum|pragma)\b/i.test(singleStatement))return 'Il database del caso è in sola lettura.';
+  const withoutStrings=singleStatement.replace(/'(?:[^']|'')*'/g,"''");
+  if(!/^(select|with|explain)\b/i.test(withoutStrings))return 'Sono consentite soltanto query di lettura.';
+  if(/\b(insert|update|delete|drop|alter|create|attach|detach|vacuum|pragma)\b|\breplace\s+into\b/i.test(withoutStrings))return 'Il database del caso è in sola lettura.';
   return '';
 }
 
@@ -319,7 +325,7 @@ function runQuery(){
     if(training){db.run('SAVEPOINT mission_attempt');savepointOpen=true}
     const started=performance.now();const result=db.exec(sql);const elapsed=Math.max(1,Math.round(performance.now()-started));queryCount++;const rows=rowsFrom(result);
     const normalized=sql.replace(/--.*$/gm,' ').replace(/\/\*[\s\S]*?\*\//g,' ').trim();
-    const structureOk=training?m.command.test(normalized):(currentCase==='case03'?usesRequiredTables(normalized,m.tables):step===activeMissions.length-1||usesRequiredTables(sql,m.tables));
+    const structureOk=training?m.command.test(normalized):usesRequiredTables(normalized,m.tables);
     const solved=structureOk&&(currentCase==='case03'
       ?compareCase03Rows(rows,queryRows(m.solution))
       :m.validateDb?m.validateDb():m.validate(rows));
@@ -328,21 +334,46 @@ function runQuery(){
     if(m.preview){try{displayResult=db.exec(m.preview)}catch(e){}}
     renderResults(displayResult,elapsed);
     if(solved){
-      solvedCurrent=true;beep(740,.11);setFeedback(training?'Comando corretto. Operazione verificata.':'Query corretta. Prima di continuare, osserva con calma le righe ottenute: contengono una prova che servirà nell’indagine.','success');
+      solvedCurrent=true;solvedSql[step]=sql;beep(740,.11);setFeedback(training?'Comando corretto. Operazione verificata.':'Query corretta. Prima di continuare, osserva con calma le righe ottenute: contengono una prova che servirà nell’indagine.','success');
       updateProgress(step+1);
       $('runBtn').disabled=!training;els.editor.readOnly=true;
       if(training){
         $('runBtn').querySelector('.run-label').textContent=step===activeMissions.length-1?'Concludi':'Continua';
         $('runBtn').querySelector('.run-step').innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5 5.5-5 5.5"/></svg>';$('runBtn').querySelector('.run-step').classList.add('advance');
       }else{
-        $('foundClueText').textContent=activeClueTexts[step];$('foundClue').classList.remove('hidden');
+        $('foundClueText').textContent='Che cosa dicono queste righe? Scrivi la tua deduzione: dopo averla salvata vedrai la conclusione dell’archivio.';$('foundClue').classList.remove('hidden');
         $('continueBtn').textContent='Salva';
-        setNotebookOpen(true);$('foundClue').scrollIntoView({behavior:'smooth',block:'nearest'});
+        if(isCompactLayout()){
+          $('runBtn').disabled=false;$('runBtn').querySelector('.run-label').textContent='Annota l’indizio';
+          setFeedback('Query corretta. Osserva le righe qui sotto, poi premi «Annota l’indizio» e scrivi che cosa hai scoperto.','success');
+          $('results').scrollIntoView({behavior:'smooth',block:'nearest'});
+        }else{setNotebookOpen(true);$('foundClue').scrollIntoView({behavior:'smooth',block:'nearest'})}
       }
-    } else {beep(230,.08);setFeedback(training?'Il comando è valido, ma non produce ancora esattamente la struttura o i dati richiesti. La modifica è stata annullata automaticamente: correggi e riprova.':structureOk?`La query è valida e i ${rows.length} ${rows.length===1?'risultato è visibile':'risultati sono visibili'} qui sotto, ma non contengono ancora la prova richiesta. Modifica la query e riprova: non perdi nulla.`:'La query è valida, ma per questo indizio devi interrogare tutte le tabelle indicate a sinistra. I risultati restano visibili per aiutarti a correggerla.','');}
+    } else {beep(230,.08);setFeedback(training?'Il comando è valido, ma non produce ancora esattamente la struttura o i dati richiesti. La modifica è stata annullata automaticamente: correggi e riprova.':structureOk?rows.length===0?'La query è valida ma non restituisce righe: la prova richiesta non è ancora qui. Modifica la query e riprova: non perdi nulla.':`La query è valida ${rows.length===1?'e la riga ottenuta è visibile qui sotto, ma non contiene':`e le ${rows.length} righe ottenute sono visibili qui sotto, ma non contengono`} ancora la prova richiesta. Modifica la query e riprova: non perdi nulla.`:'La query è valida, ma per questo indizio devi interrogare tutte le tabelle indicate a sinistra. I risultati restano visibili per aiutarti a correggerla.','');}
   }catch(err){if(savepointOpen){try{db.run('ROLLBACK TO mission_attempt');db.run('RELEASE mission_attempt')}catch(e){}}beep(180,.12);setFeedback(`Errore SQL: ${err.message.replace('Error: ','')}`,'error')}
 }
 
+const runKey='ao-case-run-v1';
+function savedRun(mode){try{const run=JSON.parse(localStorage.getItem(`${runKey}-${mode}`)||'null');return run&&run.mode===mode&&Number.isInteger(run.step)&&run.step>0?run:null}catch(e){return null}}
+function saveRun(){try{localStorage.setItem(`${runKey}-${currentCase}`,JSON.stringify({mode:currentCase,step,clues:collectedClues.slice(0,step),sql:solvedSql.slice(0,step),queries:queryCount}))}catch(e){}updateResumeButtons()}
+function clearRun(mode=currentCase){try{localStorage.removeItem(`${runKey}-${mode}`)}catch(e){}updateResumeButtons()}
+function resumeRun(mode){
+  const run=savedRun(mode);if(!run||run.step>=activeMissions.length)return false;
+  if(mode==='training'){try{for(const sql of run.sql)db.exec(sql)}catch(e){resetDatabase(mode);clearRun(mode);return false}}
+  step=run.step;collectedClues=(run.clues||[]).slice(0,step);solvedSql=(run.sql||[]).slice(0,step);queryCount=Number(run.queries)||0;return true;
+}
+const startButtons={training:'beginTrainingBtn',mystery:'startBtn',case02:'startCaseTwoBtn',case03:'startCaseThreeBtn'};
+function updateResumeButtons(){
+  for(const [mode,id] of Object.entries(startButtons)){
+    const button=$(id);if(!button)continue;const run=savedRun(mode);const label=button.querySelector('strong');if(!label)continue;
+    if(!button.dataset.label)button.dataset.label=label.textContent;
+    let restart=button.parentElement.querySelector('.restart-case');
+    if(run){
+      label.textContent=`Riprendi ${mode==='training'?'dalla fase':'dall’indizio'} ${run.step+1}`;
+      if(!restart){restart=document.createElement('button');restart.type='button';restart.className='text-button restart-case';restart.textContent='Ricomincia da capo';restart.onclick=()=>startGame(mode,true,true);button.after(restart)}
+    }else{if(button.dataset.label&&!button.disabled)label.textContent=button.dataset.label;restart?.remove()}
+  }
+}
 const caseProgressKey = 'ao-case-progress-v1';
 const investigationNumbers = {mystery:1, case02:2, case03:3};
 let completedCase = 0;
@@ -369,6 +400,7 @@ function updateCaseLocks(){
 }
 
 function finish(){
+  clearRun();
   const number = investigationNumbers[currentCase];
   if (number > completedCase && caseIsUnlocked(currentCase)) {
     completedCase = number;
@@ -404,12 +436,14 @@ function configureHelp(mode=currentCase){
   $('beginBtn').querySelector('strong').textContent=training?'Inizia il laboratorio':'Entra nell’archivio';
   $('beginBtn').querySelector('.case-cta-seal').textContent=training?'00':case02?'02':mode==='case03'?'03':'01';
 }
-function startGame(mode='mystery',showGuide=true){
+function startGame(mode='mystery',showGuide=true,fresh=false){
   if (!caseIsUnlocked(mode)) return;
+  if(fresh)clearRun(mode);
+  if(showGuide&&savedRun(mode))showGuide=false;
   currentCase=mode;activeMissions=mode==='training'?trainingMissions:mode==='case02'?case02Missions:mode==='case03'?case03Missions:missions;activeClueTexts=mode==='training'?trainingVerificationTexts:mode==='case02'?case02ClueTexts:mode==='case03'?case03Missions.map(mission=>mission.clue):clueTexts;resetDatabase(mode);
   $('brandSubtitle').textContent=mode==='training'?'LABORATORIO SQL · CASO 00':mode==='case02'?'SQL MYSTERY · CASO 02':mode==='case03'?'SQL MYSTERY · CASO 03':'SQL MYSTERY · CASO 01';
   setCaseControls(true);
-  document.body.classList.add('game-active');document.body.classList.toggle('case02-active',mode==='case02');els.case03Intro.classList.add('hidden');els.hub.classList.add('hidden');els.trainingIntro.classList.add('hidden');els.case02Intro.classList.add('hidden');els.intro.classList.add('hidden');els.completion.classList.add('hidden');els.workspace.classList.remove('hidden');step=0;queryCount=0;collectedClues=[];renderNotebook();renderMission();window.scrollTo(0,0);if(showGuide){configureHelp(mode);$('helpDialog').showModal()}
+  document.body.classList.add('game-active');document.body.classList.toggle('case02-active',mode==='case02');els.case03Intro.classList.add('hidden');els.hub.classList.add('hidden');els.trainingIntro.classList.add('hidden');els.case02Intro.classList.add('hidden');els.intro.classList.add('hidden');els.completion.classList.add('hidden');els.workspace.classList.remove('hidden');step=0;queryCount=0;collectedClues=[];solvedSql=[];const resumed=resumeRun(mode);renderNotebook();renderMission();if(resumed)setFeedback(`Hai ripreso il caso dalla ${mode==='training'?'fase':'missione'} ${step+1} di ${activeMissions.length}. Le note salvate sono nel ${mode==='training'?'diario':'taccuino'}.`,'success');window.scrollTo(0,0);if(showGuide){configureHelp(mode);$('helpDialog').showModal()}
 }
 function setCaseControls(active) {
   $('schemaBtn').classList.toggle('hidden', !active);
@@ -718,13 +752,13 @@ function renderSqlManual(){
 }
 function openSqlManual(){manualCategory='all';$('manualSearch').value='';$('manualFilters').innerHTML=sqlManualCategories.map(([value,label])=>`<button type="button" data-manual-category="${value}" class="${value==='all'?'active':''}">${label}</button>`).join('');renderSqlManual();$('manualDialog').showModal();setTimeout(()=>$('manualSearch').focus(),0)}
 
-$('startTrainingBtn').onclick=openTraining;$('beginTrainingBtn').onclick=()=>startGame('training',true);$('openCaseOneBtn').onclick=openCaseOne;$('startBtn').onclick=()=>startGame('mystery',true);$('openCaseTwoBtn').onclick=openCaseTwo;$('startCaseTwoBtn').onclick=()=>startGame('case02',true);$('openCaseThreeBtn').onclick=openCaseThree;$('startCaseThreeBtn').onclick=()=>startGame('case03',true);$('replayBtn').onclick=()=>currentCase==='training'?openCaseOne():goHome();$('runBtn').onclick=()=>{if(solvedCurrent){if(currentCase!=='training'&&!collectedClues[step]){setNotebookOpen(true);setFeedback('Salva prima l’indizio nel taccuino; poi potrai continuare.','success');return}if(step===activeMissions.length-1)finish();else{step++;renderMission();window.scrollTo(0,0)}}else runQuery()};$('runBtn').disabled=true;
+$('startTrainingBtn').onclick=openTraining;$('beginTrainingBtn').onclick=()=>startGame('training',true);$('openCaseOneBtn').onclick=openCaseOne;$('startBtn').onclick=()=>startGame('mystery',true);$('openCaseTwoBtn').onclick=openCaseTwo;$('startCaseTwoBtn').onclick=()=>startGame('case02',true);$('openCaseThreeBtn').onclick=openCaseThree;$('startCaseThreeBtn').onclick=()=>startGame('case03',true);$('replayBtn').onclick=()=>currentCase==='training'?openCaseOne():goHome();$('runBtn').onclick=()=>{if(solvedCurrent){if(currentCase!=='training'&&!collectedClues[step]){setNotebookOpen(true);setFeedback('Salva prima l’indizio nel taccuino; poi potrai continuare.','success');return}if(step===activeMissions.length-1)finish();else{step++;saveRun();renderMission();window.scrollTo(0,0)}}else runQuery()};$('runBtn').disabled=true;
 document.querySelector('.brand').onclick = event => {
   if (!event.currentTarget.hasAttribute('href')) return;
   event.preventDefault();
   goHome();
 };
-$('resetQueryBtn').onclick=()=>{els.editor.value=activeMissions[step].starter;els.editor.focus()};
+$('resetQueryBtn').onclick=()=>{els.editor.value=activeMissions[step].starter;updateLineNumbers();els.editor.focus()};
 $('hintBtn').onclick=()=>setHintsOpen($('hintBox').classList.contains('hidden'));
 $('hintCloseBtn').onclick=()=>setHintsOpen(false);
 $('hintPrevBtn').onclick=()=>{hintLevel--;renderHint()};
@@ -733,9 +767,9 @@ $('clueInput').addEventListener('input',()=>{const training=currentCase==='train
 $('notebookBtn').onclick=()=>setNotebookOpen($('notebookDrawer').classList.contains('hidden'));
 $('notebookCloseBtn').onclick=()=>setNotebookOpen(false);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){setNotebookOpen(false);setHintsOpen(false);setAudioPanel(false)}});
-$('trainingContinueBtn').onclick=()=>{if(currentCase!=='training'||!solvedCurrent)return;if($('trainingSuccessDialog').open)$('trainingSuccessDialog').close();if(step===activeMissions.length-1){finish()}else{step++;renderMission();window.scrollTo(0,0)}};
+$('trainingContinueBtn').onclick=()=>{if(currentCase!=='training'||!solvedCurrent)return;if($('trainingSuccessDialog').open)$('trainingSuccessDialog').close();if(step===activeMissions.length-1){finish()}else{step++;saveRun();renderMission();window.scrollTo(0,0)}};
 $('trainingSuccessDialog').addEventListener('cancel',event=>event.preventDefault());
-$('continueBtn').onclick=()=>{if(!solvedCurrent)return;const note=$('clueInput').value.trim();if(!note){$('clueInputHelp').textContent='Scrivi liberamente: basta anche un solo carattere.';$('clueInputHelp').className='input-error';return}if(!collectedClues[step])collectedClues.push(note);renderNotebook();$('clueInput').value='';$('clueInputHelp').textContent='Indizio salvato. Ora puoi continuare.';$('clueInputHelp').className='';$('continueBtn').disabled=true;$('runBtn').disabled=false;$('runBtn').querySelector('.run-label').textContent=step===activeMissions.length-1?'Concludi':'Continua';$('runBtn').querySelector('.run-step').innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5 5.5-5 5.5"/></svg>';$('runBtn').querySelector('.run-step').classList.add('advance');setFeedback(step===activeMissions.length-1?'Indizio salvato. Premi «Concludi» per chiudere il caso.':'Indizio salvato nel taccuino. Premi «Continua» per passare al prossimo.','success')};
+$('continueBtn').onclick=()=>{if(!solvedCurrent)return;if(collectedClues[step]){setNotebookOpen(false);$('runBtn').click();return}const note=$('clueInput').value.trim();if(!note){$('clueInputHelp').textContent='Scrivi liberamente: basta anche un solo carattere.';$('clueInputHelp').className='input-error';return}if(!collectedClues[step])collectedClues.push(note);$('foundClueText').textContent=activeClueTexts[step];$('foundClueLabel').textContent='✓ CONCLUSIONE DELL’ARCHIVIO';$('foundClueHelp').textContent='Confrontala con la tua nota: coincidono?';saveRun();renderNotebook();$('clueInput').value='';$('clueInput').disabled=true;$('clueInput').placeholder='Nota salvata nel taccuino.';$('clueInputHelp').textContent='Indizio salvato. Ora puoi continuare.';$('clueInputHelp').className='';$('continueBtn').disabled=false;$('continueBtn').textContent=step===activeMissions.length-1?'Concludi':'Continua';$('runBtn').disabled=false;$('runBtn').querySelector('.run-label').textContent=step===activeMissions.length-1?'Concludi':'Continua';$('runBtn').querySelector('.run-step').innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5 5.5-5 5.5"/></svg>';$('runBtn').querySelector('.run-step').classList.add('advance');setFeedback(step===activeMissions.length-1?'Indizio salvato. Premi «Concludi» per chiudere il caso.':'Indizio salvato nel taccuino. Premi «Continua» per passare al prossimo.','success')};
 $('schemaBtn').onclick=()=>{
   if(currentCase==='case03'){
     $('schemaDialog').classList.remove('training-schema');
@@ -756,7 +790,9 @@ $('muteAllBtn').onclick=toggleMuteAll;
 document.addEventListener('pointerdown',ensureAudio,{once:true,capture:true});
 document.addEventListener('click',event=>{const button=event.target.closest('button');if(button&&!button.disabled&&button.id!=='runBtn'&&button.id!=='soundBtn')beep(420,.025,.018);if(!event.target.closest('.audio-control'))setAudioPanel(false)});
 syncAudioControls();
-els.editor.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('runBtn').click()}if(e.key==='Tab'){e.preventDefault();const s=e.target.selectionStart;e.target.value=e.target.value.slice(0,s)+'  '+e.target.value.slice(e.target.selectionEnd);e.target.selectionStart=e.target.selectionEnd=s+2}});
+let editorTabReleased=false;
+els.editor.addEventListener('input',updateLineNumbers);els.editor.addEventListener('scroll',updateLineNumbers);els.editor.addEventListener('focus',()=>{editorTabReleased=false});
+els.editor.addEventListener('keydown',e=>{if(e.key==='Escape'){editorTabReleased=true;return}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('runBtn').click()}if(e.key==='Tab'&&!e.shiftKey&&!editorTabReleased&&!e.target.readOnly){e.preventDefault();const s=e.target.selectionStart;e.target.value=e.target.value.slice(0,s)+'  '+e.target.value.slice(e.target.selectionEnd);e.target.selectionStart=e.target.selectionEnd=s+2}});
 updateCaseLocks();renderRelationalSchema();initDb().catch(err=>{$('dbStatus').className='footer-status db-status error';$('dbStatus').innerHTML='<i></i><span>DATABASE NON DISPONIBILE</span>';$('startBtn').innerHTML='Errore caricamento <span>!</span>';setFeedback('Impossibile avviare SQLite: '+err.message,'error')});
 
 // Home returns to the shared hub when present; standalone copies keep their own home.

@@ -279,3 +279,42 @@ body:has(#caseHub.hidden) .brand:focus-visible { outline: 1px solid var(--amber)
 }
 .case03-evidence img { display: block; width: 100%; max-height: 63svh; object-fit: contain; }
 @media(max-width:850px) { .case03-evidence { display: none; } }
+/* Revisione 2026-12: numeri di riga, telefono, taccuino, guida e schema */
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.editor-wrap textarea{white-space:pre;overflow-wrap:normal;overflow-x:auto;padding:20px;font:14px/1.7 "DM Mono",monospace}
+.line-number{padding:20px 12px 20px 0;font:14px/1.7 "DM Mono",monospace;overflow:hidden;user-select:none}
+.line-number span{display:block}
+.clue-note .clue-official{display:block;margin-top:4px;color:#6d5a37;font-size:.86em;font-style:italic}
+.restart-case{display:block;margin-top:14px;padding:0;background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.restart-case:hover{color:var(--amber)}
+.clue-writing textarea:disabled{opacity:.6}
+@media(max-width:850px),(max-height:500px){
+  body.game-active{height:auto;overflow:visible}
+  body.game-active main{height:auto;min-height:0}
+  body.game-active .workspace{height:auto;min-height:0;overflow:visible}
+  body.game-active .briefing,body.game-active .terminal-panel{height:auto;overflow:visible}
+  body.game-active .terminal-panel{display:block}
+  body.game-active .terminal-panel>*+*{margin-top:14px}
+  body.game-active .editor-wrap{grid-template-columns:1fr;min-height:0}
+  body.game-active .line-number{display:none}
+  body.game-active .editor-wrap textarea{height:auto;min-height:190px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical;padding:16px}
+  .clue-writing textarea{font-size:16px}
+  body.game-active .run-row{flex-direction:column;align-items:stretch}
+  body.game-active .run-row .feedback{height:auto;min-height:44px;max-height:none;overflow:visible;padding:10px 15px}
+  body.game-active .run-row .run-button{flex:none;width:100%}
+}
+@media(max-width:700px){
+  #helpDialog,#schemaDialog{overflow:auto}
+  .help-layout{grid-template-columns:1fr}
+  .help-steps{grid-template-columns:1fr}
+  .help-steps article{grid-template-columns:34px 1fr;gap:10px;padding:10px 12px}
+  .help-steps article>b{font-size:16px}
+  .help-steps h3{font-size:15px}
+  .help-steps p{font-size:13px}
+  .help-footer{flex-direction:column;align-items:stretch;gap:14px}
+  .help-footer p{font-size:12px}
+  .er-diagram{height:auto;min-height:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .er-diagram svg{width:940px;max-width:none;height:auto}
+  .er-legend-note::after{content:" Scorri lo schema di lato per vederlo tutto.";color:var(--amber)}
+}
+.library-card .case-cta-copy strong,.library-card .case-cta-copy small{white-space:normal}
