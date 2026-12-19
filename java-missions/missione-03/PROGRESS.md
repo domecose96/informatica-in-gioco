@@ -34,13 +34,20 @@
 - Aggiunti controlli avvia, ferma e nuova partita.
 - Aggiunto `tests/validate_ui.cjs` per la logica di rendering degli eventi.
 
+## Fase 5 — Rifinitura grafica, overflow desktop e verifica finale
+
+- **Rifinitura grafica di Kai e Nix**: aggiornati `cover.svg`, `capitolo-01.svg` e `capitolo-06.svg` con personaggi più dettagliati (voli, sciarpa, zaino e lanterna per Kai; zampe, codina, orecchie e baffi per Nix).
+- **Overflow verticale su desktop**: la view simulazione `.ice-sim` ora ha vincoli `height`/`overflow` su desktop (`min-width:1101px`), allineati a `.sim-wow`. Unificato il calcolo dell'altezza del workspace con flexbox invece di valori fissi contrastanti.
+- **Verifica homepage ed editor**: tutte le risorse (HTML, CSS, JS, SVG, JSON) rispondono 200 via server locale. Missioni 01 e 02 e file condivisi non modificati.
+- **Controlli responsive**: breakpoints verificati a `1200px`, `1101px`, `1051px`, `1050px`, `1000px`, `760px`, `620px`, `480px`, `380px` e `350px`.
+
 ### Problemi aperti
 
-- Rifinitura grafica responsive e regressioni finali nella Fase 5.
+- Nessuno. Fase 5 completata.
 
 ### Prossimi passi
 
-- Fase 5: controllo layout desktop/mobile, regressioni delle missioni precedenti e checkpoint finale.
+- Checkpoint finale e pull request draft.
 
 ### Test eseguiti
 
@@ -50,3 +57,4 @@
 - `node --check` su `app.js`, `engine.js`, `missions.js` e `catalogo.js`.
 - `python3 -m json.tool` su `missions.json`.
 - `git diff --check`.
+- Server locale: tutte le risorse della missione 03 rispondere 200; missioni 01/02 e file condivisi invariati.
