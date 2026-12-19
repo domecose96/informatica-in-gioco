@@ -107,6 +107,7 @@ def page(title, description, depth, body, kicker):
 <meta name="description" content="{escape(description, quote=True)}">
 <link rel="icon" type="image/svg+xml" href="{up}assets/favicon.svg">
 <link rel="stylesheet" href="{up}pagine.css">
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}}catch(e){{}}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="{up}../../index.html"><img src="{up}../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>

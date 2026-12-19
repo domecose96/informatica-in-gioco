@@ -226,3 +226,42 @@ html[lang=fr] .controls.controls-three button{font-size:clamp(9px,.8vw,11px)}
 /* Non-blocking, localised SQL diagnostics. */
 .sql-warning{display:inline;color:var(--ink-soft);font-weight:normal}
 .simulator-note{color:var(--ink-soft)}
+
+/* Barra laterale: ritorno all’Arcade, programma e guida docenti su una sola riga. */
+.side-bottom.side-links{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap}
+.side-bottom.side-links a{display:inline}
+.side-bottom.side-links span{color:var(--ink-soft)}
+
+/* Medaglie dei moduli. */
+.dc-medal{display:block;flex:none}
+.tree-medal{display:inline-flex;margin-left:auto;flex:none}
+.tree-medal+.group-count{margin-left:4px}
+.progress-medal{display:inline-flex;flex:none;margin-top:-1px}
+.medal-shelf{padding:8px 10px;border-bottom:1px solid var(--line)}
+.medal-shelf-title{display:flex;justify-content:space-between;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px}
+.medal-shelf-title b{color:var(--ink)}
+.medal-row{display:flex;gap:4px;justify-content:space-between}
+.medal-slot{display:inline-flex;filter:grayscale(1);opacity:.28}
+.medal-slot.earned{filter:none;opacity:1}
+.medal-toast{position:fixed;right:20px;bottom:64px;z-index:50;display:flex;align-items:center;gap:12px;max-width:min(360px,calc(100vw - 40px));padding:12px 16px;background:var(--paper);color:var(--ink);border:1px solid var(--gold);border-radius:10px;box-shadow:0 14px 40px #0003;animation:medal-in .35s ease-out;transition:opacity .4s,transform .4s}
+.medal-toast b{display:block;font-size:15px}
+.medal-toast span{display:block;font-size:13px;color:var(--ink-soft)}
+.medal-toast.leaving{opacity:0;transform:translateY(8px)}
+@keyframes medal-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.medal-toast{animation:none;transition:none}}
+
+/* Tema scuro: stessa palette calda del corso, con i colori fissi riportati alle variabili. */
+:root[data-theme=dark]{color-scheme:dark;--paper:#1a1814;--paper2:#25221c;--ink:#ece6da;--ink-soft:#ada392;--line:#3b362d;--accent:#f07a2a;--accent-soft:#41291a;--red:#ec7660;--red-soft:#3e211b;--green:#82c591;--green-soft:#1f3124;--gold:#e3ad45;--gold-soft:#372c17}
+:root[data-theme=dark] .course-sidebar{background:#201d18;box-shadow:8px 0 30px #0006}
+:root[data-theme=dark] .course-tree summary:hover,:root[data-theme=dark] .tree-list button:hover{background:var(--paper2)}
+:root[data-theme=dark] .tree-list{border-left-color:var(--line)}
+:root[data-theme=dark] .tree-list button.active{background:var(--accent-soft);color:var(--accent)}
+:root[data-theme=dark] .tree-number{color:var(--ink-soft)}
+:root[data-theme=dark] .progress-drawer{background:var(--paper2)}
+:root[data-theme=dark] .progress-check,:root[data-theme=dark] dialog input{background:var(--paper)}
+:root[data-theme=dark] .keycap{border-color:var(--line);background:linear-gradient(var(--paper2),var(--paper));box-shadow:none}
+:root[data-theme=dark] dialog{box-shadow:0 20px 70px #000a}
+:root[data-theme=dark] dialog::backdrop{background:#000a}
+:root[data-theme=dark] .lab-key.pk{color:var(--gold)}
+:root[data-theme=dark] button.primary:hover:not(:disabled),:root[data-theme=dark] button.on:hover:not(:disabled){background:#d4651c}
+:root[data-theme=dark] .medal-toast{box-shadow:0 14px 40px #000a}

@@ -1,6 +1,6 @@
 # DomeCose SQL — 1.0, revisione tecnica
 
-Corso statico: 7 moduli, 21 lezioni, 127 passaggi, 42 attività, IT/EN/FR. Nessun framework o server necessario per l'esecuzione.
+Corso statico: 7 moduli, 21 lezioni, 128 passaggi, 42 attività, IT/EN/FR. Nessun framework o server necessario per l'esecuzione.
 
 ## Pubblicazione
 
@@ -14,6 +14,8 @@ Estrarre l'intero ZIP nella cartella `lezioni/sql/`, sovrascrivendo i file omoni
 - `course.js`: navigazione, editor, feedback, verifica delle attività.
 - `visualizations.js`: pannelli e visualizzazioni dei moduli.
 - `i18n.js`: contenuti e interfaccia multilingue. Le nuove chiavi stabili `SQL_I18N.ui()` convivono con il dizionario storico e con le traduzioni dinamiche.
+- `aspetto.js`: tema chiaro/scuro (stessa preferenza della home, chiave `domecose-home-theme`) e medaglie dei moduli completati.
+- `programma/`, `docenti/`, `pagine.css`: pagine statiche indicizzabili (programma, una pagina per lezione, guida per i docenti). `programma/` si rigenera da `lessons.js` con `python3 tools/build_pages.py`; il link `?lezione=<id>` apre direttamente una lezione.
 - `boot.js`: inizializzazione, diagnostica e avvio. Mantenere l'ordine degli script indicato in index.html.
 - `course.css`, `visualizations.css`: stili condivisi; sono state rimosse 60 dichiarazioni/regole ridondanti o obsolete, mantenendo gli override responsivi intenzionali.
 

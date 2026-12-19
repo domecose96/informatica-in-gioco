@@ -39,5 +39,5 @@ with sync_playwright() as p:
     assert page.locator('#controls button').count()==3
     assert page.locator('#controls .control-short').count()>=2,(lang,w,h,i)
   assert not err,err
-  print(lang,'127 steps, 42 tasks, diagnostics, saved progress, 7 viewports OK',flush=True);page.close()
+  print(lang,'128 steps, 42 tasks, diagnostics, saved progress, 7 viewports OK',flush=True);page.close()
  b.close()

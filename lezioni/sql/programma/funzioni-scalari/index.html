@@ -7,6 +7,7 @@
 <meta name="description" content="Lezione 19 del corso SQL: trasforma i valori con le funzioni scalari. Calcola un valore per ogni tupla senza modificare i dati originali.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
@@ -15,7 +16,7 @@
 <p class="kicker">Corso SQL · 06 · SQL avanzato</p>
 <h1>Funzioni scalari: trasforma i valori con le funzioni scalari</h1>
 <p class="lede">Calcola un valore per ogni tupla senza modificare i dati originali.</p>
-<p class="meta">Lezione 19 di 21 · Modulo 06 · SQL avanzato · 5 passi · 2 attività</p>
+<p class="meta">Lezione 19 di 21 · Modulo 06 · SQL avanzato · 6 passi · 2 attività</p>
 <p class="cta"><a class="button" href="../../index.html?lezione=32">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
 <h2>Cosa impari</h2>
 <ol class="steps">
@@ -34,11 +35,18 @@ FROM ordini;</code></pre></li>
 <li><h3>COALESCE <span class="sub">· Gestione dei valori NULL</span></h3><div class="text">COALESCE restituisce il primo argomento non NULL; se sono tutti NULL restituisce NULL. Qui 0 è un valore di visualizzazione, non un nuovo codice realmente memorizzato. Gli argomenti devono avere tipi compatibili.</div><pre><code>SELECT persona, codice,
   COALESCE(codice, 0) AS codice_visualizzato
 FROM incarichi;</code></pre></li>
+<li><h3>CASE <span class="sub">· Valori condizionali</span></h3><div class="text">CASE valuta i rami WHEN nell’ordine in cui sono scritti e restituisce il valore THEN della prima condizione vera; se nessuna è vera usa ELSE, oppure NULL se ELSE manca. La forma semplice CASE stato WHEN 'consegnato' THEN … END confronta un solo valore con ogni WHEN. Come le funzioni scalari, CASE calcola un valore per ogni tupla senza modificare i dati.</div><pre><code>SELECT prodotto, importo,
+  CASE
+    WHEN importo &gt;= 300 THEN 'alta'
+    WHEN importo &gt;= 100 THEN 'media'
+    ELSE 'bassa'
+  END AS fascia
+FROM ordini;</code></pre></li>
 </ol>
 <h2>Attività da svolgere</h2>
 <ul class="tasks">
 <li><b>Esercitazione.</b> Mostra nome e il nome in maiuscolo con alias maiuscolo. Usa UPPER.</li>
-<li><b>Sfida.</b> Mostra persona e codice_visualizzato, sostituendo NULL con 0 nel risultato. Usa COALESCE.</li>
+<li><b>Sfida.</b> Mostra id, stato e consegna: consegna vale 'completata' per gli ordini consegnati e 'aperta' per tutti gli altri. Usa CASE.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=32">laboratorio interattivo</a>.</p>
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../viste-logiche/index.html">← Viste logiche</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../utenti-e-privilegi/index.html">Utenti e privilegi →</a></nav>

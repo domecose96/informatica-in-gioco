@@ -9,7 +9,7 @@ for(const lang of ['it','en','fr']){
  for(const f of ['i18n.js','engine.js','lessons.js','storage.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
  const ev=code=>vm.runInContext(code,ctx);
  const plain=x=>JSON.parse(JSON.stringify(x));
- assert.equal(ev('lessons.length'),21);assert.equal(ev('lessons.reduce((s,l)=>s+l.steps.length,0)'),127);
+ assert.equal(ev('lessons.length'),21);assert.equal(ev('lessons.reduce((s,l)=>s+l.steps.length,0)'),128);
  assert.equal(ev('new Set(lessons.map(l=>l.id)).size'),21);
  assert.equal(ev('saved.drafts["11:practice"]'),'SELECT 1;');assert.equal(ev('saved.completed["12:challenge"]'),true);assert.equal(ev('saved.schemaVersion'),1);
  assert.equal(ev('SQL_I18N.uiKeys.every(k=>SQL_I18N.ui(k).length>0)'),true);
