@@ -3,6 +3,7 @@
 - `index.html`: catalogo comune, `catalogo.js` e `mission-catalog.css`.
 - `missione-01/`: Il mistero di Villa Hollow, con 7 capitoli, asset e runtime di supporto Java.
 - `missione-02/`: Operazione Natale, con 9 capitoli, asset, musica e runtime di supporto Java.
+- `missione-03/`: Il labirinto di ghiaccio, con 6 capitoli, asset originali e runtime di supporto Java.
 - `shared/`: logo, foglio di stile comune, editor CodeMirror e suggerimenti Java.
 - `halloween.html`: reindirizzamento di compatibilità con il vecchio URL.
 
@@ -12,9 +13,9 @@
 2. Sostituisci l'intera cartella `java-missions` (non una semplice unione, che lascerebbe i vecchi file alla radice).
 3. Mantieni `exam-lab` al suo posto nella radice di GIOCHI INFORMATICA. Non sostituirlo con questo ZIP.
 4. Apri tutta la radice del repository in VS Code, avvia Live Server e visita `java-missions/index.html`.
-5. Prova entrambe le missioni, compreso il pulsante Esegui.
+5. Prova tutte le missioni, compreso il pulsante Esegui.
 
-Entrambi gli adattatori ora caricano `../../exam-lab/vendor/java-runtime.js?v=010-2` relativo al proprio script. I manifest e i file di supporto restano nella propria missione. Il runtime ExamLab effettivo non è incluso nell'archivio.
+Gli adattatori caricano `../../exam-lab/vendor/java-runtime.js?v=010-2` relativo al proprio script. I manifest e i file di supporto restano nella propria missione. Il runtime ExamLab effettivo non è incluso nell'archivio.
 
 Le chiavi localStorage delle due missioni non sono cambiate. I progressi rimangono nel medesimo browser e origin (protocollo, host, porta). Il catalogo è di sola lettura rispetto ai progressi. Non cancellare i dati del browser.
 
