@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transazioni · Controlla le transazioni | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 21 del corso SQL: controlla le transazioni. Osserva lo stato di lavoro e quello confermato con COMMIT e ROLLBACK.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 07 · Gestione del database</p>
+<h1>Transazioni: controlla le transazioni</h1>
+<p class="lede">Osserva lo stato di lavoro e quello confermato con COMMIT e ROLLBACK.</p>
+<p class="meta">Lezione 21 di 21 · Modulo 07 · Gestione del database · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=34">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>START TRANSACTION <span class="sub">· Unità logica di lavoro</span></h3><div class="text">Una transazione raggruppa operazioni in un’unità logica. START TRANSACTION apre la transazione; le modifiche sono visibili nello stato di lavoro ma non ancora confermate. La sintassi di apertura varia fra DBMS (ad esempio BEGIN).</div><pre><code>START TRANSACTION;
+
+UPDATE inventario
+SET quantita = quantita + 2
+WHERE id = 1;</code></pre></li>
+<li><h3>COMMIT <span class="sub">· Confermare le modifiche</span></h3><div class="text">COMMIT conferma tutte le modifiche della transazione e la conclude. Il simulatore mostra lo stato confermato aggiornato. In un DBMS reale la durabilità riguarda la persistenza dei risultati dopo la conferma.</div><pre><code>START TRANSACTION;
+UPDATE inventario
+SET quantita = quantita + 2
+WHERE id = 1;
+
+COMMIT;</code></pre></li>
+<li><h3>ROLLBACK <span class="sub">· Annullare le modifiche</span></h3><div class="text">ROLLBACK annulla le modifiche non confermate e conclude la transazione. Lo stato torna a quello precedente all’apertura. Non annulla una transazione già conclusa con COMMIT.</div><pre><code>START TRANSACTION;
+UPDATE inventario
+SET quantita = quantita + 2
+WHERE id = 1;
+
+ROLLBACK;</code></pre></li>
+<li><h3>SAVEPOINT <span class="sub">· Annullamento parziale</span></h3><div class="text">SAVEPOINT crea un punto di ripristino interno. ROLLBACK TO SAVEPOINT annulla le modifiche successive a quel punto senza terminare la transazione. COMMIT conferma le modifiche rimaste. La sintassi dipende dal DBMS.</div><pre><code>START TRANSACTION;
+UPDATE inventario
+SET quantita = quantita + 2
+WHERE id = 1;
+SAVEPOINT s1;
+UPDATE inventario SET quantita = 99 WHERE id = 2;
+ROLLBACK TO SAVEPOINT s1;
+COMMIT;</code></pre></li>
+<li><h3>ACID <span class="sub">· Proprietà delle transazioni</span></h3><div class="text"><b>Atomicità</b>: tutto o niente.<br><b>Consistenza</b>: le operazioni devono preservare i vincoli.<br><b>Isolamento</b>: regola le interazioni tra transazioni concorrenti.<br><b>Durabilità</b>: i risultati confermati persistono secondo le garanzie del DBMS.<br><br>Il laboratorio simula una sola transazione alla volta e non riproduce concorrenza, guasti o persistenza su disco.</div><pre><code>START TRANSACTION;
+UPDATE inventario
+SET quantita = quantita + 2
+WHERE id = 1;
+UPDATE inventario SET quantita = quantita + 1 WHERE id = 2;
+COMMIT;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Apri una transazione, aumenta di 2 la quantità del prodotto con id 1 e conferma.</li>
+<li><b>Sfida.</b> Apri una transazione, imposta a 99 la quantità del prodotto con id 2, poi annulla l’operazione.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=34">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../utenti-e-privilegi/index.html">← Utenti e privilegi</a><a href="../index.html">Tutte le lezioni</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sottoquery · Interroga un risultato intermedio | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 16 del corso SQL: interroga un risultato intermedio. Annida SELECT e confronta valori o insiemi, anche con riferimenti esterni.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 05 · JOIN e sottoquery</p>
+<h1>Sottoquery: interroga un risultato intermedio</h1>
+<p class="lede">Annida SELECT e confronta valori o insiemi, anche con riferimenti esterni.</p>
+<p class="meta">Lezione 16 di 21 · Modulo 05 · JOIN e sottoquery · 9 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=10">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Sottoquery scalare <span class="sub">· Un singolo valore</span></h3><div class="text">La SELECT interna calcola la media; la SELECT esterna confronta ogni importo con quel valore. Una sottoquery scalare deve avere una colonna e al massimo una riga: nessuna riga produce NULL, più righe generano un errore nel simulatore.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+WHERE importo &gt; (
+  SELECT AVG(importo) FROM ordini
+);</code></pre></li>
+<li><h3>Confronto con MAX <span class="sub">· Gestione delle parità</span></h3><div class="text">La sottoquery restituisce il massimo. La query esterna trova tutti gli ordini con quell’importo, anche in caso di parità; LIMIT 1 non avrebbe lo stesso effetto.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+WHERE importo = (
+  SELECT MAX(importo) FROM ordini
+);</code></pre></li>
+<li><h3>IN <span class="sub">· Appartenenza a un insieme</span></h3><div class="text">IN verifica se cliente_id corrisponde ad almeno uno degli identificatori restituiti dalla sottoquery. La SELECT interna deve produrre una sola colonna; può restituire più righe.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+WHERE cliente_id IN (
+  SELECT id FROM clienti
+  WHERE citta = 'Torino'
+);</code></pre></li>
+<li><h3>NOT IN e NULL <span class="sub">· Non appartenenza</span></h3><div class="text">NOT IN esclude i valori presenti nella sottoquery. Un NULL nell’insieme può rendere il confronto UNKNOWN: qui lo escludiamo esplicitamente. Senza il filtro non otterremmo Logistica.</div><pre><code>SELECT reparto
+FROM reparti
+WHERE codice NOT IN (
+  SELECT codice FROM incarichi
+  WHERE codice IS NOT NULL
+);</code></pre></li>
+<li><h3>ANY <span class="sub">· Almeno un confronto vero</span></h3><div class="text">&gt; ANY richiede che l’importo sia maggiore di almeno un valore della sottoquery. SOME è un sinonimo. Se l’insieme è vuoto, ANY è FALSE; i NULL possono produrre UNKNOWN se non esiste un confronto vero.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+WHERE importo &gt; ANY (
+  SELECT importo FROM ordini
+  WHERE stato = 'in preparazione'
+);</code></pre></li>
+<li><h3>ALL <span class="sub">· Tutti i confronti veri</span></h3><div class="text">&gt; ALL richiede che l’importo superi tutti i valori restituiti. Se l’insieme è vuoto, ALL è TRUE. Se nessun confronto è falso ma uno è UNKNOWN, anche ALL è UNKNOWN. Non confonderlo con SELECT ALL.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+WHERE importo &gt; ALL (
+  SELECT importo FROM ordini
+  WHERE stato = 'in preparazione'
+);</code></pre></li>
+<li><h3>EXISTS <span class="sub">· Sottoquery correlata</span></h3><div class="text">EXISTS è vero se la SELECT interna restituisce almeno una riga. Il riferimento c.id proviene dalla query esterna: la condizione dipende dal cliente corrente. SELECT 1 è convenzionale, perché il contenuto della riga non interessa.</div><pre><code>SELECT c.nome
+FROM clienti AS c
+WHERE EXISTS (
+  SELECT 1 FROM ordini AS o
+  WHERE o.cliente_id = c.id
+);</code></pre></li>
+<li><h3>NOT EXISTS <span class="sub">· Ricerca delle assenze</span></h3><div class="text">NOT EXISTS seleziona i clienti per i quali non esiste alcun ordine. È una forma di anti join e non subisce il problema dei NULL di NOT IN.</div><pre><code>SELECT c.nome
+FROM clienti AS c
+WHERE NOT EXISTS (
+  SELECT 1 FROM ordini AS o
+  WHERE o.cliente_id = c.id
+);</code></pre></li>
+<li><h3>Sottoquery in FROM <span class="sub">· Tabella derivata</span></h3><div class="text">La SELECT interna genera una relazione temporanea, denominata d. COUNT(*) conta le sue righe: è un’alternativa a COUNT(DISTINCT codice), utile anche quando il DBMS non lo supporta. Il filtro IS NOT NULL mantiene la stessa semantica.</div><pre><code>SELECT COUNT(*) AS diversi
+FROM (
+  SELECT DISTINCT codice
+  FROM incarichi
+  WHERE codice IS NOT NULL
+) AS d;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Mostra id, prodotto e importo degli ordini inferiori alla media. Usa una sottoquery.</li>
+<li><b>Sfida.</b> Mostra i nomi dei clienti che non hanno effettuato ordini. Usa una sottoquery correlata con NOT EXISTS.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=10">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../tipi-di-join/index.html">← Tipi di JOIN</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../operatori-insiemistici/index.html">Operatori insiemistici →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CREATE TABLE · Costruisci una tabella da zero | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 2 del corso SQL: costruisci una tabella da zero. Osserva come il DBMS interpreta la definizione SQL e costruisce lo schema, una colonna e un vincolo…">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 01 · Creazione e chiavi</p>
+<h1>CREATE TABLE: costruisci una tabella da zero</h1>
+<p class="lede">Osserva come il DBMS interpreta la definizione SQL e costruisce lo schema, una colonna e un vincolo alla volta.</p>
+<p class="meta">Lezione 2 di 21 · Modulo 01 · Creazione e chiavi · 8 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=15">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>CREATE TABLE <span class="sub">· Definizione di una tabella</span></h3><div class="text">CREATE TABLE è un comando DDL. Il nome identifica la tabella; tra parentesi definiamo le colonne. In questo primo esempio viene creata una tabella con un attributo di tipo INT e nessuna riga.</div><pre><code>CREATE TABLE prodotti (
+  id INT
+);</code></pre></li>
+<li><h3>Attributi <span class="sub">· Nome e tipo di dato</span></h3><div class="text">Ogni attributo ha un identificatore e un tipo. INT memorizza interi; VARCHAR(60) ammette stringhe fino a 60 caratteri; DECIMAL(8,2) rappresenta valori esatti con 8 cifre complessive e 2 decimali. Il prezzo può avere al massimo 6 cifre intere.</div><pre><code>CREATE TABLE prodotti (
+  id INT,
+  nome VARCHAR(60),
+  prezzo DECIMAL(8,2)
+);</code></pre></li>
+<li><h3>Tipi di dato <span class="sub">· Il dominio degli attributi</span></h3><div class="text"><p>Il tipo di dato definisce la natura dei valori che un attributo può contenere.</p><ul><li><code>SMALLINT</code> — numeri interi di intervallo ridotto.</li><li><code>INT</code> / <code>INTEGER</code> — numeri interi.</li><li><code>BIGINT</code> — numeri interi di intervallo più ampio.</li><li><code>DECIMAL(p,s)</code> / <code>NUMERIC(p,s)</code> — numeri decimali esatti: p cifre complessive, s decimali.</li><li><code>REAL</code> — numeri in virgola mobile, approssimati.</li><li><code>FLOAT</code> / <code>DOUBLE PRECISION</code> — numeri in virgola mobile; la precisione dipende dal tipo e dal DBMS.</li><li><code>CHAR(n)</code> — stringhe di lunghezza fissa.</li><li><code>VARCHAR(n)</code> — stringhe di lunghezza variabile, fino a n caratteri.</li><li><code>DATE</code> — date.</li><li><code>TIME</code> — orari.</li><li><code>BOOLEAN</code> — valori logici TRUE e FALSE.</li></ul><p>Nell’editor osserva soltanto i quattro attributi della tabella di esempio. Tipi, intervalli e rappresentazione possono variare tra DBMS.</p></div><pre><code>CREATE TABLE prodotti (
+  id INT,
+  nome VARCHAR(60),
+  prezzo DECIMAL(8,2),
+  codice CHAR(8)
+);</code></pre></li>
+<li><h3>NOT NULL <span class="sub">· Obbligatorietà e nullabilità</span></h3><div class="text">NOT NULL vieta l’assenza di un valore. Nella struttura, Nullable = NO significa che il campo non ammette NULL. Non significa che una stringa vuota sia vietata, né che un valore numerico debba essere diverso da zero.</div><pre><code>CREATE TABLE prodotti (
+  id INT NOT NULL,
+  nome VARCHAR(60) NOT NULL,
+  prezzo DECIMAL(8,2),
+  codice CHAR(8)
+);</code></pre></li>
+<li><h3>PRIMARY KEY <span class="sub">· Identità delle tuple</span></h3><div class="text">PRIMARY KEY identifica univocamente ciascuna tupla. Implica unicità e NOT NULL. Una tabella ha al massimo una chiave primaria, eventualmente composta da più attributi. Il DBMS controlla questi vincoli quando vengono inseriti o modificati i dati.</div><pre><code>CREATE TABLE prodotti (
+  id INT PRIMARY KEY,
+  nome VARCHAR(60) NOT NULL,
+  prezzo DECIMAL(8,2),
+  codice CHAR(8)
+);</code></pre></li>
+<li><h3>UNIQUE <span class="sub">· Chiavi alternative e unicità</span></h3><div class="text">UNIQUE impedisce la ripetizione dei valori (il trattamento di NULL dipende dal DBMS). Con NOT NULL, codice diventa una possibile chiave candidata. Una chiave candidata è un insieme minimo di attributi che identifica univocamente ogni tupla.</div><pre><code>CREATE TABLE prodotti (
+  id INT PRIMARY KEY,
+  nome VARCHAR(60) NOT NULL,
+  prezzo DECIMAL(8,2),
+  codice CHAR(8) NOT NULL UNIQUE
+);</code></pre></li>
+<li><h3>DEFAULT <span class="sub">· Valori predefiniti</span></h3><div class="text">DEFAULT definisce il valore usato quando l’inserimento omette la colonna. Non equivale a NOT NULL e non sostituisce un NULL esplicito. La definizione della tabella non inserisce alcuna riga.</div><pre><code>CREATE TABLE prodotti (
+  id INT PRIMARY KEY,
+  nome VARCHAR(60) NOT NULL,
+  prezzo DECIMAL(8,2) DEFAULT 0,
+  codice CHAR(8) NOT NULL UNIQUE
+);</code></pre></li>
+<li><h3>Schema completo <span class="sub">· Dallo schema ai dati</span></h3><div class="text">La struttura è completa. Lo <b>schema</b> contiene nomi, tipi e vincoli; l’<b>istanza</b> è l’insieme delle righe presenti in un determinato momento. Per ora la tabella ha 4 attributi e 0 tuple: INSERT verrà affrontato nella prossima cartella.</div><pre><code>CREATE TABLE prodotti (
+  id INT PRIMARY KEY,
+  nome VARCHAR(60) NOT NULL,
+  prezzo DECIMAL(8,2) DEFAULT 0,
+  codice CHAR(8) NOT NULL UNIQUE
+);</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Crea categorie con id INT chiave primaria, nome VARCHAR(50) obbligatorio e univoco.</li>
+<li><b>Sfida.</b> Crea fornitori con id INT chiave primaria, nome VARCHAR(80) obbligatorio, email VARCHAR(100) univoca (ammette NULL) e attivo BOOLEAN obbligatorio con valore predefinito TRUE.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=15">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../introduzione-a-sql/index.html">← Introduzione a SQL</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../chiavi-e-relazioni/index.html">Chiavi e relazioni →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

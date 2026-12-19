@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSERT, UPDATE e DELETE · Manipola i dati del database | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 4 del corso SQL: manipola i dati del database. INSERT, UPDATE e DELETE: vincoli rispettati, dati iniziali ripristinati e azioni referenziali…">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 02 · Modifiche a dati e tabelle</p>
+<h1>INSERT, UPDATE e DELETE: manipola i dati del database</h1>
+<p class="lede">INSERT, UPDATE e DELETE: vincoli rispettati, dati iniziali ripristinati e azioni referenziali variabili.</p>
+<p class="meta">Lezione 4 di 21 · Modulo 02 · Modifiche a dati e tabelle · 9 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=11">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>INSERT <span class="sub">· Inserimento di una tupla</span></h3><div class="text"><code>INSERT INTO</code> specifica la tabella e gli attributi da valorizzare. <code>VALUES</code> contiene i valori, nello stesso ordine degli attributi. Il DBMS verifica tipi di dato e vincoli prima di inserire la nuova tupla. Si possono inserire più tuple separando le liste di valori con virgole.</div><pre><code>INSERT INTO inventario (id, prodotto, quantita, categoria_id)
+VALUES (4, 'Webcam', 5, 1);</code></pre></li>
+<li><h3>DEFAULT e NULL <span class="sub">· Attributi omessi</span></h3><div class="text">Se si omette un attributo, il DBMS usa il suo valore <code>DEFAULT</code>, se definito; altrimenti usa NULL, se ammesso. Qui quantita assume 0, mentre categoria_id assume NULL. Un attributo NOT NULL privo di default deve invece ricevere un valore. NULL esplicito non equivale a omettere il campo.</div><pre><code>INSERT INTO inventario (id, prodotto)
+VALUES (4, 'Webcam');</code></pre></li>
+<li><h3>UPDATE <span class="sub">· Aggiornamento delle tuple</span></h3><div class="text"><code>SET</code> assegna nuovi valori agli attributi. Le espressioni possono utilizzare i valori già presenti nella tupla. <code>WHERE</code> seleziona le tuple da aggiornare: in questo esempio la quantità del Mouse passa da 8 a 10. Si possono modificare più attributi separando le assegnazioni con virgole. Senza WHERE, UPDATE riguarda tutte le tuple.</div><pre><code>UPDATE inventario
+SET quantita = quantita + 2
+WHERE id = 1;</code></pre></li>
+<li><h3>DELETE <span class="sub">· Eliminazione delle tuple</span></h3><div class="text"><code>DELETE FROM</code> elimina le tuple che soddisfano la condizione WHERE. Viene eliminata la riga relativa a Tastiera. Gli attributi, i tipi di dato e i vincoli della tabella restano invariati. Senza WHERE, DELETE elimina tutte le tuple: la tabella continua a esistere.</div><pre><code>DELETE FROM inventario
+WHERE quantita = 0;</code></pre></li>
+<li><h3>Vincoli sui dati <span class="sub">· Rifiuto di una chiave duplicata</span></h3><div class="text">La PRIMARY KEY deve identificare ogni tupla in modo univoco. L’id 1 è già presente: l’inserimento viene rifiutato. Analogamente il DBMS controlla NOT NULL, UNIQUE e i tipi di dato. Il laboratorio non applica le modifiche quando una verifica fallisce.</div><pre><code>INSERT INTO inventario (id, prodotto, quantita)
+VALUES (1, 'Webcam', 5);</code></pre></li>
+<li><h3>Integrità referenziale <span class="sub">· ON DELETE NO ACTION</span></h3><div class="text">La categoria 1 è ancora referenziata da Mouse e Tastiera. Il vincolo <code>ON DELETE NO ACTION</code> impedisce di lasciarli senza una categoria valida. Il comando viene rifiutato; entrambe le tabelle restano immutate. Con ON DELETE CASCADE si eliminerebbero anche le tuple dipendenti; SET NULL richiede una FK nullable.<p>Premi <b>Esegui</b> per applicare il comando alla copia iniziale del database.</p></div><pre><code>DELETE FROM categorie
+WHERE id = 1;</code></pre></li>
+<li><h3>Aggiornamento a catena <span class="sub">· ON UPDATE CASCADE</span></h3><div class="text">La chiave primaria della categoria cambia da 1 a 10. Poiché il vincolo è <code>ON UPDATE CASCADE</code>, il DBMS aggiorna automaticamente le FK corrispondenti in inventario. Non occorre scrivere un secondo UPDATE: l’integrità referenziale viene mantenuta.<p>Premi <b>Esegui</b> per applicare il comando alla copia iniziale del database.</p></div><pre><code>UPDATE categorie
+SET id = 10
+WHERE id = 1;</code></pre></li>
+<li><h3>Eliminazione a cascata <span class="sub">· ON DELETE CASCADE</span></h3><div class="text">Con <code>ON DELETE CASCADE</code>, eliminare la categoria 1 elimina automaticamente anche le tuple Mouse e Tastiera che la referenziano. La tabella inventario e le altre tuple restano presenti. <p>Premi <b>Esegui</b> per osservare la propagazione.</p></div><pre><code>DELETE FROM categorie
+WHERE id = 1;</code></pre></li>
+<li><h3>Riferimento facoltativo <span class="sub">· ON DELETE SET NULL</span></h3><div class="text">Con <code>ON DELETE SET NULL</code>, la categoria viene eliminata, ma le tuple dipendenti restano. Le loro FK assumono NULL. Questo è possibile perché categoria_id è nullable; non sarebbe valido con NOT NULL. <p>Premi <b>Esegui</b> per confrontare il risultato con CASCADE.</p></div><pre><code>DELETE FROM categorie
+WHERE id = 1;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Inserisci la Webcam con id 4, quantità 5 e categoria 1.</li>
+<li><b>Sfida.</b> Porta a 10 la quantità del Mouse (id 1), poi elimina tutti i prodotti esauriti. Scrivi entrambi i comandi nell’ordine richiesto.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=11">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../chiavi-e-relazioni/index.html">← Chiavi e relazioni</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../alter-truncate-e-drop/index.html">ALTER, TRUNCATE e DROP →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

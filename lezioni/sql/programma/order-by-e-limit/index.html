@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORDER BY e LIMIT · Ordina e limita il risultato | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 10 del corso SQL: ordina e limita il risultato. Ordina per uno o più attributi e seleziona una porzione deterministica del risultato.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
+<h1>ORDER BY e LIMIT: ordina e limita il risultato</h1>
+<p class="lede">Ordina per uno o più attributi e seleziona una porzione deterministica del risultato.</p>
+<p class="meta">Lezione 10 di 21 · Modulo 03 · Interrogazioni SQL · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=5">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>ASC <span class="sub">· Ordinamento crescente</span></h3><div class="text">ORDER BY ordina le righe del risultato senza modificare la tabella. ASC indica l’ordine crescente ed è il valore predefinito.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+ORDER BY importo ASC;</code></pre></li>
+<li><h3>DESC <span class="sub">· Ordinamento decrescente</span></h3><div class="text">DESC ordina dal valore maggiore al minore. L’ordine dei valori NULL e il confronto delle stringhe dipendono dal DBMS.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+ORDER BY importo DESC;</code></pre></li>
+<li><h3>Ordinamento multiplo <span class="sub">· Criteri in sequenza</span></h3><div class="text">Il primo attributo è il criterio principale; il secondo risolve le parità del primo, e così via. id univoco rende deterministico l’ordine anche a parità di importo.</div><pre><code>SELECT id, prodotto, stato, importo
+FROM ordini
+ORDER BY stato ASC, importo DESC, id ASC;</code></pre></li>
+<li><h3>ORDER BY e AS <span class="sub">· Ordinare una colonna calcolata</span></h3><div class="text">Molti DBMS consentono di usare un alias della SELECT in ORDER BY. Dove non è supportato, come in alcuni casi di Access, ripeti l’espressione.</div><pre><code>SELECT prodotto, importo * 0.90 AS scontato
+FROM ordini
+ORDER BY scontato DESC;</code></pre></li>
+<li><h3>LIMIT <span class="sub">· Limitare il numero di righe</span></h3><div class="text">LIMIT 3 restituisce al massimo tre righe. ORDER BY determina quali sono le prime. LIMIT è usato da MySQL, PostgreSQL e SQLite; Access usa SELECT TOP.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+ORDER BY importo DESC, id ASC
+LIMIT 3;</code></pre></li>
+<li><h3>OFFSET <span class="sub">· Paginazione del risultato</span></h3><div class="text">OFFSET 2 salta le prime due righe ordinate; LIMIT 3 restituisce al massimo le tre successive. Per pagine stabili usa un ordinamento deterministico.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+ORDER BY importo DESC, id ASC
+LIMIT 3 OFFSET 2;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Mostra prodotto e importo in ordine crescente di importo.</li>
+<li><b>Sfida.</b> Trova i due ordini di importo minore, mostrando id, prodotto e importo in ordine crescente.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=5">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../and-or-e-not/index.html">← AND, OR e NOT</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../distinct/index.html">DISTINCT →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

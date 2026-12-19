@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Utenti e privilegi · Gestisci utenti e privilegi | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 20 del corso SQL: gestisci utenti e privilegi. Simula le autorizzazioni DCL su tabelle e utenti locali.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 07 · Gestione del database</p>
+<h1>Utenti e privilegi: gestisci utenti e privilegi</h1>
+<p class="lede">Simula le autorizzazioni DCL su tabelle e utenti locali.</p>
+<p class="meta">Lezione 20 di 21 · Modulo 07 · Gestione del database · 4 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=33">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>CREATE USER <span class="sub">· Identità e autenticazione</span></h3><div class="text">Un utente è un’identità alla quale il DBMS può assegnare privilegi. CREATE USER crea un account nei DBMS che supportano questa sintassi, ad esempio PostgreSQL. Credenziali e autenticazione dipendono dal sistema. Qui vengono creati soltanto utenti simulati, senza account reali.</div><pre><code>CREATE USER analista;</code></pre></li>
+<li><h3>GRANT <span class="sub">· Concedere un privilegio</span></h3><div class="text">GRANT SELECT concede il diritto di interrogare la tabella indicata. Non concede automaticamente INSERT, UPDATE o DELETE. Il principio del minimo privilegio suggerisce di assegnare solo i permessi necessari.</div><pre><code>CREATE USER analista;
+
+GRANT SELECT ON ordini TO analista;</code></pre></li>
+<li><h3>Privilegi multipli <span class="sub">· Permessi per operazione</span></h3><div class="text">Si possono concedere più privilegi separati da virgole. Il laboratorio mostra i privilegi diretti su ogni tabella; un DBMS reale può aggiungere ruoli, privilegi ereditati, proprietà degli oggetti e autorizzazioni a livello di colonna.</div><pre><code>CREATE USER operatore;
+
+GRANT SELECT, INSERT, UPDATE
+ON ordini TO operatore;</code></pre></li>
+<li><h3>REVOKE <span class="sub">· Revocare un privilegio</span></h3><div class="text">REVOKE rimuove il privilegio diretto indicato; gli altri privilegi restano. In un sistema reale un utente potrebbe conservare un diritto ricevuto da un altro ruolo. Il simulatore non esegue autenticazione o controllo degli accessi reali.</div><pre><code>CREATE USER operatore;
+GRANT SELECT, UPDATE ON ordini TO operatore;
+
+REVOKE UPDATE ON ordini FROM operatore;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Crea lettore e concedigli soltanto SELECT sulla tabella clienti.</li>
+<li><b>Sfida.</b> Crea operatore, concedi SELECT e UPDATE su ordini, poi revoca UPDATE.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=33">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../funzioni-scalari/index.html">← Funzioni scalari</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../transazioni/index.html">Transazioni →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

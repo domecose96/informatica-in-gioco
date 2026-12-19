@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Introduzione a SQL · Comprendere il linguaggio SQL | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 1 del corso SQL: comprendere il linguaggio sql. Dai concetti del modello relazionale ai comandi che permettono di gestire un database.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 01 · Creazione e chiavi</p>
+<h1>Introduzione a SQL: comprendere il linguaggio SQL</h1>
+<p class="lede">Dai concetti del modello relazionale ai comandi che permettono di gestire un database.</p>
+<p class="meta">Lezione 1 di 21 · Modulo 01 · Creazione e chiavi · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=14">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Database e DBMS <span class="sub">· Dati, software e linguaggio</span></h3><div class="text">Un <b>database</b> è un insieme organizzato di dati. Un <b>DBMS</b> (Database Management System) è il software che gestisce i dati, i vincoli e gli accessi. SQL (<b>Structured Query Language</b>) è il linguaggio dichiarativo con cui comunichiamo con un DBMS relazionale. Il DBMS interpreta la richiesta, accede ai dati e restituisce il risultato all’utente o all’applicazione. SQL è uno standard internazionale; alcuni dettagli sintattici variano tra DBMS.</div><pre><code>-- SQL (Structured Query Language)</code></pre></li>
+<li><h3>Modello relazionale <span class="sub">· Relazione, attributo, tupla, dominio</span></h3><div class="text">Una <b>relazione</b> è rappresentata da una tabella; un <b>attributo</b> (colonna) descrive una proprietà; una <b>tupla</b> (riga o record) rappresenta una singola occorrenza. Il <b>dominio</b> è l’insieme dei valori ammessi per un attributo, determinato dal tipo e dai vincoli. Il grado è il numero di attributi; la cardinalità è il numero di tuple. Nell’esempio, <code>nome</code> è un attributo, mentre (2, Monitor, 189.90) è una tupla. La relazione contiene <b>3 attributi</b> (grado 3) e <b>4 tuple</b> (cardinalità 4).</div><pre><code>-- Tabella: prodotti
+-- Attributi: id, nome, prezzo</code></pre></li>
+<li><h3>SQL dichiarativo e sintassi <span class="sub">· Che cosa ottenere, non come calcolarlo</span></h3><div class="text">SQL permette di specificare il risultato desiderato senza descrivere un algoritmo di ricerca riga per riga. Il DBMS sceglie come eseguire l’interrogazione. SELECT realizza la proiezione delle colonne; WHERE seleziona le righe che soddisfano la condizione. Nell’esempio il risultato contiene due colonne e due righe; la tabella di origine rimane invariata.<br><br><b>Sintassi:</b> SELECT, FROM e WHERE sono parole chiave; prodotti, nome e prezzo sono identificatori. Le parole chiave non distinguono maiuscole e minuscole. Gli identificatori semplici usano lettere, cifre e underscore e non iniziano con una cifra. I numeri decimali usano il punto e le stringhe gli apici singoli (per esempio <code>'Monitor'</code>). Il punto e virgola delimita l’istruzione; i commenti iniziano con <code>--</code> oppure sono racchiusi tra <code>/*</code> e <code>*/</code>.</div><pre><code>SELECT nome, prezzo
+FROM prodotti
+WHERE prezzo &gt; 100;</code></pre></li>
+<li><h3>Categorie SQL <span class="sub">· DDL, DML, DQL, DCL e TCL</span></h3><div class="text"><ul><li><b>DDL</b> (Data Definition Language): definisce e modifica la struttura del database.</li><li><b>DML</b> (Data Manipulation Language): inserisce, aggiorna ed elimina i dati.</li><li><b>DQL</b> (Data Query Language): interroga i dati. In alcune classificazioni SELECT rientra nel DML.</li><li><b>DCL</b> (Data Control Language): gestisce i privilegi di accesso.</li><li><b>TCL</b> (Transaction Control Language): gestisce le transazioni.</li></ul><strong>Le operazioni CRUD</strong><p>CRUD non è una categoria SQL: identifica le quattro operazioni fondamentali sui dati di una tabella.</p><ul><li><b>Create</b> → <code>INSERT</code>: inserire una nuova riga.</li><li><b>Read</b> → <code>SELECT</code>: leggere i dati.</li><li><b>Update</b> → <code>UPDATE</code>: modificare i dati.</li><li><b>Delete</b> → <code>DELETE</code>: eliminare righe.</li></ul><p>In CRUD, Create indica la creazione di un record, non la creazione di una tabella con CREATE TABLE.</p></div><pre><code>-- DDL: CREATE TABLE
+-- DML: INSERT, UPDATE, DELETE
+-- DQL: SELECT
+-- DCL: GRANT, REVOKE
+-- TCL: COMMIT, ROLLBACK</code></pre></li>
+<li><h3>NULL <span class="sub">· Un valore mancante, sconosciuto o non applicabile</span></h3><div class="text">NULL rappresenta l’assenza di un valore; non è il numero zero e non è la stringa vuota. Una colonna nullable ammette NULL. Per controllarne la presenza si usa IS NULL, non = NULL. Le comparazioni ordinarie con NULL producono UNKNOWN. Il numero 0 è un valore noto; la stringa vuota ha lunghezza zero nella maggior parte dei DBMS. Nella tabella di esempio, IS NULL seleziona soltanto il prodotto il cui prezzo non è disponibile, non quello con prezzo zero.</div><pre><code>SELECT id, nome, prezzo
+FROM prodotti
+WHERE prezzo IS NULL;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Quale affermazione descrive correttamente SQL?</li>
+<li><b>Sfida.</b> Quale associazione tra istruzione e categoria è corretta?</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=14">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../create-table/index.html">CREATE TABLE →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

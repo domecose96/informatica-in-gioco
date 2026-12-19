@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tipi di JOIN · Confronta le congiunzioni | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 15 del corso SQL: confronta le congiunzioni. Osserva corrispondenze, tuple senza relazione e prodotti cartesiani.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 05 · JOIN e sottoquery</p>
+<h1>Tipi di JOIN: confronta le congiunzioni</h1>
+<p class="lede">Osserva corrispondenze, tuple senza relazione e prodotti cartesiani.</p>
+<p class="meta">Lezione 15 di 21 · Modulo 05 · JOIN e sottoquery · 9 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=13">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>INNER JOIN <span class="sub">· Solo corrispondenze</span></h3><div class="text">Conserva solo le coppie che soddisfano ON. Vendite compare due volte perché ha due incarichi; Logistica e Teo non hanno corrispondenze.</div><pre><code>SELECT r.reparto, i.persona
+FROM reparti AS r
+INNER JOIN incarichi AS i
+  ON r.codice = i.codice;</code></pre></li>
+<li><h3>LEFT JOIN <span class="sub">· Tutte le tuple a sinistra</span></h3><div class="text">Conserva ogni reparto. Per Logistica, senza incarichi, gli attributi del lato destro assumono NULL nel risultato.</div><pre><code>SELECT r.reparto, i.persona
+FROM reparti AS r
+LEFT JOIN incarichi AS i
+  ON r.codice = i.codice;</code></pre></li>
+<li><h3>RIGHT JOIN <span class="sub">· Tutte le tuple a destra</span></h3><div class="text">Conserva ogni incarico, compreso Teo senza reparto. Si può riscrivere con LEFT JOIN invertendo le tabelle.</div><pre><code>SELECT r.reparto, i.persona
+FROM reparti AS r
+RIGHT JOIN incarichi AS i
+  ON r.codice = i.codice;</code></pre></li>
+<li><h3>FULL OUTER JOIN <span class="sub">· Entrambi i lati</span></h3><div class="text">Conserva tutte le corrispondenze e le tuple senza corrispondenza di entrambi i lati. Non tutti i DBMS supportano questa sintassi, tra cui Access e MySQL.</div><pre><code>SELECT r.reparto, i.persona
+FROM reparti AS r
+FULL OUTER JOIN incarichi AS i
+  ON r.codice = i.codice;</code></pre></li>
+<li><h3>CROSS JOIN <span class="sub">· Prodotto cartesiano</span></h3><div class="text">Combina ogni tupla a sinistra con ogni tupla a destra senza ON. Tre reparti per quattro incarichi producono dodici coppie.</div><pre><code>SELECT r.reparto, i.persona
+FROM reparti AS r
+CROSS JOIN incarichi AS i;</code></pre></li>
+<li><h3>Self join <span class="sub">· Tabella con sé stessa</span></h3><div class="text">SELF JOIN non è una parola chiave SQL. Usiamo la stessa tabella con due alias per trovare persone dello stesso reparto. Il confronto finale evita coppie inverse e abbinamenti con sé stessi.</div><pre><code>SELECT a.persona AS prima, b.persona AS seconda
+FROM incarichi AS a
+INNER JOIN incarichi AS b
+  ON a.codice = b.codice
+WHERE a.persona &lt; b.persona;</code></pre></li>
+<li><h3>NATURAL JOIN <span class="sub">· Attributi comuni</span></h3><div class="text">NATURAL JOIN confronta automaticamente tutti gli attributi omonimi. Qui è solo codice. È preferibile indicare ON o USING esplicitamente: aggiungere una colonna omonima potrebbe cambiare il risultato. Access non supporta NATURAL JOIN.</div><pre><code>SELECT codice, reparto, persona
+FROM reparti
+NATURAL JOIN incarichi;</code></pre></li>
+<li><h3>Semi join <span class="sub">· Almeno una corrispondenza</span></h3><div class="text">Un semi join conserva le tuple del lato sinistro che hanno almeno una corrispondenza, senza moltiplicarle. IN è un modo per esprimerlo; non è una parola chiave SEMI JOIN portabile.</div><pre><code>SELECT reparto
+FROM reparti
+WHERE codice IN (
+  SELECT codice FROM incarichi
+);</code></pre></li>
+<li><h3>Anti join <span class="sub">· Assenza di corrispondenze</span></h3><div class="text">LEFT JOIN seguito da IS NULL sul codice del lato destro individua i reparti privi di incarichi. Il test deve riguardare un attributo che non può essere NULL in una riga effettivamente corrispondente; qui l’uguaglianza dei codici lo garantisce.</div><pre><code>SELECT r.reparto, i.persona
+FROM reparti AS r
+LEFT JOIN incarichi AS i
+  ON r.codice = i.codice
+WHERE i.codice IS NULL;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Mostra reparto e persona conservando tutti gli incarichi, anche quelli senza reparto. Usa RIGHT JOIN.</li>
+<li><b>Sfida.</b> Mostra reparto e persona includendo anche tutte le tuple senza corrispondenza di entrambi i lati. Usa FULL OUTER JOIN.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=13">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../join/index.html">← JOIN</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../sottoquery/index.html">Sottoquery →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

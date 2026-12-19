@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viste logiche · Definisci una vista logica | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 18 del corso SQL: definisci una vista logica. Salva una definizione di query e riutilizzala come una tabella virtuale.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 06 · SQL avanzato</p>
+<h1>Viste logiche: definisci una vista logica</h1>
+<p class="lede">Salva una definizione di query e riutilizzala come una tabella virtuale.</p>
+<p class="meta">Lezione 18 di 21 · Modulo 06 · SQL avanzato · 4 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=31">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>CREATE VIEW <span class="sub">· Tabella virtuale</span></h3><div class="text">Una vista logica conserva la definizione di una SELECT, non una copia autonoma dei suoi dati. Quando viene interrogata, il DBMS ricava il risultato dai dati correnti delle tabelle di base. Non confonderla con una vista materializzata.</div><pre><code>CREATE VIEW consegne AS
+SELECT id, prodotto, importo
+FROM ordini
+WHERE stato = 'consegnato';</code></pre></li>
+<li><h3>SELECT sulla vista <span class="sub">· Riutilizzare una definizione</span></h3><div class="text">La vista può essere usata in FROM come una tabella. Possiamo applicare ulteriori filtri o proiezioni. Ogni esempio del laboratorio riparte dal database iniziale e ricrea la vista prima di usarla.</div><pre><code>CREATE VIEW consegne AS
+SELECT id, prodotto, importo
+FROM ordini
+WHERE stato = 'consegnato';
+
+SELECT prodotto, importo
+FROM consegne
+WHERE importo &gt;= 300;</code></pre></li>
+<li><h3>Vista aggregata <span class="sub">· Semplificare interrogazioni complesse</span></h3><div class="text">Una vista può includere JOIN, raggruppamenti e funzioni di aggregazione. Gli alias assegnano nomi alle colonne calcolate. Non tutte le viste sono aggiornabili: quelle aggregate generalmente non lo sono.</div><pre><code>CREATE VIEW riepilogo AS
+SELECT stato, COUNT(*) AS totale
+FROM ordini
+GROUP BY stato;
+
+SELECT * FROM riepilogo
+WHERE totale &gt;= 2;</code></pre></li>
+<li><h3>DROP VIEW <span class="sub">· Eliminare la definizione</span></h3><div class="text">DROP VIEW elimina la definizione della vista, senza eliminare le tabelle di base né le loro tuple. Access usa normalmente query salvate con un nome per uno scopo analogo. Il laboratorio supporta viste logiche in sola lettura.</div><pre><code>CREATE VIEW consegne AS
+SELECT id, prodotto, importo
+FROM ordini
+WHERE stato = 'consegnato';
+
+DROP VIEW consegne;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Crea la vista consegne con id, prodotto e importo degli ordini consegnati.</li>
+<li><b>Sfida.</b> Crea riepilogo con stato e COUNT(*) AS totale per stato; poi interroga la vista per mostrare i gruppi con almeno due ordini.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=31">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../operatori-insiemistici/index.html">← Operatori insiemistici</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../funzioni-scalari/index.html">Funzioni scalari →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

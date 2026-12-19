@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALTER, TRUNCATE e DROP · Modifica la struttura del database | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 5 del corso SQL: modifica la struttura del database. Aggiungi, rimuovi e rinomina gli elementi dello schema. Confronta la cancellazione dei dati con…">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 02 · Modifiche a dati e tabelle</p>
+<h1>ALTER, TRUNCATE e DROP: modifica la struttura del database</h1>
+<p class="lede">Aggiungi, rimuovi e rinomina gli elementi dello schema. Confronta la cancellazione dei dati con quella della tabella.</p>
+<p class="meta">Lezione 5 di 21 · Modulo 02 · Modifiche a dati e tabelle · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=12">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>ADD COLUMN <span class="sub">· Aggiunta di un attributo</span></h3><div class="text">ALTER TABLE modifica la definizione di una tabella esistente. <code>ADD COLUMN</code> introduce un nuovo attributo. In questo esempio DEFAULT 0 fornisce un valore alle tuple già presenti e ai futuri INSERT che omettono scorta_min. NOT NULL impedisce valori nulli.</div><pre><code>ALTER TABLE inventario
+ADD COLUMN scorta_min INT NOT NULL DEFAULT 0;</code></pre></li>
+<li><h3>DROP COLUMN <span class="sub">· Eliminazione di un attributo</span></h3><div class="text"><code>DROP COLUMN</code> elimina un attributo e i valori corrispondenti in tutte le tuple. Il grado della tabella diminuisce, ma la cardinalità rimane invariata. Il laboratorio impedisce l’eliminazione di colonne coinvolte in chiavi, vincoli o indici.</div><pre><code>ALTER TABLE inventario
+DROP COLUMN quantita;</code></pre></li>
+<li><h3>RENAME TO <span class="sub">· Ridenominazione della tabella</span></h3><div class="text">Il nome della tabella cambia da inventario a magazzino; attributi, tuple e vincoli restano gli stessi. Il nuovo nome deve essere usato nelle istruzioni successive. La sintassi di ridenominazione varia a seconda del DBMS.</div><pre><code>ALTER TABLE inventario
+RENAME TO magazzino;</code></pre></li>
+<li><h3>TRUNCATE TABLE <span class="sub">· Svuotamento della tabella</span></h3><div class="text"><code>TRUNCATE TABLE</code> elimina tutte le tuple preservando la struttura. A differenza di DELETE non accetta WHERE. Non è supportato da tutti i DBMS; ad esempio in SQLite e Access si può usare DELETE FROM senza WHERE. Gli effetti su transazioni, contatori e vincoli dipendono dal DBMS.</div><pre><code>TRUNCATE TABLE inventario;</code></pre></li>
+<li><h3>DROP TABLE <span class="sub">· Eliminazione della tabella</span></h3><div class="text"><code>DROP TABLE</code> elimina la definizione della tabella, le sue tuple e i relativi indici. Dopo il comando inventario non è più presente nello schema. La tabella categorie invece esiste ancora. Il laboratorio rifiuta l’eliminazione di una tabella ancora referenziata da una FK.</div><pre><code>DROP TABLE inventario;</code></pre></li>
+<li><h3>DELETE, TRUNCATE e DROP <span class="sub">· Confronto degli effetti</span></h3><div class="text"><ul><li><code>DELETE</code> elimina tutte le tuple o quelle selezionate con WHERE.</li><li><code>TRUNCATE</code> svuota l’intera tabella senza WHERE.</li><li><code>DROP TABLE</code> elimina schema, dati e indici della tabella.</li></ul>Ogni colonna del confronto parte dalla stessa tabella con un indice esplicito. Osserva cosa rimane dopo ciascun comando.</div></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Aggiungi scorta_min di tipo INT, obbligatorio e con valore predefinito 0.</li>
+<li><b>Sfida.</b> Rinomina inventario in magazzino, poi svuota la tabella con TRUNCATE senza eliminarne la struttura.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=12">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../insert-update-e-delete/index.html">← INSERT, UPDATE e DELETE</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../indici/index.html">Indici →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

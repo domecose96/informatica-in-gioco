@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corso SQL in classe · Guida per i docenti | DomeCose</title>
+<meta name="description" content="Come usare il corso SQL interattivo in classe: percorso per moduli, schema di una lezione, link diretti alle lezioni e verifiche con Exam Lab.">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../index.html"><img src="../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../index.html">Corso interattivo</a><a href="../programma/index.html">Programma</a><a href="index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · Guida per i docenti</p>
+<h1>Il corso SQL in classe</h1>
+<p class="lede">Il corso è gratuito, funziona nel browser e non richiede account né installazioni. Questa guida spiega come inserirlo nella programmazione di basi di dati e come affiancarlo a Exam Lab per esercitazioni e verifiche.</p>
+<p class="cta"><a class="button" href="../programma/index.html">Vedi il programma completo</a> <a href="../index.html">Apri il corso</a></p>
+
+<h2>Che cosa offre</h2>
+<ul>
+<li><b>21 lezioni in 7 moduli</b>, da CREATE TABLE e chiavi fino a JOIN, sottoquery, viste, privilegi e transazioni.</li>
+<li><b>Tre modalità per lezione</b>: <i>Spiegazione</i> con esempi eseguibili e visualizzazioni passo per passo, <i>Esercitazione</i> guidata e <i>Sfida</i>, con verifica automatica, suggerimenti e soluzione.</li>
+<li><b>Un laboratorio SQL nel browser</b> su piccole tabelle didattiche (ordini, clienti, inventario, reparti, incarichi): ogni esecuzione riparte dai dati iniziali, quindi nessuno studente può “rompere” il database.</li>
+<li><b>Tre lingue</b> (italiano, inglese, francese), utili anche per CLIL: si cambiano dal menu in alto o aggiungendo <code>?lang=en</code> all’indirizzo.</li>
+</ul>
+
+<h2>Percorso consigliato</h2>
+<p>I tempi sono indicativi e comprendono spiegazione, esercitazione e sfida. Le lezioni si possono anche svolgere in un ordine diverso: per esempio partire dalle interrogazioni (modulo 03) e tornare alla progettazione delle tabelle in seguito.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Modulo</th><th>Lezioni</th><th>Ore</th></tr></thead>
+<tbody>
+<tr><td>01 · Creazione e chiavi</td><td><a href="../programma/introduzione-a-sql/index.html">Introduzione a SQL</a>, <a href="../programma/create-table/index.html">CREATE TABLE</a>, <a href="../programma/chiavi-e-relazioni/index.html">Chiavi e relazioni</a></td><td>3</td></tr>
+<tr><td>02 · Modifiche a dati e tabelle</td><td><a href="../programma/insert-update-e-delete/index.html">INSERT, UPDATE e DELETE</a>, <a href="../programma/alter-truncate-e-drop/index.html">ALTER, TRUNCATE e DROP</a>, <a href="../programma/indici/index.html">Indici</a></td><td>3</td></tr>
+<tr><td>03 · Interrogazioni SQL</td><td><a href="../programma/select-e-from/index.html">SELECT e FROM</a>, <a href="../programma/where-e-confronti/index.html">WHERE e confronti</a>, <a href="../programma/and-or-e-not/index.html">AND, OR e NOT</a>, <a href="../programma/order-by-e-limit/index.html">ORDER BY e LIMIT</a>, <a href="../programma/distinct/index.html">DISTINCT</a></td><td>4</td></tr>
+<tr><td>04 · Aggregazioni</td><td><a href="../programma/funzioni-di-aggregazione/index.html">Funzioni di aggregazione</a>, <a href="../programma/group-by-e-having/index.html">GROUP BY e HAVING</a></td><td>2</td></tr>
+<tr><td>05 · JOIN e sottoquery</td><td><a href="../programma/join/index.html">JOIN</a>, <a href="../programma/tipi-di-join/index.html">Tipi di JOIN</a>, <a href="../programma/sottoquery/index.html">Sottoquery</a></td><td>4</td></tr>
+<tr><td>06 · SQL avanzato</td><td><a href="../programma/operatori-insiemistici/index.html">Operatori insiemistici</a>, <a href="../programma/viste-logiche/index.html">Viste logiche</a>, <a href="../programma/funzioni-scalari/index.html">Funzioni scalari</a></td><td>2</td></tr>
+<tr><td>07 · Gestione del database</td><td><a href="../programma/utenti-e-privilegi/index.html">Utenti e privilegi</a>, <a href="../programma/transazioni/index.html">Transazioni</a></td><td>2</td></tr>
+</tbody></table></div>
+
+<h2>Una lezione tipo (50–60 minuti)</h2>
+<ol>
+<li><b>Apertura, 10 minuti.</b> Proietta la lezione in modalità <i>Spiegazione</i> a schermo intero (<code>Alt</code>+<code>F</code>). Esegui gli esempi e commenta le visualizzazioni: righe incluse ed escluse, ordine logico delle clausole nella barra in basso.</li>
+<li><b>Esercitazione, 15–20 minuti.</b> Gli studenti aprono la stessa lezione sul proprio dispositivo e svolgono l’<i>Esercitazione</i>. Si esegue con <code>Ctrl</code>+<code>Invio</code> e si verifica con <code>Ctrl</code>+<code>Shift</code>+<code>Invio</code>.</li>
+<li><b>Sfida, 15 minuti.</b> La <i>Sfida</i> non ha il codice di partenza: è adatta al lavoro a coppie o come controllo rapido individuale.</li>
+<li><b>Chiusura, 10 minuti.</b> Confronto delle soluzioni alla lavagna; chi ha finito prova le varianti nel laboratorio o un caso di <a href="../../../archivio-ombra/index.html">Archivio Ombra</a>, il gioco investigativo in cui si risolvono misteri con query SQL.</li>
+</ol>
+<div class="tip"><b>Link diretti.</b> Ogni pagina del <a href="../programma/index.html">programma</a> ha il pulsante <i>Apri la lezione interattiva</i>, che porta gli studenti direttamente alla lezione giusta (indirizzo <code>…/lezioni/sql/?lezione=</code> seguito dal numero). Puoi condividerlo sul registro elettronico o in un QR code.</div>
+
+<h2>Verifiche con Exam Lab</h2>
+<p><a href="../../../exam-lab/index.html">Exam Lab</a> è l’ambiente per verifiche di programmazione dello stesso sito: il docente crea la verifica e le classi, avvia una sessione con un codice, assegna le file (in alternanza o a caso) e segue le consegne nel monitoraggio live. Durante la prova lo studente lavora a schermo intero, con timer e traccia sempre visibile, e le uscite vengono registrate.</p>
+<div class="note"><b>Da sapere.</b> Oggi Exam Lab esegue C, C++, Python e Java, ma non SQL. Le query si scrivono quindi come testo e si correggono a parte.</div>
+<p>Un modo per usarli insieme:</p>
+<ol>
+<li><b>Allenamento nel corso.</b> Nelle lezioni precedenti gli studenti completano Esercitazioni e Sfide del modulo. I progressi restano salvati nel browser del dispositivo, e lo studente li vede anche nel pannello <i>Il tuo percorso</i> della home.</li>
+<li><b>Verifica in Exam Lab.</b> Crea una verifica e scrivi nella traccia di ogni fila le richieste, riferite alle stesse tabelle del corso (per esempio <i>«Mostra nome e città dei clienti di Milano in ordine alfabetico»</i>). Lo studente scrive una query per ogni richiesta nel file della prova.</li>
+<li><b>Correzione.</b> Dalla sezione File verifiche scarichi le consegne (anche in ZIP). Per controllare una query, incollala nel laboratorio della lezione corrispondente: il risultato si confronta subito con quello atteso.</li>
+</ol>
+<p>Per una prova di programmazione vera e propria, Exam Lab resta lo strumento naturale per C, C++, Python e Java; il corso SQL copre la parte di basi di dati.</p>
+
+<h2>Cose da sapere prima di usarlo</h2>
+<ul>
+<li><b>Nessun registro docente.</b> I progressi sono salvati solo nel browser del singolo dispositivo: cambiando computer, o cancellando i dati del browser, si riparte. Per valutare usa la Sfida in classe o Exam Lab.</li>
+<li><b>È un simulatore didattico, non un DBMS completo.</b> Rispetto a MySQL o SQLite alcune scelte sono più rigorose: le colonne non aggregate devono comparire in GROUP BY, il confronto tra numero e testo non converte i tipi e <code>7 / 2</code> vale 3,5. L’operatore <code>||</code> non è supportato; CASE sì.</li>
+<li><b>Privacy.</b> Il corso non chiede dati personali. Per i dettagli su statistiche e archiviazione locale consulta l’<a href="../../../privacy.html">informativa privacy</a> e la pagina sui <a href="../../../cookie.html">cookie</a>.</li>
+</ul>
+</main>
+<footer class="site-foot"><a href="../../../index.html">Informatica in Gioco</a> · <a href="../../../privacy.html">Privacy</a> · <a href="../../../cookie.html">Cookie</a> · <a href="../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

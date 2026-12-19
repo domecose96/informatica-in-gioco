@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GROUP BY e HAVING · Raggruppa e filtra i dati | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 13 del corso SQL: raggruppa e filtra i dati. Forma gruppi, calcola aggregazioni e confronta WHERE con HAVING.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 04 · Aggregazioni</p>
+<h1>GROUP BY e HAVING: raggruppa e filtra i dati</h1>
+<p class="lede">Forma gruppi, calcola aggregazioni e confronta WHERE con HAVING.</p>
+<p class="meta">Lezione 13 di 21 · Modulo 04 · Aggregazioni · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=8">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>GROUP BY <span class="sub">· Una tupla per gruppo</span></h3><div class="text">GROUP BY riunisce le tuple che hanno lo stesso valore di stato. COUNT(*) calcola la cardinalità di ogni gruppo. Il risultato contiene una riga per gruppo; GROUP BY non garantisce l’ordinamento.</div><pre><code>SELECT stato, COUNT(*) AS totale
+FROM ordini
+GROUP BY stato;</code></pre></li>
+<li><h3>Aggregazioni per gruppo <span class="sub">· Somma e media</span></h3><div class="text">Le funzioni di aggregazione sono applicate separatamente a ciascun gruppo. Nel laboratorio le colonne non aggregate devono comparire in GROUP BY; un cliente arbitrario non rappresenta tutto un gruppo.</div><pre><code>SELECT stato, SUM(importo) AS totale_importi,
+  AVG(importo) AS media
+FROM ordini
+GROUP BY stato;</code></pre></li>
+<li><h3>Raggruppamento multiplo <span class="sub">· Combinazioni di attributi</span></h3><div class="text">Con più attributi si forma un gruppo per ogni combinazione distinta. Aggiungere cliente_id separa ordini dello stesso stato appartenenti a clienti diversi.</div><pre><code>SELECT stato, cliente_id, COUNT(*) AS totale
+FROM ordini
+GROUP BY stato, cliente_id;</code></pre></li>
+<li><h3>Gruppo NULL <span class="sub">· Valori mancanti</span></h3><div class="text">GROUP BY raccoglie i valori NULL in un unico gruppo. COUNT(*) ne conta le tuple, mentre COUNT(codice) restituisce 0 per quel gruppo. NULL non diventa un valore ordinario nei confronti.</div><pre><code>SELECT codice, COUNT(*) AS totale,
+  COUNT(codice) AS valorizzati
+FROM incarichi
+GROUP BY codice;</code></pre></li>
+<li><h3>HAVING <span class="sub">· Filtro sui gruppi</span></h3><div class="text">HAVING valuta la condizione dopo il raggruppamento. Restano soltanto i gruppi con almeno due tuple. WHERE invece agisce sulle singole righe prima dell’aggregazione.</div><pre><code>SELECT stato, COUNT(*) AS totale
+FROM ordini
+GROUP BY stato
+HAVING COUNT(*) &gt;= 2;</code></pre></li>
+<li><h3>WHERE e HAVING <span class="sub">· Due livelli di filtro</span></h3><div class="text">Prima WHERE esclude gli ordini sotto 100; poi GROUP BY forma i gruppi, HAVING elimina quelli troppo piccoli e ORDER BY ordina il risultato. Una funzione di aggregazione non può essere usata direttamente in WHERE allo stesso livello.</div><pre><code>SELECT stato, COUNT(*) AS totale
+FROM ordini
+WHERE importo &gt;= 100
+GROUP BY stato
+HAVING COUNT(*) &gt;= 2
+ORDER BY totale DESC;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Conta gli ordini per stato. Mostra stato e conteggio con alias totale.</li>
+<li><b>Sfida.</b> Mostra stato e totale_importi solo per i gruppi con somma degli importi superiore a 500.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=8">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../funzioni-di-aggregazione/index.html">← Funzioni di aggregazione</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../join/index.html">JOIN →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AND, OR e NOT · Combina le condizioni | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 9 del corso SQL: combina le condizioni. Costruisci condizioni logiche e osserva il risultato anche in presenza di NULL.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
+<h1>AND, OR e NOT: combina le condizioni</h1>
+<p class="lede">Costruisci condizioni logiche e osserva il risultato anche in presenza di NULL.</p>
+<p class="meta">Lezione 9 di 21 · Modulo 03 · Interrogazioni SQL · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=4">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>AND <span class="sub">· Congiunzione logica</span></h3><div class="text">AND è TRUE soltanto quando entrambe le condizioni sono TRUE. Qui l’ordine deve essere consegnato e avere un importo superiore a 300.</div><pre><code>SELECT id, prodotto, importo, stato
+FROM ordini
+WHERE stato = 'consegnato'
+  AND importo &gt; 300;</code></pre></li>
+<li><h3>OR <span class="sub">· Disgiunzione logica</span></h3><div class="text">OR è TRUE quando almeno una condizione è TRUE; anche quando entrambe lo sono. Non si tratta di un OR esclusivo.</div><pre><code>SELECT id, prodotto, stato
+FROM ordini
+WHERE stato = 'spedito'
+   OR stato = 'annullato';</code></pre></li>
+<li><h3>NOT <span class="sub">· Negazione logica</span></h3><div class="text">NOT trasforma TRUE in FALSE e FALSE in TRUE. Se la condizione vale UNKNOWN, NOT restituisce ancora UNKNOWN.</div><pre><code>SELECT id, prodotto, stato
+FROM ordini
+WHERE NOT (stato = 'consegnato');</code></pre></li>
+<li><h3>Parentesi <span class="sub">· Precedenza degli operatori</span></h3><div class="text">L’ordine di precedenza logica è NOT, AND, OR. Le parentesi consentono di modificare o rendere esplicito il raggruppamento delle condizioni.</div><pre><code>SELECT id, prodotto, importo, stato
+FROM ordini
+WHERE (stato = 'consegnato'
+    OR stato = 'spedito')
+  AND importo &gt; 100;</code></pre></li>
+<li><h3>Logica a tre valori <span class="sub">· TRUE, FALSE e UNKNOWN</span></h3><div class="text">SQL usa una logica a tre valori. Se codice è NULL, il confronto e la sua negazione restituiscono UNKNOWN: Teo non compare. TRUE AND UNKNOWN = UNKNOWN; FALSE AND UNKNOWN = FALSE; TRUE OR UNKNOWN = TRUE; FALSE OR UNKNOWN = UNKNOWN. WHERE mantiene solo TRUE.</div><pre><code>SELECT persona, codice
+FROM incarichi
+WHERE NOT (codice = 10);</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Mostra id, prodotto e importo degli ordini consegnati con importo superiore a 200.</li>
+<li><b>Sfida.</b> Mostra id, prodotto e stato degli ordini spediti o consegnati, con importo superiore a 50.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=4">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../where-e-confronti/index.html">← WHERE e confronti</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../order-by-e-limit/index.html">ORDER BY e LIMIT →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

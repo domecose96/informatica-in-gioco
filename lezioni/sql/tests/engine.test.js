@@ -23,6 +23,15 @@ for(const lang of ['it','en','fr']){
  assert.throws(()=>ev('runSQL("SELECT 3 BETWEEN 1 AND 5 = 1;")'),{message:ev('SQL_I18N.ui("sql.chain")')});
  assert.equal(ev('a67Query("SELECT 1 UNION SELECT 1;").result.rows.length'),1);
  assert.equal(ev('a67Query("SELECT 1 UNION ALL SELECT 1;").result.rows.length'),2);
+ // CASE: risultati confrontati con SQLite 3.53 sugli stessi dati.
+ assert.deepEqual(plain(ev(`runSQL("SELECT id, CASE WHEN importo >= 300 THEN 'alto' WHEN importo >= 100 THEN 'medio' ELSE 'basso' END AS fascia FROM ordini WHERE id <= 104 ORDER BY id;")`)),{cols:['id','fascia'],rows:[[101,'alto'],[102,'basso'],[103,'alto'],[104,'basso']]});
+ assert.deepEqual(plain(ev(`runSQL("SELECT persona, CASE codice WHEN 10 THEN 'V' WHEN NULL THEN 'nullo' ELSE 'altro' END AS r FROM incarichi ORDER BY persona;").rows`)),[['Ada','V'],['Lia','altro'],['Nico','V'],['Teo','altro']]);
+ assert.deepEqual(plain(ev(`runSQL("SELECT SUM(CASE WHEN stato = 'consegnato' THEN importo ELSE 0 END) AS c, COUNT(CASE WHEN stato <> 'consegnato' THEN 1 END) AS n FROM ordini;").rows`)),[[2346,4]]);
+ assert.deepEqual(plain(ev(`runSQL("SELECT CASE WHEN importo > 200 THEN 'grande' ELSE 'piccolo' END AS t, COUNT(*) AS n FROM ordini GROUP BY t ORDER BY t;").rows`)),[['grande',3],['piccolo',5]]);
+ assert.deepEqual(plain(ev(`runSQL("SELECT CASE WHEN 1 = 0 THEN 'x' END;")`)),{cols:["CASE WHEN 1 = 0 THEN 'x' END"],rows:[[null]]});
+ assert.equal(ev(`runSQL("SELECT nome FROM clienti ORDER BY CASE citta WHEN 'Roma' THEN 0 ELSE 1 END, nome LIMIT 1;").rows[0][0]`),'Marco Bianchi');
+ assert.throws(()=>ev('runSQL("SELECT CASE END;")'),/CASE/);
+ assert.throws(()=>ev(`runSQL("SELECT stato, CASE WHEN importo > 100 THEN 'x' END FROM ordini GROUP BY stato;")`),/GROUP BY/);
  console.log('Engine, lesson IDs, storage and translation keys:',lang,'OK');
 }
 
@@ -47,3 +56,12 @@ assert.match(homePage,/<progress id="studentBar" max="42"/);
 assert.match(homePage,/<article class="entry" data-status="coming-soon"/);
 assert.match(homePage,/src="lezioni\/assembly\/anteprima\.webp(?:\?[^"]*)?"[^>]*\balt="Prima lezione di Assembly 8086 con la CPU completa"/);
 console.log('Home curriculum, progress totals and resume topics: OK');
+
+// Pagine statiche del programma: rigenerale con python3 tools/build_pages.py dopo aver modificato lessons.js.
+const courseLessons=JSON.parse(JSON.stringify(vm.runInContext('lessons.map(l=>({id:l.id,topic:l.topic,title:l.title}))',courseCtx)));
+const programma=fs.readFileSync(path.join(root,'programma/index.html'),'utf8');
+const pageFolders=fs.readdirSync(path.join(root,'programma'),{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name);
+assert.equal(pageFolders.length,courseLessons.length,'Pagine del programma non aggiornate');
+const htmlText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+for(const l of courseLessons){const folder=l.topic.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');const file=path.join(root,'programma',folder,'index.html');assert.ok(fs.existsSync(file),'Pagina mancante: '+folder);const html=fs.readFileSync(file,'utf8');assert.ok(html.includes('?lezione='+l.id+'"'),'Link alla lezione errato: '+folder);assert.ok(html.includes('<title>'+htmlText(l.topic+' · '+l.title)),'Titolo non aggiornato: '+folder);assert.ok(programma.includes('href="'+folder+'/index.html"'),'Lezione assente dal programma: '+folder);}
+console.log('Static syllabus pages:',courseLessons.length,'OK');

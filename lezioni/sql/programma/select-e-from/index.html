@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SELECT e FROM · Interroga una tabella | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 7 del corso SQL: interroga una tabella. Estrai attributi, assegna alias e calcola nuovi valori senza modificare i dati.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
+<h1>SELECT e FROM: interroga una tabella</h1>
+<p class="lede">Estrai attributi, assegna alias e calcola nuovi valori senza modificare i dati.</p>
+<p class="meta">Lezione 7 di 21 · Modulo 03 · Interrogazioni SQL · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=2">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>FROM e SELECT * <span class="sub">· La relazione di partenza</span></h3><div class="text">FROM indica la tabella di origine; SELECT * restituisce tutti i suoi attributi. Il risultato è un risultato tabellare che non modifica la tabella originale. Senza ORDER BY, l’ordine delle tuple non è garantito.</div><pre><code>SELECT *
+FROM ordini;</code></pre></li>
+<li><h3>SELECT <span class="sub">· Proiezione degli attributi</span></h3><div class="text">Indica gli attributi da restituire, separati da virgole. Il risultato contiene tre colonne nell’ordine scritto e tutte le tuple della tabella. In SQL la proiezione non elimina automaticamente le righe duplicate.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini;</code></pre></li>
+<li><h3>AS <span class="sub">· Alias di colonna</span></h3><div class="text">AS assegna un nome temporaneo a una colonna del risultato. Gli attributi originali id e importo non vengono rinominati nel database.</div><pre><code>SELECT id AS codice, prodotto, importo AS prezzo
+FROM ordini;</code></pre></li>
+<li><h3>Espressioni calcolate <span class="sub">· Calcoli per ogni tupla</span></h3><div class="text">Una espressione aritmetica può comparire nella SELECT. Qui si calcola una riduzione del 10% per ogni importo; AS attribuisce un nome alla colonna calcolata. Nessun valore della tabella viene aggiornato.</div><pre><code>SELECT prodotto, importo,
+  importo * 0.90 AS scontato
+FROM ordini;</code></pre></li>
+<li><h3>Alias di tabella <span class="sub">· Notazione qualificata</span></h3><div class="text">AS o assegna un alias alla tabella ordini. La notazione o.id identifica l’attributo id di quella tabella. Gli alias sono particolarmente utili quando si interrogano più tabelle.</div><pre><code>SELECT o.id, o.prodotto
+FROM ordini AS o;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Mostra id con alias codice e prodotto per tutti gli ordini.</li>
+<li><b>Sfida.</b> Mostra prodotto e importo aumentato del 10%, con alias nuovo_importo. Non modificare la tabella.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=2">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../indici/index.html">← Indici</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../where-e-confronti/index.html">WHERE e confronti →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

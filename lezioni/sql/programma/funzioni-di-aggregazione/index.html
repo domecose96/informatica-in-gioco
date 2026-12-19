@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funzioni di aggregazione · Sintetizza i dati | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 12 del corso SQL: sintetizza i dati. Calcola conteggi, somme, medie ed estremi, osservando i valori utilizzati.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 04 · Aggregazioni</p>
+<h1>Funzioni di aggregazione: sintetizza i dati</h1>
+<p class="lede">Calcola conteggi, somme, medie ed estremi, osservando i valori utilizzati.</p>
+<p class="meta">Lezione 12 di 21 · Modulo 04 · Aggregazioni · 7 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=7">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>COUNT(*) <span class="sub">· Numero di tuple</span></h3><div class="text">COUNT(*) conta tutte le tuple selezionate, anche quelle contenenti NULL. Senza GROUP BY l’intero insieme filtrato costituisce un solo gruppo.</div><pre><code>SELECT COUNT(*) AS totale
+FROM ordini;</code></pre></li>
+<li><h3>COUNT(attributo) <span class="sub">· Esclusione dei NULL</span></h3><div class="text">COUNT(codice) conta soltanto i valori non NULL. Il risultato è 3, mentre COUNT(*) restituisce 4. Il valore 0 e la stringa vuota sono valori, non NULL.</div><pre><code>SELECT COUNT(*) AS totale,
+  COUNT(codice) AS assegnati
+FROM incarichi;</code></pre></li>
+<li><h3>COUNT(DISTINCT) <span class="sub">· Valori distinti</span></h3><div class="text">COUNT(DISTINCT codice) conta i valori diversi e non NULL: 10 e 20. Non si può scrivere COUNT(DISTINCT *). Access non supporta direttamente questa sintassi: si può usare una sottoquery con DISTINCT.</div><pre><code>SELECT COUNT(DISTINCT codice) AS reparti_distinti
+FROM incarichi;</code></pre></li>
+<li><h3>SUM <span class="sub">· Somma dei valori</span></h3><div class="text">SUM somma i valori numerici non NULL delle tuple selezionate. WHERE filtra prima dell’aggregazione: qui sommiamo soltanto gli ordini consegnati, non necessariamente gli importi già incassati.</div><pre><code>SELECT SUM(importo) AS totale_importi
+FROM ordini
+WHERE stato = 'consegnato';</code></pre></li>
+<li><h3>AVG <span class="sub">· Media aritmetica</span></h3><div class="text">AVG calcola la somma dei valori non NULL divisa per il loro numero. I NULL non contribuiscono né alla somma né al denominatore. Non è la media delle medie di gruppi di dimensioni diverse.</div><pre><code>SELECT SUM(importo) AS somma,
+  COUNT(importo) AS n,
+  AVG(importo) AS media
+FROM ordini;</code></pre></li>
+<li><h3>MIN e MAX <span class="sub">· Estremi</span></h3><div class="text">MIN e MAX restituiscono rispettivamente il valore minimo e massimo, ignorando NULL. Possono essere applicati anche a valori testuali o date secondo l’ordinamento del DBMS.</div><pre><code>SELECT MIN(importo) AS minimo,
+  MAX(importo) AS massimo
+FROM ordini;</code></pre></li>
+<li><h3>Insieme vuoto <span class="sub">· COUNT e NULL</span></h3><div class="text">Se nessuna tupla soddisfa WHERE, COUNT restituisce 0. SUM, AVG, MIN e MAX restituiscono NULL quando non hanno valori da aggregare. Senza GROUP BY il risultato aggregato contiene comunque una riga.</div><pre><code>SELECT COUNT(*) AS totale,
+  SUM(importo) AS somma,
+  AVG(importo) AS media
+FROM ordini
+WHERE importo &lt; 0;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Conta gli ordini consegnati e calcola la somma dei loro importi. Usa gli alias totale e somma.</li>
+<li><b>Sfida.</b> Conta quanti codici di reparto distinti e non NULL compaiono in incarichi. Usa l’alias diversi.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=7">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../distinct/index.html">← DISTINCT</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../group-by-e-having/index.html">GROUP BY e HAVING →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

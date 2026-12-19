@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JOIN · Collega le tabelle | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 14 del corso SQL: collega le tabelle. Combina attributi di tabelle diverse attraverso una condizione di collegamento.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 05 · JOIN e sottoquery</p>
+<h1>JOIN: collega le tabelle</h1>
+<p class="lede">Combina attributi di tabelle diverse attraverso una condizione di collegamento.</p>
+<p class="meta">Lezione 14 di 21 · Modulo 05 · JOIN e sottoquery · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=9">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Tabelle collegate <span class="sub">· PK e FK</span></h3><div class="text">ordini.cliente_id fa riferimento a clienti.id. La JOIN permette di recuperare gli attributi del cliente senza memorizzarli nuovamente in ordini. In questo database didattico il nome cliente era mantenuto per gli esempi precedenti: qui usiamo il nome dalla tabella clienti.</div><pre><code>SELECT id, cliente_id, importo
+FROM ordini;</code></pre></li>
+<li><h3>INNER JOIN e ON <span class="sub">· Congiunzione</span></h3><div class="text">INNER JOIN produce le coppie di tuple che soddisfano ON. Gli alias o e c distinguono le tabelle; il punto qualifica un attributo. La congiunzione non modifica le tabelle originali.</div><pre><code>SELECT o.id, c.nome, c.citta, o.importo
+FROM ordini AS o
+INNER JOIN clienti AS c
+  ON o.cliente_id = c.id;</code></pre></li>
+<li><h3>JOIN e WHERE <span class="sub">· Collegamento e selezione</span></h3><div class="text">ON stabilisce quali tuple collegare; WHERE filtra il risultato della congiunzione. Nelle JOIN esterne spostare un filtro da ON a WHERE può cambiare il risultato.</div><pre><code>SELECT o.id, c.nome, c.citta, o.importo
+FROM ordini AS o
+INNER JOIN clienti AS c
+  ON o.cliente_id = c.id
+WHERE c.citta = 'Milano';</code></pre></li>
+<li><h3>Sintassi con FROM <span class="sub">· Congiunzione implicita</span></h3><div class="text">La forma con due tabelle separate da una virgola e la condizione in WHERE è equivalente a una INNER JOIN con ON in questo esempio. Preferiamo la sintassi esplicita, perché distingue meglio congiunzione e selezione.</div><pre><code>SELECT o.id, c.nome
+FROM ordini AS o, clienti AS c
+WHERE o.cliente_id = c.id;</code></pre></li>
+<li><h3>USING <span class="sub">· Attributi omonimi</span></h3><div class="text">USING (codice) confronta attributi omonimi e presenta una sola colonna codice nel risultato non qualificato. Non è disponibile in Access: usa ON reparti.codice = incarichi.codice.</div><pre><code>SELECT codice, reparto, persona
+FROM reparti
+INNER JOIN incarichi USING (codice);</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Mostra id dell’ordine e nome del cliente utilizzando INNER JOIN.</li>
+<li><b>Sfida.</b> Mostra id dell’ordine e nome dei clienti residenti a Roma.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=9">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../group-by-e-having/index.html">← GROUP BY e HAVING</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../tipi-di-join/index.html">Tipi di JOIN →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

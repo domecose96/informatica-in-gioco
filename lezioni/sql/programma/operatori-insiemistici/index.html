@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operatori insiemistici · Combina i risultati delle interrogazioni | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 17 del corso SQL: combina i risultati delle interrogazioni. Unisci, confronta e sottrai insiemi di tuple.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 06 · SQL avanzato</p>
+<h1>Operatori insiemistici: combina i risultati delle interrogazioni</h1>
+<p class="lede">Unisci, confronta e sottrai insiemi di tuple.</p>
+<p class="meta">Lezione 17 di 21 · Modulo 06 · SQL avanzato · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=30">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>UNION <span class="sub">· Unione senza duplicati</span></h3><div class="text">UNION combina le righe di due SELECT eliminando i duplicati, anche all’interno di ciascun risultato. Le colonne devono avere lo stesso numero e tipi compatibili, nell’ordine corrispondente. I nomi delle colonne provengono dalla prima SELECT.</div><pre><code>SELECT citta FROM clienti
+WHERE id &lt;= 4
+UNION
+SELECT citta FROM clienti
+WHERE id &gt;= 5;</code></pre></li>
+<li><h3>UNION ALL <span class="sub">· Unione con duplicati</span></h3><div class="text">UNION ALL concatena i risultati conservando tutte le occorrenze. A differenza di UNION, non elimina le ripetizioni. Non garantisce un ordine delle tuple.</div><pre><code>SELECT citta FROM clienti
+WHERE id &lt;= 4
+UNION ALL
+SELECT citta FROM clienti
+WHERE id &gt;= 5;</code></pre></li>
+<li><h3>INTERSECT <span class="sub">· Intersezione</span></h3><div class="text">INTERSECT restituisce le tuple presenti in entrambi i risultati, senza duplicati. Confronta tutte le colonne della tupla; due NULL nella stessa posizione non distinguono le righe ai fini dell’eliminazione dei duplicati.</div><pre><code>SELECT citta FROM clienti
+WHERE id &lt;= 4
+INTERSECT
+SELECT citta FROM clienti
+WHERE id &gt;= 5;</code></pre></li>
+<li><h3>EXCEPT <span class="sub">· Differenza</span></h3><div class="text">EXCEPT restituisce le tuple del primo risultato assenti nel secondo. L’ordine degli operandi conta. Alcuni DBMS usano MINUS; la disponibilità degli operatori varia secondo il dialetto.</div><pre><code>SELECT citta FROM clienti
+WHERE id &lt;= 4
+EXCEPT
+SELECT citta FROM clienti
+WHERE id &gt;= 5;</code></pre></li>
+<li><h3>ORDER BY <span class="sub">· Ordinare il risultato complessivo</span></h3><div class="text">ORDER BY alla fine ordina il risultato combinato, non le singole SELECT. In una catena di operatori INTERSECT ha precedenza su UNION ed EXCEPT nello standard SQL; usa parentesi nei DBMS che le supportano per esplicitare la precedenza.</div><pre><code>SELECT citta FROM clienti WHERE id &lt;= 4
+UNION
+SELECT citta FROM clienti WHERE id &gt;= 5
+ORDER BY citta;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Unisci le città dei clienti con id fino a 4 e da 7 in poi, senza duplicati. Usa UNION.</li>
+<li><b>Sfida.</b> Trova le città dei clienti con id fino a 4 che non compaiono tra quelli con id da 5 in poi. Usa EXCEPT.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=30">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../sottoquery/index.html">← Sottoquery</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../viste-logiche/index.html">Viste logiche →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

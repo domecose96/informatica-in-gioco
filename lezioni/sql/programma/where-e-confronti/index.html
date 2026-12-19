@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WHERE e confronti · Seleziona le tuple | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 8 del corso SQL: seleziona le tuple. Filtra le righe con confronti, intervalli, pattern, insiemi e valori NULL.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
+<h1>WHERE e confronti: seleziona le tuple</h1>
+<p class="lede">Filtra le righe con confronti, intervalli, pattern, insiemi e valori NULL.</p>
+<p class="meta">Lezione 8 di 21 · Modulo 03 · Interrogazioni SQL · 8 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=3">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>WHERE <span class="sub">· Selezione delle tuple</span></h3><div class="text">WHERE valuta una condizione per ciascuna tupla: rimangono soltanto quelle per cui è TRUE. Gli operatori di confronto sono =, &lt;&gt;, &lt;, &gt;, &lt;= e &gt;=. I numeri non richiedono apici.</div><pre><code>SELECT *
+FROM ordini
+WHERE importo &gt;= 200;</code></pre></li>
+<li><h3>Confronti testuali <span class="sub">· Letterali stringa</span></h3><div class="text">I letterali stringa si racchiudono tra apici singoli. La sensibilità a maiuscole, minuscole e accenti dipende dalla collation del DBMS; questo laboratorio usa confronti esatti con =.</div><pre><code>SELECT id, cliente, stato
+FROM ordini
+WHERE stato = 'spedito';</code></pre></li>
+<li><h3>BETWEEN <span class="sub">· Intervallo inclusivo</span></h3><div class="text">BETWEEN comprende entrambi gli estremi: equivale a importo &gt;= 100 AND importo &lt;= 500. NOT BETWEEN verifica la negazione di questa condizione.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+WHERE importo BETWEEN 100 AND 500;</code></pre></li>
+<li><h3>LIKE <span class="sub">· Ricerca tramite pattern</span></h3><div class="text">% rappresenta zero o più caratteri; _ esattamente un carattere. M% individua i nomi che iniziano per M. In Access in modalità ANSI-89 si usano normalmente * e ? invece di % e _.</div><pre><code>SELECT id, prodotto
+FROM ordini
+WHERE prodotto LIKE 'M%';</code></pre></li>
+<li><h3>IN <span class="sub">· Appartenenza a un insieme</span></h3><div class="text">IN verifica se un valore coincide con uno dei valori elencati. È una forma compatta di più confronti di uguaglianza collegati con OR. NOT IN nega il test; attenzione alla presenza di NULL.</div><pre><code>SELECT id, prodotto, stato
+FROM ordini
+WHERE stato IN ('spedito', 'annullato');</code></pre></li>
+<li><h3>IS NULL <span class="sub">· Valori mancanti</span></h3><div class="text">NULL indica un valore mancante, sconosciuto o non applicabile. I confronti ordinari con NULL restituiscono UNKNOWN, non TRUE. IS NULL seleziona Teo, privo di codice; = NULL non è un test valido della presenza di NULL.</div><pre><code>SELECT persona, codice
+FROM incarichi
+WHERE codice IS NULL;</code></pre></li>
+<li><h3>IS NOT NULL <span class="sub">· Valori presenti</span></h3><div class="text">IS NOT NULL restituisce TRUE quando il valore è presente. Zero e stringa vuota sono valori, non NULL.</div><pre><code>SELECT persona, codice
+FROM incarichi
+WHERE codice IS NOT NULL;</code></pre></li>
+<li><h3>Query parametrica <span class="sub">· Una soglia riutilizzabile</span></h3><div class="text">Una query parametrica riceve un valore al momento dell’esecuzione, senza riscrivere la struttura SQL. Scegli una soglia nel pannello visuale. In Access si può usare WHERE importo &gt;= [Importo minimo?]; in applicazioni e driver si usano parametri associati, con sintassi specifica. Qui il simulatore mostra il valore numerico effettivo.</div><pre><code>SELECT id, prodotto, importo
+FROM ordini
+WHERE importo &gt;= 200;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Mostra id, prodotto e importo degli ordini tra 100 e 500 euro, estremi inclusi.</li>
+<li><b>Sfida.</b> Mostra persona e codice degli incarichi senza codice di reparto.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=3">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../select-e-from/index.html">← SELECT e FROM</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../and-or-e-not/index.html">AND, OR e NOT →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

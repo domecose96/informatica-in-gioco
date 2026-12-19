@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indici · Accelera la ricerca dei dati | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 6 del corso SQL: accelera la ricerca dei dati. Esplora una struttura ausiliaria del database: dalla ricerca alla creazione, verifica ed eliminazione…">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 02 · Modifiche a dati e tabelle</p>
+<h1>Indici: accelera la ricerca dei dati</h1>
+<p class="lede">Esplora una struttura ausiliaria del database: dalla ricerca alla creazione, verifica ed eliminazione degli indici.</p>
+<p class="meta">Lezione 6 di 21 · Modulo 02 · Modifiche a dati e tabelle · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=18">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Concetto di indice <span class="sub">· Ricerca con e senza indice</span></h3><div class="text">Un indice è una struttura ausiliaria che può velocizzare la ricerca dei dati. Senza indice, una scansione sequenziale può visitare tutte le tuple. Qui confrontiamo la scansione con una ricerca binaria su chiavi ordinate che rimandano alle tuple. <p>È una simulazione concettuale, non un benchmark: molti DBMS utilizzano B-tree o altre strutture e l’ottimizzatore sceglie il piano di esecuzione. Gli indici occupano spazio e comportano lavoro aggiuntivo in INSERT, UPDATE e DELETE.</p></div></li>
+<li><h3>CREATE INDEX <span class="sub">· Indici e ricerca</span></h3><div class="text">Un indice è una struttura ausiliaria che può velocizzare la ricerca e l’ordinamento dei dati, a costo di spazio e lavoro aggiuntivo durante le modifiche. <code>CREATE INDEX</code> specifica nome, tabella e attributi indicizzati. Non aggiunge colonne e non modifica i dati. La vista Indici mostra una rappresentazione logica delle chiavi dell’indice, non il suo reale formato fisico. In MySQL, <code>SHOW INDEX FROM inventario;</code> consulta gli indici della tabella; nel laboratorio usa la vista Indici.</div><pre><code>CREATE INDEX idx_quantita
+ON inventario (quantita);</code></pre></li>
+<li><h3>CREATE UNIQUE INDEX <span class="sub">· Indice univoco</span></h3><div class="text"><code>UNIQUE</code> impedisce valori duplicati per la chiave dell’indice. Qui assumiamo che il nome di ogni prodotto debba essere univoco. Un indice può comprendere più attributi: in tal caso è la combinazione a essere univoca. Un indice UNIQUE non equivale necessariamente a una PRIMARY KEY: la gestione di NULL dipende dal DBMS. <p>Il primo comando crea l’indice su prodotto. Il secondo tenta di creare un indice univoco su categoria_id: viene rifiutato perché il valore 1 compare due volte. Il primo indice rimane valido.</p></div><pre><code>CREATE UNIQUE INDEX idx_prodotto
+ON inventario (prodotto);</code></pre></li>
+<li><h3>Indice composto <span class="sub">· Ordine degli attributi</span></h3><div class="text">Un indice composto comprende più attributi. Qui le chiavi sono ordinate prima per categoria_id, poi per quantita. L’ordine è importante: un indice di questo tipo può aiutare ricerche sulla prima colonna o sulla combinazione delle due. Non impone unicità se manca UNIQUE.</div><pre><code>CREATE INDEX idx_categoria_quantita
+ON inventario (categoria_id, quantita);</code></pre></li>
+<li><h3>Visualizzazione degli indici <span class="sub">· Metadati dell’indice</span></h3><div class="text">In MySQL, <code>SHOW INDEX FROM inventario</code> mostra informazioni sugli indici della tabella, fra cui il nome, l’unicità e l’ordine delle colonne. Il laboratorio rappresenta gli indici espliciti creati nell’esempio, non quelli impliciti delle PK o dei vincoli UNIQUE. La sintassi di consultazione varia fra DBMS.</div><pre><code>CREATE INDEX idx_quantita
+ON inventario (quantita);
+
+SHOW INDEX FROM inventario;</code></pre></li>
+<li><h3>DROP INDEX <span class="sub">· Eliminazione di un indice</span></h3><div class="text"><code>DROP INDEX</code> rimuove l’indice esplicito senza eliminare attributi o tuple. Qui creiamo e poi eliminiamo lo stesso indice. Alcuni DBMS, come MySQL, richiedono anche ON seguito dal nome della tabella; il laboratorio accetta entrambe le forme.</div><pre><code>CREATE INDEX idx_quantita
+ON inventario (quantita);
+
+DROP INDEX idx_quantita;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Crea un indice non univoco idx_categoria su categoria_id della tabella inventario.</li>
+<li><b>Sfida.</b> Crea idx_categoria_quantita su categoria_id e quantita, in questo ordine. Crea poi un indice univoco idx_prodotto su prodotto e infine eliminalo.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=18">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../alter-truncate-e-drop/index.html">← ALTER, TRUNCATE e DROP</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../select-e-from/index.html">SELECT e FROM →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DISTINCT · Elimina le righe duplicate | Corso SQL DomeCose</title>
+<meta name="description" content="Lezione 11 del corso SQL: elimina le righe duplicate. Confronta la proiezione con duplicati e le combinazioni distinte degli attributi.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../pagine.css">
+</head>
+<body>
+<header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
+<nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
+<h1>DISTINCT: elimina le righe duplicate</h1>
+<p class="lede">Confronta la proiezione con duplicati e le combinazioni distinte degli attributi.</p>
+<p class="meta">Lezione 11 di 21 · Modulo 03 · Interrogazioni SQL · 3 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?lezione=6">Apri la lezione interattiva</a> <span>Esegui gli esempi nel laboratorio SQL, senza registrazione.</span></p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>ALL e duplicati <span class="sub">· Comportamento predefinito</span></h3><div class="text">SELECT ALL conserva anche le righe duplicate ed è implicito in SELECT. Il simbolo * invece seleziona tutti gli attributi, non controlla i duplicati.</div><pre><code>SELECT stato
+FROM ordini;</code></pre></li>
+<li><h3>DISTINCT <span class="sub">· Una sola riga per combinazione</span></h3><div class="text">DISTINCT elimina le righe duplicate del risultato, non le tuple della tabella di origine.</div><pre><code>SELECT DISTINCT stato
+FROM ordini;</code></pre></li>
+<li><h3>DISTINCT su più attributi <span class="sub">· Unicità della combinazione</span></h3><div class="text">DISTINCT confronta l’intera combinazione delle colonne selezionate, non ciascuna separatamente. Qui città uguali con nomi diversi non sono duplicati.</div><pre><code>SELECT DISTINCT citta, nome
+FROM clienti;</code></pre></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Elenca le città dei clienti senza ripetizioni.</li>
+<li><b>Sfida.</b> Elenca gli stati degli ordini senza ripetizioni, in ordine crescente.</li>
+</ul>
+<p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=6">laboratorio interattivo</a>.</p>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../order-by-e-limit/index.html">← ORDER BY e LIMIT</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../funzioni-di-aggregazione/index.html">Funzioni di aggregazione →</a></nav>
+</main>
+<footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
+</body>
+</html>
