@@ -962,3 +962,11 @@ body[data-view=work] .right .nextbox{background:linear-gradient(145deg,#15364a,#
 @media(max-width:1100px),(max-height:659px){body[data-view=simulation]{overflow:auto}.ice-premium{height:auto;overflow:visible}.ice-premium .sim-hero{flex-wrap:wrap}.ice-premium .ice-workbench{grid-template-columns:minmax(0,1fr)}.ice-world-column{grid-template-rows:auto auto}.ice-map-wrap{aspect-ratio:1000/520}.ice-premium .ice-console .output{min-height:150px;max-height:250px}.ice-memory{grid-template-rows:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.ice-memory section{min-height:80px}.ice-memory section>div:last-child{max-height:150px}}
 @media(max-width:760px){.ice-premium{padding:12px}.ice-stats{flex:1 0 100%;grid-template-columns:repeat(2,minmax(0,1fr))}.ice-stat strong{font-size:16px}.ice-stat svg{width:25px;height:25px}.ice-memory{grid-template-columns:1fr}.ice-panel-head h2{font-size:18px}.ice-legend{font-size:9px!important;gap:7px!important}.ice-premium .sim-hero{align-items:flex-start}.ice-premium .sim-heading h1{font-size:28px}.ice-world-column{gap:9px}body[data-view=home] .hero .hero-art{object-position:78% top}body[data-view=home] .hero::after{background:linear-gradient(0deg,#061522 0%,#061522f0 30%,#06152266 64%,transparent 100%)}}
 @media(prefers-reduced-motion:reduce){.ice-premium .ice-players{transition:none}}
+
+/* La cover ha i protagonisti a destra: non mascherare o coprire quella zona. */
+@media(min-width:761px){
+ body[data-view=home] .hero .hero-art{inset:0 0 0 auto;width:81%;height:100%;object-position:center 36%;mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 100%)}
+ body[data-view=home] .hero::after{background:linear-gradient(90deg,#061522 0%,#061522ef 24%,#06152299 40%,transparent 65%),linear-gradient(0deg,#06152288,transparent 22%)}
+ body[data-view=home] .herotext{flex-basis:48%;max-width:620px}
+}
+@media(max-width:760px){body[data-view=home] .hero .hero-art{width:100%;inset:0;object-position:90% 30%;mask-image:none;-webkit-mask-image:none}}
