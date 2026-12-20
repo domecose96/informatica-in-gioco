@@ -501,7 +501,10 @@ function sqlInsertText(text){
   cm.focus();
 }
 function sqlNewTable(){
-  sqlInsertText('CREATE TABLE nome_tabella (\n    id INTEGER PRIMARY KEY,\n    nome TEXT NOT NULL\n);\n');
+  sqlInsertText('CREATE TABLE nome_tabella (\n    \n);\n');
+  // Seleziona il nome, così lo studente lo scrive subito.
+  const end=cm.getCursor(),at=cm.indexFromPos(end),start=cm.getValue().lastIndexOf('nome_tabella',at);
+  if(start>=0)cm.setSelection(cm.posFromIndex(start),cm.posFromIndex(start+12));
   $('codePane').classList.remove('sqlSideOpen');
 }
 async function sqlResetDatabase(){
