@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Viste logiche · Definisci una vista logica | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 18 del corso SQL: definisci una vista logica. Salva una definizione di query e riutilizzala come una tabella virtuale.">
+<title>Viste in SQL: CREATE VIEW spiegato con esempi</title>
+<meta name="description" content="Cos&#x27;è una vista in SQL, come si crea con CREATE VIEW, come si interroga come una tabella e quando usare una vista aggregata. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Viste logiche"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Viste logiche</span></nav>
 <p class="kicker">Corso SQL · 06 · SQL avanzato</p>
 <h1>Viste logiche: definisci una vista logica</h1>
 <p class="lede">Salva una definizione di query e riutilizzala come una tabella virtuale.</p>
@@ -52,6 +54,30 @@ DROP VIEW consegne;</code></pre></li>
 <li><b>Sfida.</b> Crea riepilogo con stato e COUNT(*) AS totale per stato; poi interroga la vista per mostrare i gruppi con almeno due ordini.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=31">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Pensare che una vista sia una copia dei dati.</li>
+<li>Eliminare una tabella usata da una vista: la vista smette di funzionare.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Cos'è una vista in SQL?</h3>
+<p>Una query salvata con un nome. Si interroga come una tabella, ma non contiene dati propri: li legge ogni volta dalle tabelle di origine.</p>
+<h3>A cosa servono le viste?</h3>
+<p>A semplificare query complesse, a riusarle e a mostrare a un utente solo alcune colonne o righe di una tabella.</p>
+<h3>Se cambio i dati della tabella, la vista si aggiorna?</h3>
+<p>Sì: la vista esegue la sua query ogni volta, quindi mostra sempre i dati attuali.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../group-by-e-having/index.html"><b>GROUP BY e HAVING</b> · Raggruppa e filtra i dati</a></li>
+<li><a href="../utenti-e-privilegi/index.html"><b>Utenti e privilegi</b> · Gestisci utenti e privilegi</a></li>
+<li><a href="../sottoquery/index.html"><b>Sottoquery</b> · Interroga un risultato intermedio</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../operatori-insiemistici/index.html">← Operatori insiemistici</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../funzioni-scalari/index.html">Funzioni scalari →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

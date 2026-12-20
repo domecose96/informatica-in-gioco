@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Indici · Accelera la ricerca dei dati | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 6 del corso SQL: accelera la ricerca dei dati. Esplora una struttura ausiliaria del database: dalla ricerca alla creazione, verifica ed eliminazione…">
+<title>Indici in SQL: CREATE INDEX spiegato con esempi</title>
+<meta name="description" content="Cos&#x27;è un indice in un database, quando conviene usarlo e come si creano indici semplici, unici e composti con CREATE INDEX. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Indici"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Indici</span></nav>
 <p class="kicker">Corso SQL · 02 · Modifiche a dati e tabelle</p>
 <h1>Indici: accelera la ricerca dei dati</h1>
 <p class="lede">Esplora una struttura ausiliaria del database: dalla ricerca alla creazione, verifica ed eliminazione degli indici.</p>
@@ -42,6 +44,30 @@ DROP INDEX idx_quantita;</code></pre></li>
 <li><b>Sfida.</b> Crea idx_categoria_quantita su categoria_id e quantita, in questo ordine. Crea poi un indice univoco idx_prodotto su prodotto e infine eliminalo.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=18">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Creare un indice su ogni colonna: rallenta le scritture senza grandi vantaggi.</li>
+<li>Pensare che un indice cambi il risultato di una query: cambia solo la velocità.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>A cosa serve un indice in SQL?</h3>
+<p>Velocizza la ricerca delle righe in base a uno o più attributi, come l'indice di un libro. In cambio occupa spazio e rallenta un po' inserimenti e aggiornamenti.</p>
+<h3>Che differenza c'è tra INDEX e UNIQUE INDEX?</h3>
+<p>Un UNIQUE INDEX, oltre a velocizzare la ricerca, impedisce che due righe abbiano lo stesso valore negli attributi indicizzati.</p>
+<h3>Conta l'ordine delle colonne in un indice composto?</h3>
+<p>Sì. Un indice su (cognome, nome) aiuta le ricerche per cognome o per cognome e nome, ma non quelle solo per nome.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../create-table/index.html"><b>CREATE TABLE</b> · Costruisci una tabella da zero</a></li>
+<li><a href="../where-e-confronti/index.html"><b>WHERE e confronti</b> · Seleziona le tuple</a></li>
+<li><a href="../alter-truncate-e-drop/index.html"><b>ALTER, TRUNCATE e DROP</b> · Modifica la struttura del database</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../alter-truncate-e-drop/index.html">← ALTER, TRUNCATE e DROP</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../select-e-from/index.html">SELECT e FROM →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

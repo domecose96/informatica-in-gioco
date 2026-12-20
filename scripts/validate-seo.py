@@ -103,10 +103,11 @@ def verify(output):
         assert page.descriptions[0] and page.descriptions[0] not in descriptions, path
         titles.add(page.titles[0])
         descriptions.add(page.descriptions[0])
-        payload = json.loads(page.schemas[0])
-        assert payload["@context"] == "https://schema.org", path
+        # Una pagina può avere più blocchi JSON-LD (per esempio le briciole di pane del corso SQL).
+        payloads = [json.loads(schema) for schema in page.schemas]
+        assert all(payload["@context"] == "https://schema.org" for payload in payloads), path
         assert any(node.get("@type") == "WebPage" and node.get("url") == url
-                   for node in payload.get("@graph", [payload])), path
+                   for payload in payloads for node in payload.get("@graph", [payload])), path
         assert page.h1_count or path not in PAGES, path
     assert set(locations) == expected, locations
     print(f"{len(expected)} URL nella sitemap, {len(excluded)} pagine noindex.")

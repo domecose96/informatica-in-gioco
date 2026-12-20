@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DISTINCT · Elimina le righe duplicate | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 11 del corso SQL: elimina le righe duplicate. Confronta la proiezione con duplicati e le combinazioni distinte degli attributi.">
+<title>DISTINCT in SQL: eliminare i duplicati, esempi ed esercizi</title>
+<meta name="description" content="Come eliminare le righe duplicate dal risultato con SELECT DISTINCT, anche su più colonne, e che differenza c&#x27;è con GROUP BY. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "DISTINCT"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">DISTINCT</span></nav>
 <p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
 <h1>DISTINCT: elimina le righe duplicate</h1>
 <p class="lede">Confronta la proiezione con duplicati e le combinazioni distinte degli attributi.</p>
@@ -33,6 +35,32 @@ FROM clienti;</code></pre></li>
 <li><b>Sfida.</b> Elenca gli stati degli ordini senza ripetizioni, in ordine crescente.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=6">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Scrivere SELECT nome, DISTINCT citta: DISTINCT va subito dopo SELECT e vale per tutta la riga.</li>
+<li>Usare DISTINCT per nascondere righe duplicate causate da una JOIN sbagliata.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Cosa fa SELECT DISTINCT?</h3>
+<p>Toglie dal risultato le righe identiche, lasciandone una sola copia. La tabella non viene modificata.</p>
+<h3>DISTINCT su più colonne cosa considera duplicato?</h3>
+<p>Una riga è duplicata solo se tutte le colonne elencate hanno gli stessi valori di un'altra riga.</p>
+<h3>Che differenza c'è tra DISTINCT e GROUP BY?</h3>
+<p>DISTINCT elimina i duplicati. GROUP BY crea gruppi su cui si possono calcolare funzioni come COUNT o SUM.</p>
+<h3>DISTINCT considera uguali due NULL?</h3>
+<p>Sì: nel risultato di DISTINCT tutti i NULL di una colonna contano come un unico valore.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../select-e-from/index.html"><b>SELECT e FROM</b> · Interroga una tabella</a></li>
+<li><a href="../group-by-e-having/index.html"><b>GROUP BY e HAVING</b> · Raggruppa e filtra i dati</a></li>
+<li><a href="../funzioni-di-aggregazione/index.html"><b>Funzioni di aggregazione</b> · Sintetizza i dati</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../order-by-e-limit/index.html">← ORDER BY e LIMIT</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../funzioni-di-aggregazione/index.html">Funzioni di aggregazione →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

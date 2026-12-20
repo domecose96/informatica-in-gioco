@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WHERE e confronti · Seleziona le tuple | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 8 del corso SQL: seleziona le tuple. Filtra le righe con confronti, intervalli, pattern, insiemi e valori NULL.">
+<title>WHERE in SQL: filtrare con LIKE, IN, BETWEEN e IS NULL</title>
+<meta name="description" content="Come filtrare le righe con WHERE in SQL: operatori di confronto, BETWEEN, LIKE con % e _, IN e IS NULL. Esempi ed esercizi da svolgere online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "WHERE e confronti"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">WHERE e confronti</span></nav>
 <p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
 <h1>WHERE e confronti: seleziona le tuple</h1>
 <p class="lede">Filtra le righe con confronti, intervalli, pattern, insiemi e valori NULL.</p>
@@ -51,6 +53,32 @@ WHERE importo &gt;= 200;</code></pre></li>
 <li><b>Sfida.</b> Mostra persona e codice degli incarichi senza codice di reparto.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=3">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Scrivere le stringhe senza apici: WHERE citta = Roma invece di WHERE citta = 'Roma'.</li>
+<li>Usare = al posto di LIKE quando si usano i caratteri jolly % e _.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Come funziona LIKE in SQL?</h3>
+<p>LIKE confronta un testo con un modello: % sta per qualsiasi sequenza di caratteri, _ per un solo carattere. Ad esempio LIKE 'M%' trova i testi che iniziano con M.</p>
+<h3>BETWEEN include gli estremi?</h3>
+<p>Sì. BETWEEN 10 AND 20 equivale a &gt;= 10 AND &lt;= 20.</p>
+<h3>Perché WHERE colonna = NULL non trova niente?</h3>
+<p>Perché il confronto con NULL dà sempre risultato sconosciuto. Si usa WHERE colonna IS NULL.</p>
+<h3>Quando conviene usare IN?</h3>
+<p>Quando si confronta una colonna con un elenco di valori: WHERE citta IN ('Roma', 'Milano') è più leggibile di una serie di OR.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../and-or-e-not/index.html"><b>AND, OR e NOT</b> · Combina le condizioni</a></li>
+<li><a href="../select-e-from/index.html"><b>SELECT e FROM</b> · Interroga una tabella</a></li>
+<li><a href="../sottoquery/index.html"><b>Sottoquery</b> · Interroga un risultato intermedio</a></li>
+</ul>
+<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../archivio-ombra/index.html">Archivio Ombra</a> risolvi casi investigativi scrivendo vere query SQL.</p>
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../select-e-from/index.html">← SELECT e FROM</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../and-or-e-not/index.html">AND, OR e NOT →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

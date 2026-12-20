@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Utenti e privilegi · Gestisci utenti e privilegi | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 20 del corso SQL: gestisci utenti e privilegi. Simula le autorizzazioni DCL su tabelle e utenti locali.">
+<title>GRANT e REVOKE in SQL: utenti e privilegi con esempi</title>
+<meta name="description" content="Come creare utenti e assegnare o togliere permessi in SQL con CREATE USER, GRANT e REVOKE. Esempi ed esercizi da svolgere nel browser.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Utenti e privilegi"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Utenti e privilegi</span></nav>
 <p class="kicker">Corso SQL · 07 · Gestione del database</p>
 <h1>Utenti e privilegi: gestisci utenti e privilegi</h1>
 <p class="lede">Simula le autorizzazioni DCL su tabelle e utenti locali.</p>
@@ -39,6 +41,30 @@ REVOKE UPDATE ON ordini FROM operatore;</code></pre></li>
 <li><b>Sfida.</b> Crea operatore, concedi SELECT e UPDATE su ordini, poi revoca UPDATE.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=33">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Concedere ALL PRIVILEGES quando basta SELECT.</li>
+<li>Scrivere REVOKE ... TO utente: con REVOKE si usa FROM.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>A cosa serve GRANT?</h3>
+<p>Concede a un utente uno o più privilegi su un oggetto del database, ad esempio GRANT SELECT ON studenti TO mario.</p>
+<h3>Come si toglie un permesso?</h3>
+<p>Con REVOKE privilegio ON oggetto FROM utente.</p>
+<h3>Quali sono i privilegi più comuni?</h3>
+<p>SELECT, INSERT, UPDATE e DELETE sui dati; ALL PRIVILEGES li concede tutti.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../viste-logiche/index.html"><b>Viste logiche</b> · Definisci una vista logica</a></li>
+<li><a href="../transazioni/index.html"><b>Transazioni</b> · Controlla le transazioni</a></li>
+<li><a href="../introduzione-a-sql/index.html"><b>Introduzione a SQL</b> · Comprendere il linguaggio SQL</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../funzioni-scalari/index.html">← Funzioni scalari</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../transazioni/index.html">Transazioni →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

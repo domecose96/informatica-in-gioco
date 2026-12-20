@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ALTER, TRUNCATE e DROP · Modifica la struttura del database | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 5 del corso SQL: modifica la struttura del database. Aggiungi, rimuovi e rinomina gli elementi dello schema. Confronta la cancellazione dei dati con…">
+<title>ALTER TABLE, TRUNCATE e DROP in SQL: differenze ed esempi</title>
+<meta name="description" content="Come modificare la struttura di una tabella con ALTER TABLE e che differenza c&#x27;è tra DELETE, TRUNCATE e DROP. Esempi ed esercizi SQL nel browser.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "ALTER, TRUNCATE e DROP"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">ALTER, TRUNCATE e DROP</span></nav>
 <p class="kicker">Corso SQL · 02 · Modifiche a dati e tabelle</p>
 <h1>ALTER, TRUNCATE e DROP: modifica la struttura del database</h1>
 <p class="lede">Aggiungi, rimuovi e rinomina gli elementi dello schema. Confronta la cancellazione dei dati con quella della tabella.</p>
@@ -36,6 +38,30 @@ RENAME TO magazzino;</code></pre></li>
 <li><b>Sfida.</b> Rinomina inventario in magazzino, poi svuota la tabella con TRUNCATE senza eliminarne la struttura.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=12">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Usare DROP TABLE quando si voleva solo svuotare la tabella.</li>
+<li>Aggiungere una colonna NOT NULL senza DEFAULT a una tabella che contiene già righe.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Che differenza c'è tra DELETE, TRUNCATE e DROP?</h3>
+<p>DELETE elimina le righe scelte con WHERE. TRUNCATE svuota tutta la tabella ma la lascia esistere. DROP elimina la tabella con la sua struttura.</p>
+<h3>Come si aggiunge una colonna a una tabella esistente?</h3>
+<p>Con ALTER TABLE tabella ADD COLUMN nome tipo. Le righe già presenti riceveranno NULL o il valore DEFAULT.</p>
+<h3>Come si rinomina una tabella?</h3>
+<p>Con ALTER TABLE vecchio_nome RENAME TO nuovo_nome.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../create-table/index.html"><b>CREATE TABLE</b> · Costruisci una tabella da zero</a></li>
+<li><a href="../insert-update-e-delete/index.html"><b>INSERT, UPDATE e DELETE</b> · Manipola i dati del database</a></li>
+<li><a href="../indici/index.html"><b>Indici</b> · Accelera la ricerca dei dati</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../insert-update-e-delete/index.html">← INSERT, UPDATE e DELETE</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../indici/index.html">Indici →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

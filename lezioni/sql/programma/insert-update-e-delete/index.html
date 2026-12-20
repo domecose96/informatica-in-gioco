@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>INSERT, UPDATE e DELETE · Manipola i dati del database | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 4 del corso SQL: manipola i dati del database. INSERT, UPDATE e DELETE: vincoli rispettati, dati iniziali ripristinati e azioni referenziali…">
+<title>INSERT, UPDATE e DELETE in SQL: modificare i dati, esempi</title>
+<meta name="description" content="Come inserire, aggiornare ed eliminare righe in SQL con INSERT, UPDATE e DELETE, rispettando vincoli e integrità referenziale. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "INSERT, UPDATE e DELETE"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">INSERT, UPDATE e DELETE</span></nav>
 <p class="kicker">Corso SQL · 02 · Modifiche a dati e tabelle</p>
 <h1>INSERT, UPDATE e DELETE: manipola i dati del database</h1>
 <p class="lede">INSERT, UPDATE e DELETE: vincoli rispettati, dati iniziali ripristinati e azioni referenziali variabili.</p>
@@ -47,6 +49,30 @@ WHERE id = 1;</code></pre></li>
 <li><b>Sfida.</b> Porta a 10 la quantità del Mouse (id 1), poi elimina tutti i prodotti esauriti. Scrivi entrambi i comandi nell’ordine richiesto.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=11">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Dimenticare il WHERE in UPDATE o DELETE e modificare l'intera tabella.</li>
+<li>Inserire i valori in un ordine diverso da quello delle colonne.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Come si inserisce una riga in una tabella?</h3>
+<p>Con INSERT INTO tabella (colonne) VALUES (valori). Conviene sempre elencare le colonne, così l'ordine dei valori è chiaro.</p>
+<h3>Cosa succede se scrivo UPDATE senza WHERE?</h3>
+<p>Vengono modificate tutte le righe della tabella. Prima di un UPDATE o di un DELETE conviene provare la stessa condizione con una SELECT.</p>
+<h3>Perché un DELETE può essere rifiutato?</h3>
+<p>Se altre righe puntano a quella da eliminare con una chiave esterna e non è prevista un'azione come ON DELETE CASCADE, il DBMS blocca l'eliminazione per mantenere l'integrità referenziale.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../chiavi-e-relazioni/index.html"><b>Chiavi e relazioni</b> · Costruisci un modello relazionale</a></li>
+<li><a href="../transazioni/index.html"><b>Transazioni</b> · Controlla le transazioni</a></li>
+<li><a href="../alter-truncate-e-drop/index.html"><b>ALTER, TRUNCATE e DROP</b> · Modifica la struttura del database</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../chiavi-e-relazioni/index.html">← Chiavi e relazioni</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../alter-truncate-e-drop/index.html">ALTER, TRUNCATE e DROP →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

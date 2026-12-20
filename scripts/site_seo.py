@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import subprocess
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
@@ -253,7 +254,9 @@ def metadata_for(path, html, head):
     words = description.split()
     while len(" ".join(words)) > 165 and len(words) > 1:
         words.pop()
-    title = label if "domecose" in label.lower() else f"{label} | DomeCose"
+    # Le pagine del programma SQL hanno già titoli pensati per la ricerca: niente suffisso, resterebbero troppo lunghi.
+    keep = "domecose" in label.lower() or path.startswith("lezioni/sql/programma/")
+    title = label if keep else f"{label} | DomeCose"
     if path.startswith("lezioni/"):
         return Metadata(title, " ".join(words), "LearningResource", topic=label)
     return Metadata(title, " ".join(words))
@@ -286,6 +289,8 @@ def structured_data(path, data, image):
         entity["provider"] = publisher
     if data.kind == "LearningResource":
         entity["learningResourceType"] = "Lezione interattiva"
+        if path.startswith("lezioni/sql/"):
+            entity["isPartOf"] = {"@id": canonical("lezioni/sql/index.html") + "#content"}
     if data.kind == "VideoGame":
         entity.update(gamePlatform="Browser web", genre="Didattico", publisher=publisher)
     page["mainEntity"] = {"@id": entity["@id"]}
@@ -324,6 +329,20 @@ def seo_head(path, data, image, excluded):
     return "\n".join(tags)
 
 
+def last_modified(path):
+    """Data dell'ultimo commit del file sorgente; nessuna data se la storia git non è completa."""
+    root = Path(__file__).resolve().parents[1]
+    try:
+        shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=root,
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        if shallow != "false":
+            return ""
+        return subprocess.run(["git", "log", "-1", "--format=%cs", "--", path], cwd=root,
+                              capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
 def optimize(output):
     urls = []
     for page in sorted(output.rglob("*.html")):
@@ -356,18 +375,20 @@ def optimize(output):
         merged = match[1] + head.cleaned() + "\n" + insert + "\n" + match[3]
         page.write_text(html[:match.start()] + merged + html[match.end():], encoding="utf-8")
         if not excluded:
-            urls.append(canonical(path))
+            urls.append((canonical(path), path))
 
     namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
     ET.register_namespace("", namespace)
     sitemap = ET.Element(f"{{{namespace}}}urlset")
-    for url in sorted(urls):
+    for url, path in sorted(urls):
         entry = ET.SubElement(sitemap, f"{{{namespace}}}url")
         ET.SubElement(entry, f"{{{namespace}}}loc").text = url
+        if modified := last_modified(path):
+            ET.SubElement(entry, f"{{{namespace}}}lastmod").text = modified
     ET.indent(sitemap)
     ET.ElementTree(sitemap).write(output / "sitemap.xml", encoding="utf-8", xml_declaration=True)
     (output / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n", encoding="utf-8")
-    return urls
+    return [url for url, _ in urls]
 
 
 if __name__ == "__main__":

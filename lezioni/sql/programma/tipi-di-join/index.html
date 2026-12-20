@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tipi di JOIN · Confronta le congiunzioni | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 15 del corso SQL: confronta le congiunzioni. Osserva corrispondenze, tuple senza relazione e prodotti cartesiani.">
+<title>LEFT JOIN, RIGHT JOIN, FULL JOIN: i tipi di JOIN in SQL</title>
+<meta name="description" content="Le differenze tra INNER, LEFT, RIGHT, FULL OUTER, CROSS, self join e NATURAL JOIN spiegate con esempi, più semi join e anti join. Esercizi SQL online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Tipi di JOIN"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Tipi di JOIN</span></nav>
 <p class="kicker">Corso SQL · 05 · JOIN e sottoquery</p>
 <h1>Tipi di JOIN: confronta le congiunzioni</h1>
 <p class="lede">Osserva corrispondenze, tuple senza relazione e prodotti cartesiani.</p>
@@ -64,6 +66,32 @@ WHERE i.codice IS NULL;</code></pre></li>
 <li><b>Sfida.</b> Mostra reparto e persona includendo anche tutte le tuple senza corrispondenza di entrambi i lati. Usa FULL OUTER JOIN.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=13">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Mettere nel WHERE una condizione sulla tabella di destra di un LEFT JOIN: le righe con NULL spariscono e diventa un INNER JOIN.</li>
+<li>Usare CROSS JOIN per errore su tabelle grandi: il numero di righe è il prodotto delle due.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Che differenza c'è tra INNER JOIN e LEFT JOIN?</h3>
+<p>INNER JOIN tiene solo le righe con corrispondenza in entrambe le tabelle. LEFT JOIN tiene tutte le righe della tabella a sinistra e mette NULL dove a destra non c'è corrispondenza.</p>
+<h3>Come trovo le righe senza corrispondenza?</h3>
+<p>Con un LEFT JOIN e la condizione WHERE colonna_destra IS NULL, oppure con NOT EXISTS (anti join).</p>
+<h3>Cos'è un self join?</h3>
+<p>Una JOIN di una tabella con se stessa, usando due alias diversi. Serve ad esempio per collegare un dipendente al suo responsabile nella stessa tabella.</p>
+<h3>Perché NATURAL JOIN è rischioso?</h3>
+<p>Collega automaticamente tutte le colonne con lo stesso nome: se in futuro se ne aggiunge una, il risultato cambia senza avviso.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../join/index.html"><b>JOIN</b> · Collega le tabelle</a></li>
+<li><a href="../sottoquery/index.html"><b>Sottoquery</b> · Interroga un risultato intermedio</a></li>
+<li><a href="../operatori-insiemistici/index.html"><b>Operatori insiemistici</b> · Combina i risultati delle interrogazioni</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../join/index.html">← JOIN</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../sottoquery/index.html">Sottoquery →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ORDER BY e LIMIT · Ordina e limita il risultato | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 10 del corso SQL: ordina e limita il risultato. Ordina per uno o più attributi e seleziona una porzione deterministica del risultato.">
+<title>ORDER BY e LIMIT in SQL: ordinare e limitare, esempi</title>
+<meta name="description" content="Come ordinare il risultato di una query con ORDER BY (ASC e DESC, più colonne) e prendere solo le prime righe con LIMIT e OFFSET. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "ORDER BY e LIMIT"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">ORDER BY e LIMIT</span></nav>
 <p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
 <h1>ORDER BY e LIMIT: ordina e limita il risultato</h1>
 <p class="lede">Ordina per uno o più attributi e seleziona una porzione deterministica del risultato.</p>
@@ -47,6 +49,32 @@ LIMIT 3 OFFSET 2;</code></pre></li>
 <li><b>Sfida.</b> Trova i due ordini di importo minore, mostrando id, prodotto e importo in ordine crescente.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=5">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Usare LIMIT senza ORDER BY e aspettarsi sempre le stesse righe.</li>
+<li>Mettere ORDER BY prima di WHERE: l'ordine delle clausole è WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Qual è l'ordinamento predefinito di ORDER BY?</h3>
+<p>Crescente (ASC). Per l'ordine decrescente si aggiunge DESC dopo la colonna.</p>
+<h3>Come si ordina per più colonne?</h3>
+<p>Si elencano separate da virgola: ORDER BY cognome, nome ordina per cognome e, a parità di cognome, per nome.</p>
+<h3>Come si prendono i primi 5 risultati?</h3>
+<p>Con ORDER BY seguito da LIMIT 5. Senza ORDER BY i "primi" 5 non sono definiti.</p>
+<h3>A cosa serve OFFSET?</h3>
+<p>Salta un certo numero di righe: LIMIT 10 OFFSET 20 restituisce le righe dalla 21ª alla 30ª, utile per la paginazione.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../select-e-from/index.html"><b>SELECT e FROM</b> · Interroga una tabella</a></li>
+<li><a href="../distinct/index.html"><b>DISTINCT</b> · Elimina le righe duplicate</a></li>
+<li><a href="../funzioni-di-aggregazione/index.html"><b>Funzioni di aggregazione</b> · Sintetizza i dati</a></li>
+</ul>
+<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../archivio-ombra/index.html">Archivio Ombra</a> risolvi casi investigativi scrivendo vere query SQL.</p>
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../and-or-e-not/index.html">← AND, OR e NOT</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../distinct/index.html">DISTINCT →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

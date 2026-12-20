@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Funzioni di aggregazione · Sintetizza i dati | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 12 del corso SQL: sintetizza i dati. Calcola conteggi, somme, medie ed estremi, osservando i valori utilizzati.">
+<title>COUNT, SUM, AVG, MIN e MAX in SQL: funzioni di aggregazione</title>
+<meta name="description" content="Come contare, sommare e fare medie in SQL con COUNT, SUM, AVG, MIN e MAX, e come si comportano con NULL e con le tabelle vuote. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Funzioni di aggregazione"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Funzioni di aggregazione</span></nav>
 <p class="kicker">Corso SQL · 04 · Aggregazioni</p>
 <h1>Funzioni di aggregazione: sintetizza i dati</h1>
 <p class="lede">Calcola conteggi, somme, medie ed estremi, osservando i valori utilizzati.</p>
@@ -49,6 +51,32 @@ WHERE importo &lt; 0;</code></pre></li>
 <li><b>Sfida.</b> Conta quanti codici di reparto distinti e non NULL compaiono in incarichi. Usa l’alias diversi.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=7">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Mettere nella SELECT una colonna normale insieme a una funzione di aggregazione senza GROUP BY.</li>
+<li>Usare una funzione di aggregazione nel WHERE: per filtrare sui totali serve HAVING.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Che differenza c'è tra COUNT(*) e COUNT(colonna)?</h3>
+<p>COUNT(*) conta tutte le righe. COUNT(colonna) conta solo le righe in cui quella colonna non è NULL.</p>
+<h3>AVG considera i NULL?</h3>
+<p>No: le funzioni di aggregazione, tranne COUNT(*), ignorano i NULL. AVG fa la media solo dei valori presenti.</p>
+<h3>Come si contano i valori diversi?</h3>
+<p>Con COUNT(DISTINCT colonna).</p>
+<h3>Cosa restituisce SUM su una tabella vuota?</h3>
+<p>NULL, mentre COUNT restituisce 0.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../group-by-e-having/index.html"><b>GROUP BY e HAVING</b> · Raggruppa e filtra i dati</a></li>
+<li><a href="../distinct/index.html"><b>DISTINCT</b> · Elimina le righe duplicate</a></li>
+<li><a href="../sottoquery/index.html"><b>Sottoquery</b> · Interroga un risultato intermedio</a></li>
+</ul>
+<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../archivio-ombra/index.html">Archivio Ombra</a> risolvi casi investigativi scrivendo vere query SQL.</p>
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../distinct/index.html">← DISTINCT</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../group-by-e-having/index.html">GROUP BY e HAVING →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

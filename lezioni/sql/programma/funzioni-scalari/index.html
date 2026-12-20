@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Funzioni scalari · Trasforma i valori con le funzioni scalari | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 19 del corso SQL: trasforma i valori con le funzioni scalari. Calcola un valore per ogni tupla senza modificare i dati originali.">
+<title>Funzioni SQL: UPPER, TRIM, ROUND, COALESCE e CASE</title>
+<meta name="description" content="Le funzioni scalari più usate in SQL: UPPER e LOWER, CHAR_LENGTH e TRIM, ROUND e ABS, EXTRACT sulle date, COALESCE e CASE. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Funzioni scalari"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Funzioni scalari</span></nav>
 <p class="kicker">Corso SQL · 06 · SQL avanzato</p>
 <h1>Funzioni scalari: trasforma i valori con le funzioni scalari</h1>
 <p class="lede">Calcola un valore per ogni tupla senza modificare i dati originali.</p>
@@ -49,6 +51,32 @@ FROM ordini;</code></pre></li>
 <li><b>Sfida.</b> Mostra id, stato e consegna: consegna vale 'completata' per gli ordini consegnati e 'aperta' per tutti gli altri. Usa CASE.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=32">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Dimenticare END alla fine di CASE.</li>
+<li>Confondere CHAR_LENGTH, che conta i caratteri, con le funzioni che contano i byte.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Che differenza c'è tra funzioni scalari e di aggregazione?</h3>
+<p>Una funzione scalare lavora su ogni riga e restituisce un valore per riga. Una di aggregazione riassume molte righe in un solo valore.</p>
+<h3>A cosa serve COALESCE?</h3>
+<p>Restituisce il primo valore non NULL tra quelli indicati. COALESCE(telefono, 'non disponibile') sostituisce i NULL con un testo.</p>
+<h3>Come funziona CASE in SQL?</h3>
+<p>È come un se/altrimenti: CASE WHEN condizione THEN valore ELSE altro_valore END restituisce un valore diverso a seconda della condizione.</p>
+<h3>Come si estrae l'anno da una data?</h3>
+<p>Con EXTRACT(YEAR FROM data). Alcuni DBMS offrono anche YEAR(data).</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../select-e-from/index.html"><b>SELECT e FROM</b> · Interroga una tabella</a></li>
+<li><a href="../where-e-confronti/index.html"><b>WHERE e confronti</b> · Seleziona le tuple</a></li>
+<li><a href="../funzioni-di-aggregazione/index.html"><b>Funzioni di aggregazione</b> · Sintetizza i dati</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../viste-logiche/index.html">← Viste logiche</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../utenti-e-privilegi/index.html">Utenti e privilegi →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

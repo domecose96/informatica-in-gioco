@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SELECT e FROM · Interroga una tabella | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 7 del corso SQL: interroga una tabella. Estrai attributi, assegna alias e calcola nuovi valori senza modificare i dati.">
+<title>SELECT e FROM in SQL: la prima query, esempi ed esercizi</title>
+<meta name="description" content="Come si scrive una query SELECT in SQL: scegliere le colonne, usare gli alias con AS e calcolare nuovi valori. Esempi ed esercizi online con correzione automatica.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "SELECT e FROM"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">SELECT e FROM</span></nav>
 <p class="kicker">Corso SQL · 03 · Interrogazioni SQL</p>
 <h1>SELECT e FROM: interroga una tabella</h1>
 <p class="lede">Estrai attributi, assegna alias e calcola nuovi valori senza modificare i dati.</p>
@@ -38,6 +40,32 @@ FROM ordini AS o;</code></pre></li>
 <li><b>Sfida.</b> Mostra prodotto e importo aumentato del 10%, con alias nuovo_importo. Non modificare la tabella.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=2">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Mettere la virgola dopo l'ultima colonna prima di FROM.</li>
+<li>Usare SELECT * quando servono solo alcune colonne: il risultato è più difficile da leggere.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Cosa fa SELECT * FROM tabella?</h3>
+<p>Restituisce tutte le colonne e tutte le righe della tabella, senza modificarla.</p>
+<h3>A cosa serve AS in SQL?</h3>
+<p>Assegna un nome temporaneo (alias) a una colonna o a una tabella nel risultato della query. Il nome originale nel database non cambia.</p>
+<h3>Una SELECT può modificare i dati?</h3>
+<p>No. SELECT legge soltanto; per modificare servono INSERT, UPDATE o DELETE.</p>
+<h3>Le righe escono sempre nello stesso ordine?</h3>
+<p>No. Senza ORDER BY l'ordine non è garantito.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../where-e-confronti/index.html"><b>WHERE e confronti</b> · Seleziona le tuple</a></li>
+<li><a href="../order-by-e-limit/index.html"><b>ORDER BY e LIMIT</b> · Ordina e limita il risultato</a></li>
+<li><a href="../distinct/index.html"><b>DISTINCT</b> · Elimina le righe duplicate</a></li>
+</ul>
+<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../archivio-ombra/index.html">Archivio Ombra</a> risolvi casi investigativi scrivendo vere query SQL.</p>
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../indici/index.html">← Indici</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../where-e-confronti/index.html">WHERE e confronti →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

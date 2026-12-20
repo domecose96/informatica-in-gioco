@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Operatori insiemistici · Combina i risultati delle interrogazioni | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 17 del corso SQL: combina i risultati delle interrogazioni. Unisci, confronta e sottrai insiemi di tuple.">
+<title>UNION, INTERSECT ed EXCEPT in SQL: esempi ed esercizi</title>
+<meta name="description" content="Come unire, intersecare e sottrarre i risultati di due query con UNION, UNION ALL, INTERSECT ed EXCEPT, e dove mettere ORDER BY. Esempi ed esercizi online.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Operatori insiemistici"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Operatori insiemistici</span></nav>
 <p class="kicker">Corso SQL · 06 · SQL avanzato</p>
 <h1>Operatori insiemistici: combina i risultati delle interrogazioni</h1>
 <p class="lede">Unisci, confronta e sottrai insiemi di tuple.</p>
@@ -51,6 +53,32 @@ ORDER BY citta;</code></pre></li>
 <li><b>Sfida.</b> Trova le città dei clienti con id fino a 4 che non compaiono tra quelli con id da 5 in poi. Usa EXCEPT.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=30">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Unire query con un numero diverso di colonne.</li>
+<li>Mettere ORDER BY dentro la prima query invece che alla fine.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Che differenza c'è tra UNION e UNION ALL?</h3>
+<p>UNION elimina le righe duplicate dal risultato finale. UNION ALL le tiene tutte ed è più veloce.</p>
+<h3>Cosa serve per usare UNION?</h3>
+<p>Le due query devono restituire lo stesso numero di colonne, con tipi compatibili e nello stesso ordine.</p>
+<h3>Cosa fa EXCEPT?</h3>
+<p>Restituisce le righe della prima query che non compaiono nella seconda. In Oracle si chiama MINUS.</p>
+<h3>Dove si mette ORDER BY con UNION?</h3>
+<p>Una sola volta, alla fine, e ordina il risultato complessivo.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../sottoquery/index.html"><b>Sottoquery</b> · Interroga un risultato intermedio</a></li>
+<li><a href="../tipi-di-join/index.html"><b>Tipi di JOIN</b> · Confronta le congiunzioni</a></li>
+<li><a href="../distinct/index.html"><b>DISTINCT</b> · Elimina le righe duplicate</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../sottoquery/index.html">← Sottoquery</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../viste-logiche/index.html">Viste logiche →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

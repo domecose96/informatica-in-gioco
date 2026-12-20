@@ -24,6 +24,11 @@ def escape(text, quote=False):
 
 COURSE = Path(__file__).resolve().parents[1]
 OUTPUT = COURSE / "programma"
+SEO = json.loads((COURSE / "tools" / "seo_lezioni.json").read_text(encoding="utf-8"))
+ORIGIN = "https://www.domecose.it/lezioni/sql/"
+# Lezioni allenate dal gioco Archivio Ombra: ricevono un link al gioco.
+ARCHIVIO = {"select-e-from", "where-e-confronti", "and-or-e-not", "order-by-e-limit",
+            "funzioni-di-aggregazione", "group-by-e-having", "join", "sottoquery"}
 ALLOWED = {"b", "strong", "code", "br", "ul", "li", "p", "em", "i"}
 
 DUMP = r"""
@@ -96,7 +101,20 @@ def load():
     return items
 
 
-def page(title, description, depth, body, kicker):
+def breadcrumb(trail):
+    """Briciole di pane visibili e BreadcrumbList; trail = [(nome, percorso dal corso)], l'ultimo senza link."""
+    items, links = [], []
+    for i, (name, path) in enumerate(trail, 1):
+        entry = {"@type": "ListItem", "position": i, "name": name}
+        if path is not None:
+            entry["item"] = ORIGIN + path + "index.html"
+        items.append(entry)
+    data = json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items},
+                      ensure_ascii=False).replace("<", "\\u003c")
+    return data
+
+
+def page(title, description, depth, body, kicker, trail):
     up = "../" * depth
     return f"""<!DOCTYPE html>
 <html lang="it">
@@ -108,11 +126,13 @@ def page(title, description, depth, body, kicker):
 <link rel="icon" type="image/svg+xml" href="{up}assets/favicon.svg">
 <link rel="stylesheet" href="{up}pagine.css">
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}}catch(e){{}}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{breadcrumb(trail)}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="{up}../../index.html"><img src="{up}../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="{up}index.html">Corso interattivo</a><a href="{up}programma/index.html">Programma</a><a href="{up}docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso">{crumbs(trail, up)}</nav>
 <p class="kicker">{escape(kicker)}</p>
 {body}
 </main>
@@ -122,8 +142,21 @@ def page(title, description, depth, body, kicker):
 """
 
 
+def crumbs(trail, up):
+    parts = []
+    for name, path in trail:
+        if path is None:
+            parts.append(f'<span aria-current="page">{escape(name)}</span>')
+        else:
+            href = up + (path + "index.html" if path else "index.html")
+            parts.append(f'<a href="{href}">{escape(name)}</a>')
+    return " › ".join(parts)
+
+
 def lesson_page(item, items):
     lesson, total = item["lesson"], len(items)
+    seo = SEO[item["slug"]]
+    by_slug = {x["slug"]: x for x in items}
     steps = []
     for step in lesson["steps"]:
         sql = f'<pre><code>{escape(step["sql"])}</code></pre>' if step.get("sql") else ""
@@ -155,10 +188,25 @@ def lesson_page(item, items):
 {chr(10).join(tasks)}
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione={item["id"]}">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+{chr(10).join(f"<li>{escape(m)}</li>" for m in seo["mistakes"])}
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+{chr(10).join(f"<h3>{escape(q)}</h3>{chr(10)}<p>{escape(a)}</p>" for q, a in seo["faq"])}
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+{chr(10).join(f'<li><a href="../{r}/index.html"><b>{escape(by_slug[r]["topic"])}</b> · {escape(by_slug[r]["title"])}</a></li>' for r in seo["related"])}
+</ul>
+{ARCHIVIO_NOTE if item["slug"] in ARCHIVIO else ""}
 <nav class="pager" aria-label="Altre lezioni">{prev_link}<a href="../index.html">Tutte le lezioni</a>{next_link}</nav>"""
-    title = f'{item["topic"]} · {item["title"]} | Corso SQL DomeCose'
-    description = short(f'Lezione {item["n"]} del corso SQL: {item["title"].lower()}. {item["scenario"]}')
-    return page(title, description, 2, body, "Corso SQL · " + item["module"])
+    trail = [("Corso SQL", ""), ("Programma", "programma/"), (item["topic"], None)]
+    return page(seo["title"], seo["description"], 2, body, "Corso SQL · " + item["module"], trail)
 
 
 def index_page(items):
@@ -178,14 +226,39 @@ def index_page(items):
     body = f"""<h1>Programma del corso SQL</h1>
 <p class="lede">{len(items)} lezioni in 7 moduli, {steps} passi guidati e {len(items) * 2} attività: dalla creazione delle tabelle a JOIN, sottoquery, viste, privilegi e transazioni. Ogni lezione si svolge nel browser, con un laboratorio SQL e la verifica automatica delle soluzioni.</p>
 <p class="cta"><a class="button" href="../index.html">Inizia il corso</a> <a href="../docenti/index.html">Guida per i docenti</a></p>
-{chr(10).join(sections)}"""
-    description = (f"Programma del corso SQL interattivo: {len(items)} lezioni su tabelle, chiavi, SELECT, WHERE, "
-                   "GROUP BY, JOIN, sottoquery, viste e transazioni, con esercizi nel browser.")
-    return page("Programma del corso SQL · 21 lezioni interattive | DomeCose", description, 1, body, "Corso SQL · Programma")
+<h2>Come funziona</h2>
+<p>Ogni lezione spiega un argomento in pochi passi, con esempi che puoi eseguire subito su un piccolo database già pronto (ordini, clienti, inventario). Alla fine ci sono due attività: un'esercitazione e una sfida. Scrivi la query nell'editor, la esegui e il corso controlla da solo se il risultato è giusto, con suggerimenti se sbagli.</p>
+<p>Non devi installare MySQL o altri programmi e non serve registrarsi: il laboratorio SQL funziona nel browser e i progressi restano salvati sul tuo dispositivo.</p>
+<h2>A chi è rivolto</h2>
+<p>A chi parte da zero e vuole imparare SQL con calma, agli studenti delle scuole superiori e dell'università che preparano un compito o un esame di basi di dati, e ai docenti che cercano esercizi pronti da usare in classe. Per loro c'è una <a href="../docenti/index.html">guida per i docenti</a> con il percorso consigliato.</p>
+{chr(10).join(sections)}
+<details class="more"><summary>Domande frequenti sul corso</summary>
+<div class="faq">
+<h3>Il corso SQL è gratis?</h3>
+<p>Sì, tutte le lezioni e gli esercizi sono gratuiti.</p>
+<h3>Serve registrarsi o installare qualcosa?</h3>
+<p>No. Basta aprire il corso nel browser. I progressi vengono salvati sul dispositivo che usi.</p>
+<h3>Quale SQL si impara?</h3>
+<p>SQL standard, quello comune a MySQL, PostgreSQL, SQLite e SQL Server. Dove i sistemi si comportano in modo diverso, la lezione lo segnala.</p>
+<h3>Posso usarlo a scuola?</h3>
+<p>Sì, il corso è pensato anche per la scuola: ogni lezione ha un link diretto da condividere con la classe e la guida per i docenti propone come organizzarlo per moduli.</p>
+</div>
+</details>"""
+    description = (f"Corso SQL gratis in italiano: {len(items)} lezioni su tabelle, chiavi, SELECT, WHERE, GROUP BY, "
+                   "JOIN, sottoquery e transazioni, con esercizi online corretti in automatico.")
+    trail = [("Corso SQL", ""), ("Programma", None)]
+    return page("Corso SQL gratis: programma di 21 lezioni con esercizi online", description, 1, body,
+                "Corso SQL · Programma", trail)
+
+
+ARCHIVIO_NOTE = ('<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../archivio-ombra/index.html">'
+                 'Archivio Ombra</a> risolvi casi investigativi scrivendo vere query SQL.</p>')
 
 
 def main():
     items = load()
+    missing = {x["slug"] for x in items} ^ set(SEO)
+    assert not missing, f"tools/seo_lezioni.json non allineato: {sorted(missing)}"
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     OUTPUT.mkdir()

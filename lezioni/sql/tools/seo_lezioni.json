@@ -1,0 +1,311 @@
+{
+  "introduzione-a-sql": {
+    "title": "Introduzione a SQL: cos'è e a cosa serve, con esempi",
+    "description": "Cos'è SQL, cosa sono database, DBMS e modello relazionale, le categorie di comandi (DDL, DML, DCL) e il valore NULL. Spiegato con esempi da provare online.",
+    "faq": [
+      ["Cos'è SQL?", "SQL (Structured Query Language) è il linguaggio standard per creare, interrogare e modificare i database relazionali. È dichiarativo: dici quale risultato vuoi, non i passi per ottenerlo."],
+      ["Che differenza c'è tra database e DBMS?", "Il database è l'insieme dei dati organizzati in tabelle. Il DBMS è il programma che li gestisce, come MySQL, PostgreSQL, SQLite o SQL Server."],
+      ["Cosa significano DDL, DML e DCL?", "DDL definisce la struttura (CREATE, ALTER, DROP), DML lavora sui dati (SELECT, INSERT, UPDATE, DELETE), DCL gestisce i permessi (GRANT, REVOKE)."],
+      ["NULL è uguale a zero o a una stringa vuota?", "No. NULL indica un valore mancante o sconosciuto. Zero e '' sono valori veri e propri; per cercare i NULL si usa IS NULL, non = NULL."]
+    ],
+    "mistakes": [
+      "Scrivere = NULL invece di IS NULL: il confronto con NULL non è mai vero.",
+      "Confondere le virgolette: in SQL standard le stringhe vanno tra apici singoli ('Roma'), non tra virgolette doppie."
+    ],
+    "related": ["create-table", "select-e-from", "chiavi-e-relazioni"]
+  },
+  "create-table": {
+    "title": "CREATE TABLE in SQL: creare una tabella, esempi ed esercizi",
+    "description": "Come si crea una tabella in SQL con CREATE TABLE: tipi di dato, NOT NULL, PRIMARY KEY, UNIQUE e DEFAULT. Esempi ed esercizi online con correzione automatica.",
+    "faq": [
+      ["Come si crea una tabella in SQL?", "Con CREATE TABLE seguito dal nome della tabella e, tra parentesi, l'elenco degli attributi con il loro tipo e gli eventuali vincoli, separati da virgole."],
+      ["Che differenza c'è tra PRIMARY KEY e UNIQUE?", "Entrambe vietano i duplicati. La PRIMARY KEY è una sola per tabella e non ammette NULL; i vincoli UNIQUE possono essere più di uno e, nella maggior parte dei DBMS, ammettono NULL."],
+      ["A cosa serve DEFAULT?", "Indica il valore da usare quando un INSERT non specifica quell'attributo."],
+      ["Quali tipi di dato si usano più spesso?", "INTEGER per i numeri interi, DECIMAL o NUMERIC per gli importi, VARCHAR(n) per i testi, DATE per le date e BOOLEAN per i valori vero/falso."]
+    ],
+    "mistakes": [
+      "Lasciare una virgola dopo l'ultimo attributo, prima della parentesi chiusa.",
+      "Usare FLOAT per gli importi in euro: meglio DECIMAL, che non introduce errori di arrotondamento."
+    ],
+    "related": ["chiavi-e-relazioni", "alter-truncate-e-drop", "insert-update-e-delete"]
+  },
+  "chiavi-e-relazioni": {
+    "title": "Chiave primaria e chiave esterna in SQL: relazioni con esempi",
+    "description": "PRIMARY KEY, FOREIGN KEY, relazioni 1:N e N:M, chiavi composte e azioni ON DELETE e ON UPDATE spiegate con esempi ed esercizi SQL da svolgere nel browser.",
+    "faq": [
+      ["Che differenza c'è tra chiave primaria e chiave esterna?", "La chiave primaria identifica in modo univoco ogni riga della sua tabella. La chiave esterna è un attributo che contiene il valore della chiave primaria di un'altra tabella e crea il collegamento tra le due."],
+      ["Come si rappresenta una relazione molti a molti?", "Con una tabella ponte che contiene due chiavi esterne, una per ciascuna tabella collegata. Spesso le due colonne insieme formano la chiave primaria composta."],
+      ["Cosa fa ON DELETE CASCADE?", "Quando si elimina una riga della tabella referenziata, il DBMS elimina automaticamente anche le righe che la puntano."],
+      ["Cos'è una chiave composta?", "Una chiave primaria formata da più attributi: è unica la combinazione dei valori, non il singolo attributo."]
+    ],
+    "mistakes": [
+      "Creare la tabella con la FOREIGN KEY prima della tabella che referenzia.",
+      "Dare alla chiave esterna un tipo diverso da quello della chiave primaria a cui punta."
+    ],
+    "related": ["create-table", "join", "insert-update-e-delete"]
+  },
+  "insert-update-e-delete": {
+    "title": "INSERT, UPDATE e DELETE in SQL: modificare i dati, esempi",
+    "description": "Come inserire, aggiornare ed eliminare righe in SQL con INSERT, UPDATE e DELETE, rispettando vincoli e integrità referenziale. Esempi ed esercizi online.",
+    "faq": [
+      ["Come si inserisce una riga in una tabella?", "Con INSERT INTO tabella (colonne) VALUES (valori). Conviene sempre elencare le colonne, così l'ordine dei valori è chiaro."],
+      ["Cosa succede se scrivo UPDATE senza WHERE?", "Vengono modificate tutte le righe della tabella. Prima di un UPDATE o di un DELETE conviene provare la stessa condizione con una SELECT."],
+      ["Perché un DELETE può essere rifiutato?", "Se altre righe puntano a quella da eliminare con una chiave esterna e non è prevista un'azione come ON DELETE CASCADE, il DBMS blocca l'eliminazione per mantenere l'integrità referenziale."]
+    ],
+    "mistakes": [
+      "Dimenticare il WHERE in UPDATE o DELETE e modificare l'intera tabella.",
+      "Inserire i valori in un ordine diverso da quello delle colonne."
+    ],
+    "related": ["chiavi-e-relazioni", "transazioni", "alter-truncate-e-drop"]
+  },
+  "alter-truncate-e-drop": {
+    "title": "ALTER TABLE, TRUNCATE e DROP in SQL: differenze ed esempi",
+    "description": "Come modificare la struttura di una tabella con ALTER TABLE e che differenza c'è tra DELETE, TRUNCATE e DROP. Esempi ed esercizi SQL nel browser.",
+    "faq": [
+      ["Che differenza c'è tra DELETE, TRUNCATE e DROP?", "DELETE elimina le righe scelte con WHERE. TRUNCATE svuota tutta la tabella ma la lascia esistere. DROP elimina la tabella con la sua struttura."],
+      ["Come si aggiunge una colonna a una tabella esistente?", "Con ALTER TABLE tabella ADD COLUMN nome tipo. Le righe già presenti riceveranno NULL o il valore DEFAULT."],
+      ["Come si rinomina una tabella?", "Con ALTER TABLE vecchio_nome RENAME TO nuovo_nome."]
+    ],
+    "mistakes": [
+      "Usare DROP TABLE quando si voleva solo svuotare la tabella.",
+      "Aggiungere una colonna NOT NULL senza DEFAULT a una tabella che contiene già righe."
+    ],
+    "related": ["create-table", "insert-update-e-delete", "indici"]
+  },
+  "indici": {
+    "title": "Indici in SQL: CREATE INDEX spiegato con esempi",
+    "description": "Cos'è un indice in un database, quando conviene usarlo e come si creano indici semplici, unici e composti con CREATE INDEX. Esempi ed esercizi online.",
+    "faq": [
+      ["A cosa serve un indice in SQL?", "Velocizza la ricerca delle righe in base a uno o più attributi, come l'indice di un libro. In cambio occupa spazio e rallenta un po' inserimenti e aggiornamenti."],
+      ["Che differenza c'è tra INDEX e UNIQUE INDEX?", "Un UNIQUE INDEX, oltre a velocizzare la ricerca, impedisce che due righe abbiano lo stesso valore negli attributi indicizzati."],
+      ["Conta l'ordine delle colonne in un indice composto?", "Sì. Un indice su (cognome, nome) aiuta le ricerche per cognome o per cognome e nome, ma non quelle solo per nome."]
+    ],
+    "mistakes": [
+      "Creare un indice su ogni colonna: rallenta le scritture senza grandi vantaggi.",
+      "Pensare che un indice cambi il risultato di una query: cambia solo la velocità."
+    ],
+    "related": ["create-table", "where-e-confronti", "alter-truncate-e-drop"]
+  },
+  "select-e-from": {
+    "title": "SELECT e FROM in SQL: la prima query, esempi ed esercizi",
+    "description": "Come si scrive una query SELECT in SQL: scegliere le colonne, usare gli alias con AS e calcolare nuovi valori. Esempi ed esercizi online con correzione automatica.",
+    "faq": [
+      ["Cosa fa SELECT * FROM tabella?", "Restituisce tutte le colonne e tutte le righe della tabella, senza modificarla."],
+      ["A cosa serve AS in SQL?", "Assegna un nome temporaneo (alias) a una colonna o a una tabella nel risultato della query. Il nome originale nel database non cambia."],
+      ["Una SELECT può modificare i dati?", "No. SELECT legge soltanto; per modificare servono INSERT, UPDATE o DELETE."],
+      ["Le righe escono sempre nello stesso ordine?", "No. Senza ORDER BY l'ordine non è garantito."]
+    ],
+    "mistakes": [
+      "Mettere la virgola dopo l'ultima colonna prima di FROM.",
+      "Usare SELECT * quando servono solo alcune colonne: il risultato è più difficile da leggere."
+    ],
+    "related": ["where-e-confronti", "order-by-e-limit", "distinct"]
+  },
+  "where-e-confronti": {
+    "title": "WHERE in SQL: filtrare con LIKE, IN, BETWEEN e IS NULL",
+    "description": "Come filtrare le righe con WHERE in SQL: operatori di confronto, BETWEEN, LIKE con % e _, IN e IS NULL. Esempi ed esercizi da svolgere online.",
+    "faq": [
+      ["Come funziona LIKE in SQL?", "LIKE confronta un testo con un modello: % sta per qualsiasi sequenza di caratteri, _ per un solo carattere. Ad esempio LIKE 'M%' trova i testi che iniziano con M."],
+      ["BETWEEN include gli estremi?", "Sì. BETWEEN 10 AND 20 equivale a >= 10 AND <= 20."],
+      ["Perché WHERE colonna = NULL non trova niente?", "Perché il confronto con NULL dà sempre risultato sconosciuto. Si usa WHERE colonna IS NULL."],
+      ["Quando conviene usare IN?", "Quando si confronta una colonna con un elenco di valori: WHERE citta IN ('Roma', 'Milano') è più leggibile di una serie di OR."]
+    ],
+    "mistakes": [
+      "Scrivere le stringhe senza apici: WHERE citta = Roma invece di WHERE citta = 'Roma'.",
+      "Usare = al posto di LIKE quando si usano i caratteri jolly % e _."
+    ],
+    "related": ["and-or-e-not", "select-e-from", "sottoquery"]
+  },
+  "and-or-e-not": {
+    "title": "AND, OR e NOT in SQL: combinare le condizioni, esempi",
+    "description": "Come combinare più condizioni nel WHERE con AND, OR e NOT, perché servono le parentesi e come funziona la logica a tre valori con NULL. Esercizi online.",
+    "faq": [
+      ["Chi ha la precedenza tra AND e OR?", "AND viene valutato prima di OR. Per evitare risultati inattesi conviene sempre usare le parentesi quando si mescolano i due."],
+      ["Cos'è la logica a tre valori?", "In SQL una condizione può essere vera, falsa o sconosciuta (quando coinvolge NULL). WHERE tiene solo le righe per cui la condizione è vera."],
+      ["NOT (a = 1) trova anche le righe con a NULL?", "No: se a è NULL anche NOT (a = 1) è sconosciuto, quindi la riga viene esclusa."]
+    ],
+    "mistakes": [
+      "Scrivere citta = 'Roma' OR 'Milano': ogni condizione va scritta per intero, oppure si usa IN.",
+      "Dimenticare le parentesi in condizioni come a = 1 OR a = 2 AND b = 3."
+    ],
+    "related": ["where-e-confronti", "group-by-e-having", "sottoquery"]
+  },
+  "order-by-e-limit": {
+    "title": "ORDER BY e LIMIT in SQL: ordinare e limitare, esempi",
+    "description": "Come ordinare il risultato di una query con ORDER BY (ASC e DESC, più colonne) e prendere solo le prime righe con LIMIT e OFFSET. Esempi ed esercizi online.",
+    "faq": [
+      ["Qual è l'ordinamento predefinito di ORDER BY?", "Crescente (ASC). Per l'ordine decrescente si aggiunge DESC dopo la colonna."],
+      ["Come si ordina per più colonne?", "Si elencano separate da virgola: ORDER BY cognome, nome ordina per cognome e, a parità di cognome, per nome."],
+      ["Come si prendono i primi 5 risultati?", "Con ORDER BY seguito da LIMIT 5. Senza ORDER BY i \"primi\" 5 non sono definiti."],
+      ["A cosa serve OFFSET?", "Salta un certo numero di righe: LIMIT 10 OFFSET 20 restituisce le righe dalla 21ª alla 30ª, utile per la paginazione."]
+    ],
+    "mistakes": [
+      "Usare LIMIT senza ORDER BY e aspettarsi sempre le stesse righe.",
+      "Mettere ORDER BY prima di WHERE: l'ordine delle clausole è WHERE, GROUP BY, HAVING, ORDER BY, LIMIT."
+    ],
+    "related": ["select-e-from", "distinct", "funzioni-di-aggregazione"]
+  },
+  "distinct": {
+    "title": "DISTINCT in SQL: eliminare i duplicati, esempi ed esercizi",
+    "description": "Come eliminare le righe duplicate dal risultato con SELECT DISTINCT, anche su più colonne, e che differenza c'è con GROUP BY. Esempi ed esercizi online.",
+    "faq": [
+      ["Cosa fa SELECT DISTINCT?", "Toglie dal risultato le righe identiche, lasciandone una sola copia. La tabella non viene modificata."],
+      ["DISTINCT su più colonne cosa considera duplicato?", "Una riga è duplicata solo se tutte le colonne elencate hanno gli stessi valori di un'altra riga."],
+      ["Che differenza c'è tra DISTINCT e GROUP BY?", "DISTINCT elimina i duplicati. GROUP BY crea gruppi su cui si possono calcolare funzioni come COUNT o SUM."],
+      ["DISTINCT considera uguali due NULL?", "Sì: nel risultato di DISTINCT tutti i NULL di una colonna contano come un unico valore."]
+    ],
+    "mistakes": [
+      "Scrivere SELECT nome, DISTINCT citta: DISTINCT va subito dopo SELECT e vale per tutta la riga.",
+      "Usare DISTINCT per nascondere righe duplicate causate da una JOIN sbagliata."
+    ],
+    "related": ["select-e-from", "group-by-e-having", "funzioni-di-aggregazione"]
+  },
+  "funzioni-di-aggregazione": {
+    "title": "COUNT, SUM, AVG, MIN e MAX in SQL: funzioni di aggregazione",
+    "description": "Come contare, sommare e fare medie in SQL con COUNT, SUM, AVG, MIN e MAX, e come si comportano con NULL e con le tabelle vuote. Esempi ed esercizi online.",
+    "faq": [
+      ["Che differenza c'è tra COUNT(*) e COUNT(colonna)?", "COUNT(*) conta tutte le righe. COUNT(colonna) conta solo le righe in cui quella colonna non è NULL."],
+      ["AVG considera i NULL?", "No: le funzioni di aggregazione, tranne COUNT(*), ignorano i NULL. AVG fa la media solo dei valori presenti."],
+      ["Come si contano i valori diversi?", "Con COUNT(DISTINCT colonna)."],
+      ["Cosa restituisce SUM su una tabella vuota?", "NULL, mentre COUNT restituisce 0."]
+    ],
+    "mistakes": [
+      "Mettere nella SELECT una colonna normale insieme a una funzione di aggregazione senza GROUP BY.",
+      "Usare una funzione di aggregazione nel WHERE: per filtrare sui totali serve HAVING."
+    ],
+    "related": ["group-by-e-having", "distinct", "sottoquery"]
+  },
+  "group-by-e-having": {
+    "title": "GROUP BY e HAVING in SQL: differenza con WHERE, esempi",
+    "description": "Come raggruppare i dati con GROUP BY, calcolare totali per gruppo e filtrarli con HAVING. La differenza tra WHERE e HAVING spiegata con esempi ed esercizi.",
+    "faq": [
+      ["Che differenza c'è tra WHERE e HAVING?", "WHERE filtra le singole righe prima del raggruppamento. HAVING filtra i gruppi dopo, e può usare funzioni come COUNT o SUM."],
+      ["Quali colonne posso mettere nella SELECT con GROUP BY?", "Solo le colonne del GROUP BY e le funzioni di aggregazione. Le altre colonne non hanno un valore unico per gruppo."],
+      ["Come si raggruppa per più colonne?", "Si elencano nel GROUP BY separate da virgola: si ottiene un gruppo per ogni combinazione di valori."],
+      ["Dove finiscono le righe con NULL nella colonna di raggruppamento?", "Formano un gruppo a parte, uno solo per tutti i NULL."]
+    ],
+    "mistakes": [
+      "Scrivere WHERE COUNT(*) > 2 invece di HAVING COUNT(*) > 2.",
+      "Aggiungere alla SELECT una colonna che non è nel GROUP BY."
+    ],
+    "related": ["funzioni-di-aggregazione", "join", "viste-logiche"]
+  },
+  "join": {
+    "title": "JOIN in SQL: collegare le tabelle con esempi ed esercizi",
+    "description": "Come funziona JOIN in SQL: collegare due tabelle con INNER JOIN e ON, usare alias e USING. Spiegato con esempi e due esercizi online con correzione automatica.",
+    "faq": [
+      ["A cosa serve JOIN in SQL?", "Combina le righe di due tabelle collegate, di solito confrontando la chiave esterna di una con la chiave primaria dell'altra."],
+      ["Che differenza c'è tra ON e USING?", "ON permette qualsiasi condizione di collegamento. USING(colonna) è una scorciatoia quando la colonna ha lo stesso nome nelle due tabelle."],
+      ["JOIN e INNER JOIN sono la stessa cosa?", "Sì: JOIN da solo significa INNER JOIN e restituisce solo le righe che trovano corrispondenza in entrambe le tabelle."],
+      ["Si può collegare più di due tabelle?", "Sì, aggiungendo altri JOIN uno dopo l'altro, ognuno con la sua condizione."]
+    ],
+    "mistakes": [
+      "Dimenticare la condizione ON: si ottengono tutte le combinazioni di righe (prodotto cartesiano).",
+      "Non qualificare le colonne con lo stesso nome nelle due tabelle (scrivere id invece di clienti.id)."
+    ],
+    "related": ["tipi-di-join", "chiavi-e-relazioni", "sottoquery"]
+  },
+  "tipi-di-join": {
+    "title": "LEFT JOIN, RIGHT JOIN, FULL JOIN: i tipi di JOIN in SQL",
+    "description": "Le differenze tra INNER, LEFT, RIGHT, FULL OUTER, CROSS, self join e NATURAL JOIN spiegate con esempi, più semi join e anti join. Esercizi SQL online.",
+    "faq": [
+      ["Che differenza c'è tra INNER JOIN e LEFT JOIN?", "INNER JOIN tiene solo le righe con corrispondenza in entrambe le tabelle. LEFT JOIN tiene tutte le righe della tabella a sinistra e mette NULL dove a destra non c'è corrispondenza."],
+      ["Come trovo le righe senza corrispondenza?", "Con un LEFT JOIN e la condizione WHERE colonna_destra IS NULL, oppure con NOT EXISTS (anti join)."],
+      ["Cos'è un self join?", "Una JOIN di una tabella con se stessa, usando due alias diversi. Serve ad esempio per collegare un dipendente al suo responsabile nella stessa tabella."],
+      ["Perché NATURAL JOIN è rischioso?", "Collega automaticamente tutte le colonne con lo stesso nome: se in futuro se ne aggiunge una, il risultato cambia senza avviso."]
+    ],
+    "mistakes": [
+      "Mettere nel WHERE una condizione sulla tabella di destra di un LEFT JOIN: le righe con NULL spariscono e diventa un INNER JOIN.",
+      "Usare CROSS JOIN per errore su tabelle grandi: il numero di righe è il prodotto delle due."
+    ],
+    "related": ["join", "sottoquery", "operatori-insiemistici"]
+  },
+  "sottoquery": {
+    "title": "Sottoquery in SQL: IN, EXISTS, ANY e ALL con esempi",
+    "description": "Come scrivere una sottoquery in SQL: scalare, con IN e NOT IN, EXISTS, ANY e ALL, e nel FROM. Esempi, trappole con NULL ed esercizi online.",
+    "faq": [
+      ["Cos'è una sottoquery?", "Una SELECT scritta dentro un'altra query, tra parentesi. Il suo risultato viene usato dalla query esterna come valore, elenco o tabella."],
+      ["Che differenza c'è tra IN ed EXISTS?", "IN confronta un valore con l'elenco restituito dalla sottoquery. EXISTS controlla solo se la sottoquery restituisce almeno una riga, spesso collegandola alla riga esterna."],
+      ["Perché NOT IN a volte non restituisce niente?", "Se la sottoquery contiene anche un solo NULL, NOT IN dà risultato sconosciuto per ogni riga. In questi casi è più sicuro NOT EXISTS."],
+      ["Come trovo chi ha il valore massimo?", "Con WHERE colonna = (SELECT MAX(colonna) FROM tabella): la sottoquery scalare restituisce il massimo e la query esterna trova chi lo ha."]
+    ],
+    "mistakes": [
+      "Usare = con una sottoquery che restituisce più righe: serve IN.",
+      "Usare NOT IN su una colonna che può contenere NULL."
+    ],
+    "related": ["join", "funzioni-di-aggregazione", "viste-logiche"]
+  },
+  "operatori-insiemistici": {
+    "title": "UNION, INTERSECT ed EXCEPT in SQL: esempi ed esercizi",
+    "description": "Come unire, intersecare e sottrarre i risultati di due query con UNION, UNION ALL, INTERSECT ed EXCEPT, e dove mettere ORDER BY. Esempi ed esercizi online.",
+    "faq": [
+      ["Che differenza c'è tra UNION e UNION ALL?", "UNION elimina le righe duplicate dal risultato finale. UNION ALL le tiene tutte ed è più veloce."],
+      ["Cosa serve per usare UNION?", "Le due query devono restituire lo stesso numero di colonne, con tipi compatibili e nello stesso ordine."],
+      ["Cosa fa EXCEPT?", "Restituisce le righe della prima query che non compaiono nella seconda. In Oracle si chiama MINUS."],
+      ["Dove si mette ORDER BY con UNION?", "Una sola volta, alla fine, e ordina il risultato complessivo."]
+    ],
+    "mistakes": [
+      "Unire query con un numero diverso di colonne.",
+      "Mettere ORDER BY dentro la prima query invece che alla fine."
+    ],
+    "related": ["sottoquery", "tipi-di-join", "distinct"]
+  },
+  "viste-logiche": {
+    "title": "Viste in SQL: CREATE VIEW spiegato con esempi",
+    "description": "Cos'è una vista in SQL, come si crea con CREATE VIEW, come si interroga come una tabella e quando usare una vista aggregata. Esempi ed esercizi online.",
+    "faq": [
+      ["Cos'è una vista in SQL?", "Una query salvata con un nome. Si interroga come una tabella, ma non contiene dati propri: li legge ogni volta dalle tabelle di origine."],
+      ["A cosa servono le viste?", "A semplificare query complesse, a riusarle e a mostrare a un utente solo alcune colonne o righe di una tabella."],
+      ["Se cambio i dati della tabella, la vista si aggiorna?", "Sì: la vista esegue la sua query ogni volta, quindi mostra sempre i dati attuali."]
+    ],
+    "mistakes": [
+      "Pensare che una vista sia una copia dei dati.",
+      "Eliminare una tabella usata da una vista: la vista smette di funzionare."
+    ],
+    "related": ["group-by-e-having", "utenti-e-privilegi", "sottoquery"]
+  },
+  "funzioni-scalari": {
+    "title": "Funzioni SQL: UPPER, TRIM, ROUND, COALESCE e CASE",
+    "description": "Le funzioni scalari più usate in SQL: UPPER e LOWER, CHAR_LENGTH e TRIM, ROUND e ABS, EXTRACT sulle date, COALESCE e CASE. Esempi ed esercizi online.",
+    "faq": [
+      ["Che differenza c'è tra funzioni scalari e di aggregazione?", "Una funzione scalare lavora su ogni riga e restituisce un valore per riga. Una di aggregazione riassume molte righe in un solo valore."],
+      ["A cosa serve COALESCE?", "Restituisce il primo valore non NULL tra quelli indicati. COALESCE(telefono, 'non disponibile') sostituisce i NULL con un testo."],
+      ["Come funziona CASE in SQL?", "È come un se/altrimenti: CASE WHEN condizione THEN valore ELSE altro_valore END restituisce un valore diverso a seconda della condizione."],
+      ["Come si estrae l'anno da una data?", "Con EXTRACT(YEAR FROM data). Alcuni DBMS offrono anche YEAR(data)."]
+    ],
+    "mistakes": [
+      "Dimenticare END alla fine di CASE.",
+      "Confondere CHAR_LENGTH, che conta i caratteri, con le funzioni che contano i byte."
+    ],
+    "related": ["select-e-from", "where-e-confronti", "funzioni-di-aggregazione"]
+  },
+  "utenti-e-privilegi": {
+    "title": "GRANT e REVOKE in SQL: utenti e privilegi con esempi",
+    "description": "Come creare utenti e assegnare o togliere permessi in SQL con CREATE USER, GRANT e REVOKE. Esempi ed esercizi da svolgere nel browser.",
+    "faq": [
+      ["A cosa serve GRANT?", "Concede a un utente uno o più privilegi su un oggetto del database, ad esempio GRANT SELECT ON studenti TO mario."],
+      ["Come si toglie un permesso?", "Con REVOKE privilegio ON oggetto FROM utente."],
+      ["Quali sono i privilegi più comuni?", "SELECT, INSERT, UPDATE e DELETE sui dati; ALL PRIVILEGES li concede tutti."]
+    ],
+    "mistakes": [
+      "Concedere ALL PRIVILEGES quando basta SELECT.",
+      "Scrivere REVOKE ... TO utente: con REVOKE si usa FROM."
+    ],
+    "related": ["viste-logiche", "transazioni", "introduzione-a-sql"]
+  },
+  "transazioni": {
+    "title": "Transazioni in SQL: COMMIT, ROLLBACK e proprietà ACID",
+    "description": "Cos'è una transazione in SQL, come si usano START TRANSACTION, COMMIT, ROLLBACK e SAVEPOINT e cosa significano le proprietà ACID. Esempi ed esercizi online.",
+    "faq": [
+      ["Cos'è una transazione?", "Un gruppo di operazioni che il DBMS tratta come un'unica unità: o vanno a buon fine tutte, o nessuna."],
+      ["Che differenza c'è tra COMMIT e ROLLBACK?", "COMMIT rende definitive le modifiche della transazione. ROLLBACK le annulla tutte e riporta i dati a com'erano all'inizio."],
+      ["A cosa serve SAVEPOINT?", "Crea un punto intermedio: con ROLLBACK TO nome_savepoint si annulla solo la parte successiva."],
+      ["Cosa significa ACID?", "Atomicità, Consistenza, Isolamento e Durabilità: le quattro garanzie che un DBMS dà sulle transazioni."]
+    ],
+    "mistakes": [
+      "Dimenticare il COMMIT e perdere le modifiche alla chiusura della sessione.",
+      "Pensare che ROLLBACK annulli anche le modifiche già confermate con COMMIT."
+    ],
+    "related": ["insert-update-e-delete", "utenti-e-privilegi", "chiavi-e-relazioni"]
+  }
+}

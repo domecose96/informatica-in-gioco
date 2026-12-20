@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JOIN · Collega le tabelle | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 14 del corso SQL: collega le tabelle. Combina attributi di tabelle diverse attraverso una condizione di collegamento.">
+<title>JOIN in SQL: collegare le tabelle con esempi ed esercizi</title>
+<meta name="description" content="Come funziona JOIN in SQL: collegare due tabelle con INNER JOIN e ON, usare alias e USING. Spiegato con esempi e due esercizi online con correzione automatica.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "JOIN"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">JOIN</span></nav>
 <p class="kicker">Corso SQL · 05 · JOIN e sottoquery</p>
 <h1>JOIN: collega le tabelle</h1>
 <p class="lede">Combina attributi di tabelle diverse attraverso una condizione di collegamento.</p>
@@ -44,6 +46,32 @@ INNER JOIN incarichi USING (codice);</code></pre></li>
 <li><b>Sfida.</b> Mostra id dell’ordine e nome dei clienti residenti a Roma.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=9">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Dimenticare la condizione ON: si ottengono tutte le combinazioni di righe (prodotto cartesiano).</li>
+<li>Non qualificare le colonne con lo stesso nome nelle due tabelle (scrivere id invece di clienti.id).</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>A cosa serve JOIN in SQL?</h3>
+<p>Combina le righe di due tabelle collegate, di solito confrontando la chiave esterna di una con la chiave primaria dell'altra.</p>
+<h3>Che differenza c'è tra ON e USING?</h3>
+<p>ON permette qualsiasi condizione di collegamento. USING(colonna) è una scorciatoia quando la colonna ha lo stesso nome nelle due tabelle.</p>
+<h3>JOIN e INNER JOIN sono la stessa cosa?</h3>
+<p>Sì: JOIN da solo significa INNER JOIN e restituisce solo le righe che trovano corrispondenza in entrambe le tabelle.</p>
+<h3>Si può collegare più di due tabelle?</h3>
+<p>Sì, aggiungendo altri JOIN uno dopo l'altro, ognuno con la sua condizione.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../tipi-di-join/index.html"><b>Tipi di JOIN</b> · Confronta le congiunzioni</a></li>
+<li><a href="../chiavi-e-relazioni/index.html"><b>Chiavi e relazioni</b> · Costruisci un modello relazionale</a></li>
+<li><a href="../sottoquery/index.html"><b>Sottoquery</b> · Interroga un risultato intermedio</a></li>
+</ul>
+<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../archivio-ombra/index.html">Archivio Ombra</a> risolvi casi investigativi scrivendo vere query SQL.</p>
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../group-by-e-having/index.html">← GROUP BY e HAVING</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../tipi-di-join/index.html">Tipi di JOIN →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>

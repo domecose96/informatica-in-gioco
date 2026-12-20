@@ -60,8 +60,9 @@ console.log('Home curriculum, progress totals and resume topics: OK');
 // Pagine statiche del programma: rigenerale con python3 tools/build_pages.py dopo aver modificato lessons.js.
 const courseLessons=JSON.parse(JSON.stringify(vm.runInContext('lessons.map(l=>({id:l.id,topic:l.topic,title:l.title}))',courseCtx)));
 const programma=fs.readFileSync(path.join(root,'programma/index.html'),'utf8');
+const seoPages=JSON.parse(fs.readFileSync(path.join(root,'tools/seo_lezioni.json'),'utf8'));
 const pageFolders=fs.readdirSync(path.join(root,'programma'),{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name);
 assert.equal(pageFolders.length,courseLessons.length,'Pagine del programma non aggiornate');
 const htmlText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-for(const l of courseLessons){const folder=l.topic.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');const file=path.join(root,'programma',folder,'index.html');assert.ok(fs.existsSync(file),'Pagina mancante: '+folder);const html=fs.readFileSync(file,'utf8');assert.ok(html.includes('?lezione='+l.id+'"'),'Link alla lezione errato: '+folder);assert.ok(html.includes('<title>'+htmlText(l.topic+' · '+l.title)),'Titolo non aggiornato: '+folder);assert.ok(programma.includes('href="'+folder+'/index.html"'),'Lezione assente dal programma: '+folder);}
+for(const l of courseLessons){const folder=l.topic.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');const file=path.join(root,'programma',folder,'index.html');assert.ok(fs.existsSync(file),'Pagina mancante: '+folder);const html=fs.readFileSync(file,'utf8');assert.ok(html.includes('?lezione='+l.id+'"'),'Link alla lezione errato: '+folder);assert.ok(html.includes('<title>'+htmlText(seoPages[folder].title)+'</title>'),'Titolo non aggiornato: '+folder);assert.ok(programma.includes('href="'+folder+'/index.html"'),'Lezione assente dal programma: '+folder);}
 console.log('Static syllabus pages:',courseLessons.length,'OK');

@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chiavi e relazioni · Costruisci un modello relazionale | Corso SQL DomeCose</title>
-<meta name="description" content="Lezione 3 del corso SQL: costruisci un modello relazionale. Collega categorie, prodotti e fornitori attraverso le chiavi. Osserva la cardinalità, i vincoli…">
+<title>Chiave primaria e chiave esterna in SQL: relazioni con esempi</title>
+<meta name="description" content="PRIMARY KEY, FOREIGN KEY, relazioni 1:N e N:M, chiavi composte e azioni ON DELETE e ON UPDATE spiegate con esempi ed esercizi SQL da svolgere nel browser.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="stylesheet" href="../../pagine.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<script id="sql-breadcrumb" type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Corso SQL", "item": "https://www.domecose.it/lezioni/sql/index.html"}, {"@type": "ListItem", "position": 2, "name": "Programma", "item": "https://www.domecose.it/lezioni/sql/programma/index.html"}, {"@type": "ListItem", "position": 3, "name": "Chiavi e relazioni"}]}</script>
 </head>
 <body>
 <header class="site-head"><a class="brand" href="../../../../index.html"><img src="../../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
 <nav aria-label="Corso SQL"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
 <main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso SQL</a> › <a href="../../programma/index.html">Programma</a> › <span aria-current="page">Chiavi e relazioni</span></nav>
 <p class="kicker">Corso SQL · 01 · Creazione e chiavi</p>
 <h1>Chiavi e relazioni: costruisci un modello relazionale</h1>
 <p class="lede">Collega categorie, prodotti e fornitori attraverso le chiavi. Osserva la cardinalità, i vincoli referenziali e una tabella associativa.</p>
@@ -130,6 +132,32 @@ CREATE TABLE forniture (
 <li><b>Sfida.</b> Crea prodotti e fornitori con id INT PK. Crea forniture con prodotto_id e fornitore_id INT: insieme formano la PK e sono FK verso le rispettive tabelle. Aggiungi costo DECIMAL(8,2) obbligatorio.</li>
 </ul>
 <p>Le soluzioni, i suggerimenti e la verifica automatica sono nel <a href="../../index.html?lezione=16">laboratorio interattivo</a>.</p>
+<h2>Approfondimenti</h2>
+<details class="more"><summary>Errori comuni</summary>
+<ul class="mistakes">
+<li>Creare la tabella con la FOREIGN KEY prima della tabella che referenzia.</li>
+<li>Dare alla chiave esterna un tipo diverso da quello della chiave primaria a cui punta.</li>
+</ul>
+</details>
+<details class="more"><summary>Domande frequenti</summary>
+<div class="faq">
+<h3>Che differenza c'è tra chiave primaria e chiave esterna?</h3>
+<p>La chiave primaria identifica in modo univoco ogni riga della sua tabella. La chiave esterna è un attributo che contiene il valore della chiave primaria di un'altra tabella e crea il collegamento tra le due.</p>
+<h3>Come si rappresenta una relazione molti a molti?</h3>
+<p>Con una tabella ponte che contiene due chiavi esterne, una per ciascuna tabella collegata. Spesso le due colonne insieme formano la chiave primaria composta.</p>
+<h3>Cosa fa ON DELETE CASCADE?</h3>
+<p>Quando si elimina una riga della tabella referenziata, il DBMS elimina automaticamente anche le righe che la puntano.</p>
+<h3>Cos'è una chiave composta?</h3>
+<p>Una chiave primaria formata da più attributi: è unica la combinazione dei valori, non il singolo attributo.</p>
+</div>
+</details>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../create-table/index.html"><b>CREATE TABLE</b> · Costruisci una tabella da zero</a></li>
+<li><a href="../join/index.html"><b>JOIN</b> · Collega le tabelle</a></li>
+<li><a href="../insert-update-e-delete/index.html"><b>INSERT, UPDATE e DELETE</b> · Manipola i dati del database</a></li>
+</ul>
+
 <nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../create-table/index.html">← CREATE TABLE</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../insert-update-e-delete/index.html">INSERT, UPDATE e DELETE →</a></nav>
 </main>
 <footer class="site-foot"><a href="../../../../index.html">Informatica in Gioco</a> · <a href="../../../../privacy.html">Privacy</a> · <a href="../../../../cookie.html">Cookie</a> · <a href="../../../../termini.html">Termini d’uso</a></footer>
