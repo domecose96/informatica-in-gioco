@@ -15,10 +15,11 @@ int main() {
 `;
 const samples={c:starter,cpp:cppStarter,sql:sqlStarter};
 function syncNativeLanguage(){
+  if(typeof sqlSyncMode==='function')sqlSyncMode();
   if(projectMode||projectLanguage(lang))return;
   // SQL non ha input da tastiera: "Compila" diventa un controllo degli errori.
   const sql=lang==='sql',tool=$('compile').querySelector('.toolText');
-  $('mode').textContent=sql?'SQLite 3 · WebAssembly · database nuovo a ogni esecuzione':interactive?'Clang 21 · WebAssembly · input interattivo JSPI':'Clang 21 · WebAssembly · input anticipato (browser non compatibile JSPI)';
+  $('mode').textContent=sql?'SQLite 3 · WebAssembly · il database resta finché la pagina è aperta':interactive?'Clang 21 · WebAssembly · input interattivo JSPI':'Clang 21 · WebAssembly · input anticipato (browser non compatibile JSPI)';
   $('batch').hidden=interactive||sql;
   if(tool)tool.textContent=sql?'Controlla':'Compila';
   $('compile').title=sql?'Controlla gli errori senza mostrare i risultati':'Compila senza eseguire';
@@ -222,7 +223,7 @@ function freezeProject(frozen){
   $('workspace').inert=frozen;
   if(frozen)$('dialog').close();
 }
-function projectTools(enabled){
+function projectTools(enabled){queueMicrotask(()=>typeof sqlSyncMode==='function'&&sqlSyncMode());
   $('workspace').hidden=!enabled;
   $('pairButton').hidden=!enabled||!!examCtx;
   $('editorApp').classList.toggle('multifile',enabled);
@@ -487,7 +488,7 @@ function status(s){$('status').textContent=s;$('status').title=s;}
 function controls(wait){$('input').disabled=!wait;$('input').placeholder='';$('inputTools').hidden=true;$('terminalEOF').hidden=!wait;if(!wait)$('input').value='';$('input').style.width='1ch';$('send').disabled=!wait;$('eof').disabled=!wait;if(wait){$('input').focus({preventScroll:true});followTerminal(true);}}
 function pauseExecutionClock(){if(executionStarted!==null){executionMs+=performance.now()-executionStarted;executionStarted=null;}}
 function finish(s){pauseExecutionClock();active=false;$('compile').disabled=!!examCtx?.finished;$('importSource').disabled=!!examCtx;clearTimeout(timer);controls(false);$('run').disabled=false;$('stop').disabled=true;$('lang').disabled=!!examCtx;$('file').disabled=!!examCtx;status(s);}
-function limit(ms){clearTimeout(timer);timer=setTimeout(()=>stop('Tempo massimo superato.'),ms);}function disposeWorker(){clearTimeout(bootTimer);if(worker){worker.terminate();worker=null;}if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}ready=false;}function stop(msg='Esecuzione interrotta.'){if(projectJob)return finishProjectRun('Interrotto',msg);if(compileOnlyJob&&active){$('buildStatus').textContent='Compilazione interrotta';$('buildStatus').className='error';}disposeWorker();log('\n'+msg+'\n','sys');finish('Interrotto');}function run(compileOnly=false){if(projectMode)return runProject(compileOnly===true);
+function limit(ms){clearTimeout(timer);timer=setTimeout(()=>stop('Tempo massimo superato.'),ms);}function disposeWorker(){clearTimeout(bootTimer);if(worker){worker.terminate();worker=null;}if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}ready=false;}function stop(msg='Esecuzione interrotta.'){if(lang==='sql'&&!projectMode&&typeof sqlStop==='function'&&sqlStop(msg))return;if(projectJob)return finishProjectRun('Interrotto',msg);if(compileOnlyJob&&active){$('buildStatus').textContent='Compilazione interrotta';$('buildStatus').className='error';}disposeWorker();log('\n'+msg+'\n','sys');finish('Interrotto');}function run(compileOnly=false){if(projectMode)return runProject(compileOnly===true);
  compileOnly=compileOnly===true;
  if(active||(examCtx&&(examCtx.finished||lockIncident||!isFullscreen())))return;didCompile=false;compileOnlyJob=compileOnly;if(!compileOnly)setTerminalVisible(true);else showDiagnostics(true);$('buildStatus').textContent=compileOnly?'Compilazione…':'';$('buildStatus').className='';if(renaming)endRename(true);active=true;executionMs=0;executionStarted=null;$('file').disabled=true;if(!compileOnly)resetTerminal();$('run').disabled=true;$('compile').disabled=true;$('importSource').disabled=true;$('stop').disabled=false;$('lang').disabled=true;controls(false);status('Avvio…');limit(240000);
  const job={type:'run',lang,filename:filename(),code:get(),compileOnly,interactive:!compileOnly&&interactive,stdin:interactive?'':$('stdin').value,clangURL:new URL('vendor/clang/bundle.js',location.href).href};resetDiagnostics(job);if(lang==='sql'){runSql(job);return;}

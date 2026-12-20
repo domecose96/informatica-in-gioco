@@ -1,0 +1,129 @@
+/* SQL in Exam Lab: barra dei database a sinistra e pannello dei risultati. */
+#editorApp:not(.sqlMode) :is(#sqlSide,#sqlPanel,#sqlToggle){display:none!important}
+#editorApp.sqlMode{--sql-side:clamp(210px,17vw,260px)}
+#editorApp.sqlMode #codePane{position:relative;padding-left:var(--sql-side)}
+#editorApp.sqlMode #codePane.sqlSideClosed{padding-left:0}
+#editorApp.sqlMode #codePane.sqlSideClosed #sqlSide{display:none}
+#editorApp.sqlMode #sqlSide{display:flex;flex-direction:column;position:absolute;inset:0 auto 0 0;width:var(--sql-side);box-sizing:border-box;background:#121b29;border-right:1px solid var(--line);padding:4px 8px 8px;z-index:6;overflow:auto}
+#editorApp.sqlMode #sqlToggle{display:grid;place-items:center;width:30px;height:28px;padding:0;margin:0 2px 0 0;background:transparent;border:0;color:#a8bed5;border-radius:6px}
+#editorApp.sqlMode #sqlToggle:hover{background:#273548;color:#fff}
+.sqlSvg{display:inline-grid;place-items:center;flex:none}
+.sqlSvg svg{width:16px;height:16px}
+#sqlSide button{margin:0}
+#sqlSide .sqlHead{display:flex;align-items:center;gap:6px;height:30px;margin:6px 2px 4px;font-size:10px;font-weight:750;letter-spacing:1.3px;color:#a1b3c9;flex:none}
+#sqlSide .sqlHead:nth-of-type(3){border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+#sqlSide .sqlHead>button{margin-left:auto;width:26px;height:26px;padding:0;font-size:17px;line-height:1;color:#ffac69;background:transparent;border:0;border-radius:6px}
+#sqlSide .sqlHead>button:hover{background:#1f2c3e}
+#sqlSide #sqlCount{min-width:18px;padding:1px 6px;border-radius:9px;background:#1f2c3e;color:#c8d6e6;font-size:10px;letter-spacing:0;text-align:center}
+#sqlSide #sqlCount:empty{display:none}
+#sqlSide .sqlDbRow{display:flex;align-items:center;gap:6px;flex:none}
+#sqlSide .sqlDbIcon{color:#ffac69}
+#sqlSide #sqlDbs{flex:1;min-width:0;height:32px;padding:0 8px;font:600 12.5px system-ui;background:#0e1622;color:#e5eaf2;border:1px solid #35485f;border-radius:8px}
+#sqlSide #sqlDbs:disabled{opacity:1;color:#e5eaf2}
+#sqlSide #sqlManage{width:32px;height:32px;padding:0;font-size:10px;letter-spacing:1px;border:1px solid #35485f;background:#1b2737;border-radius:8px}
+#sqlSide #sqlReset{height:32px;padding:0 10px;font-size:12px;border-radius:8px}
+#sqlSide #sqlTree{flex:1;min-height:60px;overflow:auto}
+#sqlSide .sqlNode{display:flex;align-items:center;border-radius:6px;min-height:30px}
+#sqlSide .sqlNode:hover{background:#1c293c}
+#sqlSide .sqlNode.active{background:#27384e}
+#sqlSide .sqlChevron{width:20px;height:28px;padding:0;background:transparent;border:0;color:#8ea2b9;display:grid;place-items:center}
+#sqlSide .sqlChevron svg{width:12px;height:12px;transition:transform .15s}
+#sqlSide .sqlChevron.open svg{transform:rotate(90deg)}
+#sqlSide .sqlName{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:28px;padding:0 4px;background:transparent;border:0;color:#d4dfec;font:500 13px system-ui;text-align:left}
+#sqlSide .sqlName .sqlSvg{color:#7fc4ff}
+#sqlSide .sqlName span:not(.sqlSvg){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sqlSide .sqlName small{margin-left:auto;color:#8ea2b9;font-size:11px;font-variant-numeric:tabular-nums}
+#sqlSide .sqlNode.active .sqlName{color:#fff}
+#sqlSide .more{width:26px;height:26px;padding:0;font-size:9px;letter-spacing:1px;background:transparent;border:0;color:#8ea2b9;opacity:0;border-radius:6px}
+#sqlSide .sqlNode:hover .more,#sqlSide .sqlNode.active .more,#sqlSide .more:focus-visible{opacity:1}
+#sqlSide .more:hover{background:#334760;color:#fff}
+#sqlSide .sqlColumns{margin:0 0 4px 26px;border-left:1px solid #2b3b50;padding-left:6px}
+#sqlSide .sqlColumn{display:flex;align-items:center;gap:6px;height:24px;font-size:12px;color:#c1cede}
+#sqlSide .sqlKey{flex:none;width:20px;font:700 9px ui-monospace,Menlo,monospace;color:transparent}
+#sqlSide .sqlKey.pk{color:#ffc35c}
+#sqlSide .sqlKey.fk{color:#7fc4ff}
+#sqlSide .sqlColName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sqlSide .sqlColType{margin-left:auto;color:#7f93aa;font:11px ui-monospace,Menlo,monospace}
+#sqlSide .sqlHint{margin:6px 4px;color:#91a0b5;font-size:12px;line-height:1.5}
+#sqlSide .sqlTransfers{display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line);flex:none}
+#sqlSide .sqlTransfers button{flex:1;height:30px;padding:0 4px;font-size:12px}
+#sqlSide [hidden]{display:none!important}
+@media (max-width:759.98px){
+  #editorApp.sqlMode #codePane{padding-left:0}
+  #editorApp.sqlMode #sqlSide{display:none;width:min(280px,88%);box-shadow:8px 0 22px #0006}
+  #editorApp.sqlMode #codePane.sqlSideOpen #sqlSide{display:flex}
+}
+
+/* Pannello dei risultati al posto del terminale */
+#editorApp.sqlMode #terminalPane :is(#term,#batch,#inputTools,#terminalEOF){display:none!important}
+#editorApp.sqlMode #sqlPanel{display:flex;flex-direction:column;flex:1;min-height:0;background:#0b111b}
+#sqlPanel [hidden]{display:none!important}
+#sqlPanel .sqlTabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);background:#0f1724;flex:none}
+#sqlPanel .sqlTabs button{margin:0;padding:9px 12px 8px;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;color:#a1b3c9;font:600 12.5px system-ui}
+#sqlPanel .sqlTabs button:hover{color:#fff}
+#sqlPanel .sqlTabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--orange)}
+#sqlPanel .sqlView{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+#sqlPanel .sqlEmpty{margin:auto;display:grid;gap:6px;text-align:center;max-width:420px;color:#91a0b5;font-size:13px;line-height:1.5}
+#sqlPanel .sqlEmpty strong{color:#d4dfec;font-size:14px}
+#sqlPanel .sqlSummary{font-size:12px;color:#8fd6a7;padding:0 2px}
+#sqlPanel .sqlSummary.error{color:#ffb4a8}
+#sqlPanel .sqlSummary:empty{display:none}
+#sqlPanel .sqlCard{flex:none;border:1px solid #243246;border-radius:10px;background:#111a27;overflow:hidden}
+#sqlPanel .sqlCard.error{border-color:#7a3434;background:#1d1214}
+#sqlPanel .sqlCard.ok{border-color:#2f5d43}
+#sqlPanel .sqlCardHead{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:12px;color:#c1cede;border-bottom:1px solid #1e2a3b}
+#sqlPanel .sqlCard.compact .sqlCardHead{border-bottom:0}
+#sqlPanel .sqlCardHead b{font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.5px;color:#ffb071}
+#sqlPanel .sqlCard.error .sqlCardHead b{color:#ff8f80}
+#sqlPanel .sqlMeta{color:#91a0b5}
+#sqlPanel .sqlLine{margin:0;padding:2px 7px;font-size:11px;background:#1c2738;border:1px solid #2c3b50;border-radius:6px;color:#c1cede}
+#sqlPanel .sqlLine:hover{color:#fff;border-color:#4a6283}
+#sqlPanel .sqlCopy{margin:0 0 0 auto;padding:2px 9px;font-size:11px;border-radius:6px}
+#sqlPanel .sqlCardBody{display:grid;gap:4px;padding:9px 12px;font-size:13px;line-height:1.5;color:#e5eaf2;overflow-wrap:anywhere}
+#sqlPanel .sqlCard.error .sqlCardBody>span:first-child{color:#ffc9c1}
+#sqlPanel .sqlGuess{color:#ffd28a}
+#sqlPanel .sqlStopped{color:#91a0b5;font-size:12px}
+#sqlPanel .sqlGridWrap{overflow:auto;max-height:340px}
+#sqlStructure .sqlGridWrap,#sqlBrowse .sqlGridWrap{max-height:none;border:1px solid #243246;border-radius:10px;flex:none}
+#sqlPanel .sqlGrid{border-collapse:collapse;min-width:100%;font:12.5px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#e5eaf2}
+#sqlPanel .sqlGrid th{position:sticky;top:0;z-index:1;background:#182335;color:#ffd1a8;font-weight:650;text-align:left;white-space:nowrap}
+#sqlPanel .sqlGrid :is(th,td){padding:5px 12px;border-bottom:1px solid #1e2a3b;border-right:1px solid #1a2534;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sqlPanel .sqlGrid tbody tr:nth-child(even){background:#0e1621}
+#sqlPanel .sqlGrid tbody tr:hover{background:#1a2638}
+#sqlPanel .sqlGrid td.num{text-align:right;color:#9fd8ff;font-variant-numeric:tabular-nums}
+#sqlPanel .sqlGrid td.null{color:#6f8299;font-style:italic}
+#sqlPanel .sqlGrid .sqlRowNo{width:1%;color:#6f8299;text-align:right;background:#0f1724}
+#sqlPanel .sqlGrid th.sqlRowNo{background:#182335}
+#sqlPanel .sqlGrid .sqlNone{color:#91a0b5;font-style:italic;text-align:center}
+#sqlPanel .sqlNote{margin:0;padding:6px 12px;font-size:12px;color:#91a0b5}
+#sqlPanel .sqlViewBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
+#sqlPanel .sqlViewBar>.sqlSvg{color:#7fc4ff}
+#sqlPanel .sqlViewBar select{height:32px;min-width:160px;padding:0 8px;font:600 13px system-ui;background:#0e1622;color:#e5eaf2;border:1px solid #35485f;border-radius:8px}
+#sqlPanel .sqlPager{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:#a1b3c9}
+#sqlPanel .sqlPager button{margin:0;min-width:32px;height:30px;padding:0 9px;font-size:13px}
+#sqlPanel h4{margin:6px 2px 0;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#a1b3c9}
+#sqlPanel .sqlCreate{margin:0;padding:10px 12px;border:1px solid #243246;border-radius:10px;background:#0e1621;color:#d4dfec;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#sqlPanel .sqlHint{color:#91a0b5;font-size:13px;margin:4px 2px}
+#sqlPanel .sqlHint.error{color:#ffb4a8}
+
+/* Menu ••• e finestre di conferma */
+#sqlMenu{position:fixed;z-index:1000;min-width:190px;padding:5px;background:#162132;border:1px solid #33465f;border-radius:10px;box-shadow:0 14px 40px #0008;display:grid}
+#sqlMenu[hidden]{display:none}
+#sqlMenu button{margin:0;padding:8px 10px;text-align:left;background:transparent;border:0;border-radius:6px;color:#dbe5f1;font:500 13px system-ui}
+#sqlMenu button:hover,#sqlMenu button:focus-visible{background:#27384e;color:#fff;outline:none}
+#sqlMenu button.danger{color:#ff9c8f}
+#sqlDialog{width:min(440px,92vw);box-sizing:border-box;padding:22px;background:#111b29;color:#e5eaf2;border:1px solid #33465f;border-radius:14px;box-shadow:0 22px 65px #0008}
+#sqlDialog::backdrop{background:#0009}
+#sqlDialog h3{margin:0 0 8px;font-size:18px}
+#sqlDialog p{margin:0 0 12px;color:#b5c3d4;font-size:13.5px;line-height:1.5}
+#sqlDialog p:empty{display:none}
+#sqlDialog input{box-sizing:border-box;width:100%;height:40px;margin:0 0 10px;padding:0 10px;font:600 14px system-ui;background:#0b121d;color:#fff;border:1px solid #3a4e68;border-radius:8px}
+#sqlDialog input[hidden]{display:none}
+#sqlDialogError{color:#ff9c8f!important}
+#sqlDialog .sqlDialogTools{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+#sqlDialog .sqlDialogTools button{margin:0}
+#sqlDialog button.danger{background:#b3392f;border-color:#b3392f;color:#fff}
+@media (max-width:600px){#sqlDialog input,#sqlSide #sqlDbs,#sqlPanel .sqlViewBar select{font-size:16px}}
+#editorApp.sqlMode .cm-s-default .cm-builtin,#editorApp.sqlMode .cm-s-default .cm-type{color:#86e1cc}
+#editorApp.sqlMode .cm-s-default .cm-atom,#editorApp.sqlMode .cm-s-default .cm-number{color:#ffb27b}
+#editorApp.sqlMode .cm-s-default .cm-variable-2{color:#81d6ff}
