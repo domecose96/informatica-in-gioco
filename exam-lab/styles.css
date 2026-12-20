@@ -1291,3 +1291,15 @@ span.CodeMirror-selectedtext { background: none; }
 .legalLinks{margin:calc(18 * var(--u)) auto 0;text-align:center;font-size:calc(13 * var(--u));color:#8fa3b8}
 .legalLinks a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .legalLinks a:hover,.legalLinks a:focus-visible{color:#e6eef7}
+
+/* SQL: logo, tabelle sotto la traccia e database della verifica */
+#languageTrigger[data-engine="sql"],#languageMenu [data-lang="sql"],[data-exam-language="sql"]{--language-logo:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZyBmaWxsPSJub25lIiBzdHJva2U9IiM0RkEzRTAiIHN0cm9rZS13aWR0aD0iOSI+PGVsbGlwc2UgY3g9IjY0IiBjeT0iMjYiIHJ4PSI0NCIgcnk9IjE2IiBmaWxsPSIjMUY1RjhCIi8+PHBhdGggZD0iTTIwIDI2djc2YzAgOSAyMCAxNiA0NCAxNnM0NC03IDQ0LTE2VjI2Ii8+PHBhdGggZD0iTTIwIDUyYzAgOSAyMCAxNiA0NCAxNnM0NC03IDQ0LTE2TTIwIDc3YzAgOSAyMCAxNiA0NCAxNnM0NC03IDQ0LTE2Ii8+PC9nPjwvc3ZnPg==")}
+.sqlSchema{flex:none;max-height:40%;overflow:auto;border-top:1px solid #2c3a4b;padding:10px 16px;font-size:13px;line-height:1.5;color:#c6d3e1}
+.sqlSchema>strong{display:block;font-size:11px;letter-spacing:.08em;color:#8fa3b8;margin-bottom:4px}
+.sqlSchema b{color:#ffb071;font-weight:650}
+.examSqlField{margin-top:8px}
+.examSqlField textarea{width:100%;min-height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.45;resize:vertical}
+.examSqlTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.examSqlTools button{margin:0}
+#examSqlMsg.ok{color:#79e3ab}#examSqlMsg.error{color:#ff8e86}
+@media (max-width:740px){.examSqlField textarea{font-size:16px}}

@@ -1,4 +1,4 @@
-// Exam Lab: copia locale dei motori (Python, Java, C/C++) e della pagina,
+// Exam Lab: copia locale dei motori (Python, Java, C/C++, SQL) e della pagina,
 // così il terminale continua a funzionare anche se la rete cade.
 // Quando si aggiornano i file in vendor/ alzare ENGINE_CACHE.
 const ENGINE_CACHE = 'examlab-engines-v1';

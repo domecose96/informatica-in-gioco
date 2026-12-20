@@ -1,5 +1,5 @@
 'use strict';
-function installMemberHints(cm,project,id,language,suggestions){
+function installMemberHints(cm,project,id,language,suggestions,trigger=/\.[\w$]*$/){
   const menu=document.createElement('div'),input=cm.getInputField();
   menu.id=id+'Hints';menu.className='memberHints';menu.hidden=true;
   menu.setAttribute('role','listbox');menu.setAttribute('aria-label','Suggerimenti '+language);
@@ -49,10 +49,10 @@ function installMemberHints(cm,project,id,language,suggestions){
       .sort(([a,x],[b,y])=>rank(a)-rank(b)||a.localeCompare(b)||Number(x==='()')-Number(y==='()'));
     if(!rows.length)return;
     menu.replaceChildren();
-    rows.forEach(([name,args,ret,,owner],i)=>{
+    rows.forEach(([name,args,ret,,owner,letter],i)=>{
       const item=document.createElement('div'),kind=document.createElement('b'),label=document.createElement('span'),type=document.createElement('small');
       item.setAttribute('role','option');item.id=id+'Hint'+i;
-      kind.textContent=args===null?'F':'M';
+      kind.textContent=letter||(args===null?'F':'M');
       label.textContent=name+(args||'');type.textContent=owner?ret+' · '+owner:ret;
       item.title=label.textContent+' → '+type.textContent;
       item.append(kind,label,type);menu.append(item);
@@ -68,7 +68,7 @@ function installMemberHints(cm,project,id,language,suggestions){
   }
   cm.on('inputRead',(_,change)=>{
     if(!project()||change.origin==='paste'||change.text.length!==1)return;
-    if(!menu.hidden||/\.[\w$]*$/.test(cm.getLine(cm.getCursor().line).slice(0,cm.getCursor().ch))){
+    if(!menu.hidden||trigger.test(cm.getLine(cm.getCursor().line).slice(0,cm.getCursor().ch))){
       cancelAnimationFrame(frame);frame=requestAnimationFrame(show);
     }
   });

@@ -3,7 +3,9 @@
 from pathlib import Path
 import hashlib
 import re
+import os
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -36,6 +38,46 @@ def public_sections():
         and not nonpublic_path(f"{folder.name}/index.html")
     )
 
+
+def find_esbuild():
+    """esbuild serve solo per comprimere; senza, la build resta valida ma non compressa."""
+    for candidate in (os.environ.get("ESBUILD"), ROOT / "node_modules" / ".bin" / "esbuild", shutil.which("esbuild")):
+        if candidate and Path(candidate).is_file():
+            return str(candidate)
+    return None
+
+
+def minify(output):
+    """Comprime CSS e JS solo nella copia pubblicata (dist/); i sorgenti restano leggibili.
+
+    Esclude le librerie già pronte (vendor/, runtime/, *.min.*): sono già compresse
+    o troppo grandi per guadagnare qualcosa. esbuild non rinomina le variabili
+    globali dei file non uniti, quindi i giochi che condividono funzioni tra file
+    continuano a funzionare.
+    """
+    esbuild = find_esbuild()
+    if not esbuild:
+        if os.environ.get("REQUIRE_MINIFY"):
+            raise SystemExit("esbuild non trovato: impossibile comprimere CSS e JS.")
+        print("Avviso: esbuild non trovato, CSS e JS non compressi.", file=sys.stderr)
+        return
+    files = sorted(
+        path for path in output.rglob("*")
+        if path.suffix in (".js", ".css") and path.is_file()
+        and not {"vendor", "runtime"} & set(path.relative_to(output).parts)
+        and ".min." not in path.name
+    )
+    if not files:
+        return
+    before = sum(path.stat().st_size for path in files)
+    subprocess.run([
+        esbuild, *map(str, files), f"--outdir={output}", f"--outbase={output}",
+        "--minify", "--charset=utf8", "--legal-comments=none", "--allow-overwrite", "--log-level=warning",
+    ], check=True)
+    after = sum(path.stat().st_size for path in files)
+    print(f"CSS e JS compressi: {len(files)} file, {before // 1024} KB -> {after // 1024} KB", file=sys.stderr)
+
+
 def build():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
@@ -67,6 +109,7 @@ def build():
 </head><body><p><a href="{destination}">Apri il gioco</a></p></body></html>
 ''')
     optimize(OUTPUT)
+    minify(OUTPUT)
     feedback = (ROOT / "home-assets" / "feedback.js").read_text(encoding="utf-8")
     counted_pages = set(re.findall(r"^    \['([^']+/index\.html)', '[^']+'\],?$", feedback, re.M))
     # Fingerprint Exam Lab assets in the published HTML. Browsers otherwise

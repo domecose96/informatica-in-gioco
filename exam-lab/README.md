@@ -1,8 +1,10 @@
 # Exam Lab
 
-Ambiente web per preparare, svolgere e monitorare verifiche di C, C++, Python e Java.
+Ambiente web per preparare, svolgere e monitorare verifiche di C, C++, Python, Java e SQL.
 
 Ogni verifica Python o Java apre un progetto individuale con `main.py` o `src/Main.java` vuoto. Si possono aggiungere file e cartelle e scegliere il file principale con la stella. La bozza e la consegna includono tutto il progetto. Dopo la consegna lo studente può scaricare lo ZIP o un singolo file. Il docente trova le stesse opzioni nell’anteprima.
+
+SQL usa SQLite (sql.js, in `vendor/sqljs/`) dentro un Worker: ogni esecuzione parte da un database nuovo. Nelle verifiche SQL il docente scrive o importa lo script del database (CREATE TABLE e INSERT, al massimo 200 KB) e lo prova con «Prova il database»; lo script viaggia nella sessione (`exam.sqlSetup`) e non serve nessuna migrazione. Lo studente vede l'elenco di tabelle e colonne sotto la traccia, scrive le query in `nome.sql` e vede i risultati come tabelle nel terminale; gli errori sono in italiano con la riga. «Controlla» cerca gli errori senza mostrare i risultati. Il codice è in `sql-lab.js`.
 
 ## Struttura
 
@@ -30,7 +32,7 @@ La `202612200001_offline_grace_and_deadline.sql` porta a 45 secondi la tolleranz
 per un contatto mancato e consegna automaticamente, con motivo «tempo scaduto», le
 prove rimaste sospese alla scadenza (anche quando il docente apre l'elenco sessioni).
 
-Il docente può permettere i suggerimenti di completamento (Python e Java) in una
+Il docente può permettere i suggerimenti di completamento (Python, Java e SQL) in una
 singola verifica con la spunta nel modulo; di default restano spenti durante la prova.
 Nell'editor libero sono accesi e si possono spegnere dalle impostazioni.
 
@@ -45,5 +47,6 @@ Il Worker resta nell'HTML come blocco `text/plain`: `app.js` ne legge il testo e
 ```sh
 node exam-lab/tests/validate-exam-lab.cjs
 node exam-lab/tests/validate-cloud-contract.cjs
+node exam-lab/tests/validate-sql.cjs
 ```
 

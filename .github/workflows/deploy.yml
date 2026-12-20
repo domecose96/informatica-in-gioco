@@ -27,7 +27,12 @@ jobs:
       - name: Configura GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Prepara esbuild (compressione di CSS e JS)
+        run: npm install --no-save --no-package-lock esbuild@0.28.2
+
       - name: Genera il sito
+        env:
+          REQUIRE_MINIFY: "1"
         run: python3 scripts/build-site.py
 
       - name: Verifica la build

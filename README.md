@@ -81,6 +81,8 @@ La cartella generata `dist/` contiene i file web e la configurazione per GitHub 
 
 Un commit, un push o un merge non pubblicano automaticamente il sito. Il branch `public-view-counts` è dedicato ai conteggi delle visualizzazioni: viene aggiornato dal workflow `.github/workflows/view-counts.yml` ogni ora e non è un branch di sviluppo o di rilascio.
 
+La build comprime CSS e JS solo dentro `dist/` con [esbuild](https://esbuild.github.io/): i sorgenti restano leggibili. Il workflow lo installa da solo. In locale, senza esbuild, la build funziona lo stesso ma non comprime (per provarla compressa: `npm install --no-save esbuild` nella cartella del sito). Le librerie già pronte in `vendor/` e `runtime/` non vengono toccate.
+
 La build genera metadati SEO, `sitemap.xml` e `robots.txt` dai file pubblicati. Una nuova cartella pubblica con un `index.html` viene rilevata automaticamente. Per assegnarle titolo, descrizione e immagine specifici, aggiungi la sua scheda in `scripts/site_seo.py`; altrimenti si usano i metadati o il testo della pagina. Le pagine tecniche e quelle con `noindex` restano fuori dalla sitemap.
 
 ```bash
