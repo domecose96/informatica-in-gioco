@@ -16,6 +16,7 @@ STANDARD_SECTIONS = {"home-assets", "lezioni", "exam-lab"}
 IGNORED = shutil.ignore_patterns(
     ".DS_Store", ".*", "__pycache__", "tests", "test", "scripts", "tools", "docs", "supabase",
     "node_modules", "tools", "supabase", "*.md", "*.sql",
+    "soluzioni", "soluzioni-docente.json", "robot-soluzioni-docente.js",
 )
 
 
