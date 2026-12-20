@@ -1297,7 +1297,9 @@ span.CodeMirror-selectedtext { background: none; }
 .examSqlField{display:flex;flex-direction:column;box-sizing:border-box}
 #portal #examSqlToggle[hidden]{display:none}
 .examSqlField .variant-name{cursor:default}
-#examSqlMsg:not(:empty){margin-top:6px}
+#examSqlField{position:relative}
+#examSqlField #examSqlMsg{position:absolute;right:calc(20 * var(--u));bottom:calc(18 * var(--u));max-width:70%;padding:6px 10px;border-radius:8px;background:#0e1622;border:1px solid var(--line);font-size:13px}
+#examSqlField #examSqlMsg:empty{display:none}
 .examSqlField[hidden]{display:none}
 
 .examSqlField textarea{flex:1;box-sizing:border-box;width:100%;min-height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.45;resize:none}
