@@ -1316,5 +1316,6 @@ span.CodeMirror-selectedtext { background: none; }
 .examSelectPopup .examSelectOption[aria-selected=true]::after{content:"";flex:none;margin-left:auto;width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
 .examSelectPopup .examSelectOption:disabled{opacity:.45}
 /* Home: in basso i collegamenti a privacy, cookie e termini al posto della riga di stato. */
-#portal:has([data-page="home"]:not([hidden])) #localNotice{display:none}
-#portal [data-page="home"] .legalLinks{position:absolute;bottom:calc(7 * var(--u));left:50%;transform:translateX(-50%);z-index:3;margin:0;white-space:nowrap;font-size:calc(12 * var(--u));line-height:1.2}
+#portal:has(:is([data-page="home"],[data-page="student"],[data-page="login"]):not([hidden])) #localNotice:not(.warn){display:none}
+#portal #localNotice.warn{bottom:calc(26 * var(--u))}
+#portal :is([data-page="home"],[data-page="student"],[data-page="login"]) .legalLinks{position:absolute;bottom:calc(7 * var(--u));left:50%;transform:translateX(-50%);z-index:3;margin:0;white-space:nowrap;font-size:calc(12 * var(--u));line-height:1.2}
