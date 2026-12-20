@@ -5,3 +5,7 @@ __pycache__/
 
 # Soluzioni del docente: solo in locale, il repository è pubblico
 programma-il-robot/scripts/robot-soluzioni-docente.js
+programma-il-robot/tests/validate-robot.cjs
+programma-il-robot/SOLUZIONI-PROGRAMMA-IL-ROBOT*.md
+java-missions/missione-03/soluzioni/
+java-missions/missione-02/soluzioni-docente.json

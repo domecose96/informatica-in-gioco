@@ -9,6 +9,7 @@ DATA = json.loads((BASE / "missions.json").read_text())
 HARNESS = (BASE / "runtime/CheckHarness.java").read_text()
 CLASSES = ["Frammento", "Inventario", "Nodo", "Pila", "Coda", "ListaConcatenata", "Main", "GhiaccioIO", "Scenario"]
 failures = []
+HAS_SOLUTIONS = (BASE / "soluzioni").is_dir()
 
 
 def run(command, cwd, timeout=30):
@@ -41,22 +42,25 @@ def check_chapter(chapter, index):
             starters.update(previous["starters"])
         elif "starter" in previous:
             starters[previous["file"]] = previous["starter"]
-    with tempfile.TemporaryDirectory(prefix=f"jm03-{chapter['id']}-") as temporary:
-        directory = Path(temporary)
-        for name, source in files.items():
-            (directory / name).write_text(source)
-        (directory / "CheckHarness.java").write_text(harness_for(chapter, [name[:-5] for name in files]))
-        compiled = compile_project(directory)
-        if compiled.returncode:
-            failures.append(f"{chapter['id']}: compilazione soluzioni: {compiled.stderr}")
-            return
-        result = run(["java", "CheckHarness"], directory)
-        lines = [line for line in result.stdout.splitlines() if line.startswith("@TEST\t")]
-        failed = [line for line in lines if "\tFAIL\t" in line]
-        if result.returncode or len(lines) != len(chapter["tests"]) or failed:
-            failures.append(f"{chapter['id']}: test: {result.stdout}{result.stderr}")
-        else:
-            print(f"{chapter['id']}: {len(lines)}/{len(chapter['tests'])} test superati")
+    if not HAS_SOLUTIONS:
+        print(f"{chapter['id']}: soluzioni assenti (restano solo sul computer del docente), test del capitolo saltati")
+    else:
+        with tempfile.TemporaryDirectory(prefix=f"jm03-{chapter['id']}-") as temporary:
+            directory = Path(temporary)
+            for name, source in files.items():
+                (directory / name).write_text(source)
+            (directory / "CheckHarness.java").write_text(harness_for(chapter, [name[:-5] for name in files]))
+            compiled = compile_project(directory)
+            if compiled.returncode:
+                failures.append(f"{chapter['id']}: compilazione soluzioni: {compiled.stderr}")
+                return
+            result = run(["java", "CheckHarness"], directory)
+            lines = [line for line in result.stdout.splitlines() if line.startswith("@TEST\t")]
+            failed = [line for line in lines if "\tFAIL\t" in line]
+            if result.returncode or len(lines) != len(chapter["tests"]) or failed:
+                failures.append(f"{chapter['id']}: test: {result.stdout}{result.stderr}")
+            else:
+                print(f"{chapter['id']}: {len(lines)}/{len(chapter['tests'])} test superati")
     with tempfile.TemporaryDirectory(prefix=f"jm03-starter-{chapter['id']}-") as temporary:
         directory = Path(temporary)
         for name, source in starters.items():
@@ -69,6 +73,9 @@ def check_chapter(chapter, index):
 
 
 def check_final():
+    if not HAS_SOLUTIONS:
+        print("cuore: soluzioni assenti (restano solo sul computer del docente), test finale saltato")
+        return
     chapter = DATA[-1]
     with tempfile.TemporaryDirectory(prefix="jm03-finale-") as temporary:
         directory = Path(temporary)

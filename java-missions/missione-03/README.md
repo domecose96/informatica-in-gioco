@@ -22,7 +22,7 @@ Il progetto usa il runtime Java condiviso di ExamLab in `exam-lab/vendor/java-ru
 - `runtime/GhiaccioIO.java`: ponte degli eventi `@JM` verso il frontend.
 - `runtime/CheckHarness.java`: test di metodo.
 - `runtime/Scenario.java`: scenari deterministici del capitolo finale.
-- `soluzioni/`: soluzioni di riferimento non caricate dal frontend.
+- `soluzioni/`: soluzioni di riferimento, solo sul computer del docente (in `.gitignore`, il repository è pubblico). Senza la cartella `validate_java.py` controlla solo gli starter.
 - `assets/`: illustrazioni SVG locali.
 - `tests/validate_java.py`: verifica completa con JDK locale.
 - `PROGRESS.md`: stato delle fasi, problemi aperti e test eseguiti.

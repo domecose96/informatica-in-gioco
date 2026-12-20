@@ -2,6 +2,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const levels = require('../robot-levels.js').ROBOT_LEVELS;
 const revision = require('../robot-revision-content.js').ROBOT_REVISION_CONTENT;
+if (!fs.existsSync(path.join(__dirname, '..', 'tests', 'validate-robot.cjs'))) {
+  console.error('tests/validate-robot.cjs assente: le soluzioni restano solo sul computer del docente.');
+  process.exit(1);
+}
 const solutions = require('../tests/validate-robot.cjs').solutions;
 
 const normal = levels.filter(level => !level.optional).sort((a, b) => Number(a.displayNumber) - Number(b.displayNumber));

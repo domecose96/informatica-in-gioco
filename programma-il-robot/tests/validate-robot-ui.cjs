@@ -2,7 +2,9 @@ const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/
 const path=require('node:path').resolve(__dirname,'..');
 const {ROBOT_LEVELS:levels,robotLevelAccess}=require(path+'/robot-levels.js');
 const engine=require(path+'/robot-engine.js');
-const {solutions}=require(path+'/tests/validate-robot.cjs');
+const solutionsFile=path+'/tests/validate-robot.cjs';
+if(!fs.existsSync(solutionsFile)){console.log('tests/validate-robot.cjs assente (contiene le soluzioni, resta solo sul computer del docente): test dell\'interfaccia robot saltato.');process.exit(0);}
+const {solutions}=require(solutionsFile);
 class Element {
   constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.events={};this.selectors=new Map();this.attrs={};this.style={setProperty:(k,v)=>this.style[k]=v};this.classes=new Set();this.classList={add:(...names)=>names.forEach(name=>this.classes.add(name)),remove:(...names)=>names.forEach(name=>this.classes.delete(name)),toggle:(name,force)=>{const enabled=force===undefined?!this.classes.has(name):force;if(enabled)this.classes.add(name);else this.classes.delete(name);return enabled;},contains:name=>this.classes.has(name)};}
   append(...nodes){this.children.push(...nodes);}

@@ -62,7 +62,7 @@ node programma-il-robot/tests/validate-robot-map.cjs
 python3 scripts/validate-layout.py
 ```
 
-Il test SQL verifica anche che home, contatori e ordine del curriculum siano allineati al corso. La simulazione dell’interfaccia robot esegue anche i controlli del motore.
+Il test SQL verifica anche che home, contatori e ordine del curriculum siano allineati al corso. La simulazione dell’interfaccia robot esegue anche i controlli del motore. I file con le soluzioni (`programma-il-robot/tests/validate-robot.cjs`, `programma-il-robot/scripts/robot-soluzioni-docente.js`, `java-missions/missione-03/soluzioni/`, `java-missions/missione-02/soluzioni-docente.json`) restano solo sul computer del docente: il repository è pubblico. Senza di essi i test relativi vengono saltati.
 
 ## Pubblicazione
 

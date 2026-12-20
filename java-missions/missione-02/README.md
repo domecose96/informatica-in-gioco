@@ -21,7 +21,7 @@ Scegli un livello, apri il primo capitolo, scrivi il codice e premi Verifica obi
 ## File
 
 - `index.html`, `style.css`, `premium.css`, `app.js`: interfaccia cinematografica e progressione.
-- `missions.js`: definizione narrativa, consegne, suggerimenti, soluzioni di riferimento e scaffolding.
+- `missions.js`: definizione narrativa, consegne, suggerimenti e scaffolding. Le soluzioni di riferimento sono in `soluzioni-docente.json`, solo sul computer del docente (in `.gitignore`).
 - `missions.json`: definizioni complete incluse le verifiche di metodo.
 - `engine.js`: adattatore al runtime Java condiviso di ExamLab.
 - `runtime/MissioneIO.java`: ponte di eventi (fornito dal gioco, non scritto dallo studente).
