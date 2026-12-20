@@ -171,11 +171,15 @@
   }
 
   async function readViews(path, element) {
-    const alias = path.replace(/index\.html$/, '');
+    // Older addresses of the same page: the folder alias and, for games, the
+    // path before they moved to /giochi/ (20/12/2026).
+    const legacy = path.replace(/^\/giochi\//, '/');
+    const older = [...new Set([path, legacy].map(page => page.replace(/index\.html$/, '')).concat(legacy))].filter(page => page !== path);
     const [live, published] = await Promise.all([readLiveCount(path), readPublishedCounts()]);
     // A cached 404 can still contain zero after GoatCounter has recorded visits.
     const main = validCount(live) && live > 0 ? live : validCount(published?.[path]) ? published[path] : live;
-    const previous = validCount(published?.[alias]) ? published[alias] : null;
+    const olderCounts = older.map(page => published?.[page]).filter(validCount);
+    const previous = olderCounts.length ? olderCounts.reduce((sum, count) => sum + count, 0) : null;
     if (main === null && previous === null) return;
     element.textContent = formatter.format((main ?? 0) + (previous ?? 0));
     element.parentElement.title = 'Visite registrate da GoatCounter, inclusi gli indirizzi precedenti';
