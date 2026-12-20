@@ -40,7 +40,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
     await p.reload();await p.click('#goFree');
     await checkSide('terminalPane','left');
     await p.click('#editorSettingsToggle');await p.click('.panelSettings summary');
-    await p.click('.panelSettings button');await checkSide('terminalPane','right');
+    await p.click('.panelSettings>button');await checkSide('terminalPane','right');
     await p.selectOption('#explorerPosition','right');
     await p.click('#editorSettingsToggle');
     await p.click('#languageTrigger');await p.click('[data-lang="py"]');

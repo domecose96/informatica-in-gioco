@@ -71,7 +71,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
       assert.equal(files['alunno/'+dir+name],helper);
       assert.equal(files['alunno/'+dir+(java?'Main.java':'main.py')],main);
       await p.selectOption('#downloadFinalFiles select',dir+name);
-      const [single,data]=await download('#downloadFinalFiles button');
+      const [single,data]=await download('#downloadFinalFiles button:not(.examSelectTrigger)');
       assert.equal(single,name);assert.equal(data.toString(),helper);
       await p.evaluate(()=>{
         const entry=submissionEntry(examCtx.session,examCtx.name,examCtx.record);
@@ -80,7 +80,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
       });
       await p.selectOption('#previewDownloadFiles select',dir+name);
       assert.equal(await p.textContent('#previewSource'),helper);
-      assert.equal((await download('#previewDownloadFiles button'))[1].toString(),helper);
+      assert.equal((await download('#previewDownloadFiles button:not(.examSelectTrigger)'))[1].toString(),helper);
       await p.evaluate(()=>closePreview());
       assert.equal(await p.evaluate(()=>localStorage.getItem('examlab.free.projects.v1')),null);
       console.log(language,'OK');

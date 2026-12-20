@@ -1300,3 +1300,14 @@ span.CodeMirror-selectedtext { background: none; }
 .examSqlTools button{margin:0}
 #examSqlMsg.ok{color:#79e3ab}#examSqlMsg.error{color:#ff8e86}
 @media (max-width:740px){.examSqlField textarea{font-size:16px}}
+/* Tutti i menu a tendina di Exam Lab hanno l'aspetto del menu dei linguaggi. */
+.examSelectPopup{padding:7px;background:linear-gradient(145deg,#202c3b,#141d29);border:1px solid #42536a;border-radius:12px;box-shadow:0 12px 30px #0008;color:#dbe5f1}
+.examSelectPopup .examSelectOption{display:flex;align-items:center;gap:10px;margin:0 0 4px;padding:7px 9px;border-radius:8px;color:#dbe5f1;font-size:13px;line-height:1.35;box-shadow:none}
+.examSelectPopup .examSelectOption:last-child{margin-bottom:0}
+.examSelectPopup .examSelectOption:hover:not(:disabled),.examSelectPopup .examSelectOption:focus-visible{background:#2b3849;border-color:transparent;outline:1px solid #627e9c}
+.examSelectPopup .examSelectOption[aria-selected=true]{background:#3a2c25;border-color:#a66a42;color:#ffad6b}
+.examSelectPopup .examSelectOption[aria-selected=true]::after{content:"";flex:none;margin-left:auto;width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
+.examSelectPopup .examSelectOption:disabled{opacity:.45}
+/* Home: in basso i collegamenti a privacy, cookie e termini al posto della riga di stato. */
+#portal:has([data-page="home"]:not([hidden])) #localNotice{display:none}
+#portal [data-page="home"] .legalLinks{position:absolute;bottom:calc(7 * var(--u));left:50%;transform:translateX(-50%);z-index:3;margin:0;white-space:nowrap;font-size:calc(12 * var(--u));line-height:1.2}
