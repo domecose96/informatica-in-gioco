@@ -100,7 +100,9 @@ function positionMusicSettings() {
   if (!musicAnchor) return;
   const rect = musicAnchor.getBoundingClientRect();
   musicSettings.style.setProperty('--music-top', rect.bottom + 8 + 'px');
-  const right = Math.max(12, window.innerWidth - rect.right);
+  // Keep the whole panel on screen: on narrow phones the button sits far from the right edge.
+  const panelWidth = musicSettings.offsetWidth || Math.min(304, window.innerWidth - 24);
+  const right = Math.max(12, Math.min(window.innerWidth - rect.right, window.innerWidth - panelWidth - 12));
   musicSettings.style.setProperty('--music-right', right + 'px');
   const pointerOffset = window.innerWidth - right - (rect.left + rect.width / 2);
   musicSettings.style.setProperty('--music-pointer', Math.max(10, pointerOffset) + 'px');
@@ -120,6 +122,7 @@ for (const button of musicButtons) {
 
 musicSettings.addEventListener('toggle', () => {
   const open = musicSettings.matches(':popover-open');
+  if (open) positionMusicSettings();
   for (const button of musicButtons) {
     button.setAttribute('aria-expanded', String(open && button === musicAnchor));
   }

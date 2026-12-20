@@ -1370,7 +1370,7 @@ root.RZCity = function(host, markers, onEnter, onLocate){
       desiredZoom=defaultView().zoom;
     }
     const pointer=new T.Vector2(),ray=new T.Raycaster();let pressed=null,dragging=false,hovered=null;
-    function resize(){const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height,false);camera.aspect=width/height;fitRadius=125*Math.max(1,1.15/camera.aspect);const offset=width>800?145:0;camera.setViewOffset(width,height,-offset,0,width,height);camera.updateProjectionMatrix();}
+    function resize(){const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height,false);camera.aspect=width/height;fitRadius=125*Math.max(1,1.15/camera.aspect);const offset=width>800?145:0;const offsetY=width<=800&&height>width?Math.round(Math.min(140,height*.15)):0;/* On portrait phones the task panel sits top-left: move the city down so the Galilei stays visible. */camera.setViewOffset(width,height,-offset,-offsetY,width,height);camera.updateProjectionMatrix();}
     const observer=new ResizeObserver(resize);observer.observe(host);const canvas=renderer.domElement;
     function pan(dx,dy){const scale=(fitRadius/zoom)*.00095;desiredTarget.x-=Math.cos(angle)*dx*scale;desiredTarget.z+=Math.sin(angle)*dx*scale;desiredTarget.x-=Math.sin(angle)*dy*scale;desiredTarget.z-=Math.cos(angle)*dy*scale;desiredTarget.x=T.MathUtils.clamp(desiredTarget.x,westOpen?westCenter-12:-cameraLimits.maxPanX,eastOpen?eastEdge-12:cameraLimits.maxPanX);desiredTarget.z=T.MathUtils.clamp(desiredTarget.z,-cameraLimits.maxPanZ,cameraLimits.maxPanZ);}
     canvas.addEventListener('contextmenu',e=>e.preventDefault());
