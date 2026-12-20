@@ -70,8 +70,8 @@ for(const p of state.list)p.engine??=p.main.endsWith('.java')?'java':'py';
 state.last??={};
 let current=state.list[state.index];
 const docs=new Map();
-pythonHints(cm,()=>mounted&&!examCtx&&editorPrefs.hintsPy&&projectMode==='py'&&current.active.endsWith('.py')?current:null);
-javaHints(cm,()=>mounted&&!examCtx&&editorPrefs.hintsJava&&projectMode==='java'&&current.active.endsWith('.java')?current:null);
+pythonHints(cm,()=>mounted&&(examCtx?examCtx.session?.exam?.hints===true&&!examCtx.finished:editorPrefs.hintsPy)&&projectMode==='py'&&current.active.endsWith('.py')?current:null);
+javaHints(cm,()=>mounted&&(examCtx?examCtx.session?.exam?.hints===true&&!examCtx.finished:editorPrefs.hintsJava)&&projectMode==='java'&&current.active.endsWith('.java')?current:null);
 function warning(text){
   $('projectSave').className='warn';
   $('projectSave').textContent=text;

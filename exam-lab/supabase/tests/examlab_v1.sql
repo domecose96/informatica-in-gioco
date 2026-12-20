@@ -199,7 +199,7 @@ begin
   update public.examlab_participants as p
   set record = jsonb_set(
     jsonb_set(
-      jsonb_set(record, '{lastSeen}', to_jsonb(public.examlab_now_ms() - 30000), true),
+      jsonb_set(record, '{lastSeen}', to_jsonb(public.examlab_now_ms() - 60000), true),
       '{blocked}', 'false'::jsonb, true
     ),
     '{approvedAt}', 'null'::jsonb, true
@@ -212,6 +212,45 @@ begin
   student := public.examlab_v1_student('ABC235', student_name, null, class_token, 'join');
   assert student#>>'{record,blocked}' = 'false', 'la riconnessione autorizzata non è stata sbloccata';
   assert student#>>'{record,exits}' = '1', 'il retry del join ha duplicato l’uscita';
+
+  -- Un contatto perso per 30 secondi non sospende più la prova (soglia 45 s).
+  update public.examlab_participants as p
+  set record = jsonb_set(jsonb_set(record, '{lastSeen}', to_jsonb(public.examlab_now_ms() - 30000), true),
+    '{approvedAt}', 'null'::jsonb, true)
+  where p.session_code = 'ABC235' and p.student_name = 'studente.1';
+  student := public.examlab_v1_student('ABC235', student_name, null, class_token, 'join');
+  assert student#>>'{record,blocked}' = 'false', 'un breve calo di rete ha sospeso la prova';
+  assert student#>>'{record,exits}' = '1', 'un breve calo di rete ha contato un’uscita';
+
+  -- Alla scadenza una prova sospesa viene consegnata con il codice del server.
+  update public.examlab_participants as p
+  set record = record || jsonb_build_object('blocked', true, 'code', 'codice salvato',
+    'deadline', public.examlab_now_ms() - 1000)
+  where p.session_code = 'ABC235' and p.student_name = 'studente.1';
+  student := public.examlab_v1_student('ABC235', student_name, null, class_token, 'submit',
+    jsonb_build_object('revision', (student#>>'{record,revision}')::bigint, 'reason', 'time', 'code', 'codice del client'));
+  assert student#>>'{record,reason}' = 'time', 'la prova sospesa non è stata consegnata alla scadenza';
+  assert student#>>'{record,code}' = 'codice salvato', 'alla scadenza deve valere il codice salvato dal server';
+  -- Prima della scadenza la consegna di una prova sospesa resta rifiutata.
+  update public.examlab_participants as p
+  set record = record || jsonb_build_object('blocked', true, 'deadline', public.examlab_now_ms() + 600000)
+  where p.session_code = 'ABC235' and p.student_name = 'studente.2';
+  begin
+    perform public.examlab_v1_student('ABC235', 'studente.2', null, lpad(to_hex(2), 64, '0'), 'submit',
+      '{"reason":"time","code":"x"}'::jsonb);
+    assert false, 'consegna di una prova sospesa accettata prima della scadenza';
+  exception when others then
+    assert sqlerrm = 'EXAM_BLOCKED', 'errore inatteso: ' || sqlerrm;
+  end;
+  -- L’elenco del docente chiude da solo le prove scadute non consegnate.
+  update public.examlab_participants as p
+  set record = record || jsonb_build_object('deadline', public.examlab_now_ms() - 1000)
+  where p.session_code = 'ABC235' and p.student_name = 'studente.3';
+  perform public.examlab_v1_teacher('list', null, '{}'::jsonb);
+  assert (select record->>'reason' from public.examlab_participants q
+    where q.session_code = 'ABC235' and q.student_name = 'studente.3') = 'time', 'prova scaduta non chiusa dall’elenco del docente';
+  assert (select record->>'submitted' from public.examlab_participants q
+    where q.session_code = 'ABC235' and q.student_name = 'studente.4') is null, 'chiusa una prova non ancora scaduta';
 end
 $$;
 
