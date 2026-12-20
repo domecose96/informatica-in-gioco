@@ -840,9 +840,20 @@ function sqlSuggestions(_,end){
 function renderSqlSchema(){$('sqlSchema')?.remove();}
 
 // ---------------------------------------------------------------- Modulo della verifica
-// Con SQL il modulo resta identico agli altri linguaggi: compare solo il pulsante "Database",
-// che scambia il riquadro delle tracce con quello dello script del database.
+// Con SQL il modulo resta identico agli altri linguaggi: nella riga della prima fila compare
+// solo il pulsante "Database", che scambia il riquadro delle tracce con quello dello script.
 let examSqlView=false;
+function examSqlToggle(){
+  let toggle=document.getElementById('examSqlToggle');
+  if(!toggle){
+    toggle=document.createElement('button');
+    toggle.type='button';toggle.id='examSqlToggle';toggle.className='miniBtn';
+    toggle.addEventListener('click',()=>syncExamSqlField(true));
+  }
+  const row=document.querySelector('#variants>.variant .actionsx');
+  if(row&&toggle.parentElement!==row){const file=row.querySelector('input[type=file]');if(file)file.before(toggle);else row.append(toggle);}
+  return toggle;
+}
 function syncExamSqlField(showDatabase=false){
   const field=document.getElementById('examSqlField');
   if(!field)return;
@@ -853,14 +864,9 @@ function syncExamSqlField(showDatabase=false){
   examSqlView=sqlExam&&showDatabase;
   field.hidden=!examSqlView;
   for(const id of ['variants','variantPager'])document.getElementById(id).hidden=examSqlView;
-  const toggle=document.getElementById('examSqlToggle');
+  const toggle=examSqlToggle();
   toggle.hidden=!sqlExam;
-  toggle.textContent=examSqlView?'Torna alle tracce':'Database'+(document.getElementById('examSqlSetup').value.trim()?' ✓':'');
-  toggle.setAttribute('aria-pressed',String(examSqlView));
-  document.getElementById('examTracesTitle').textContent=examSqlView?'Database della verifica':'Tracce della verifica';
-  document.getElementById('examTracesSub').textContent=examSqlView?
-    'Script che crea e riempie le tabelle (CREATE TABLE e INSERT): ogni studente parte da questo database.':
-    'Inserisci il testo per ciascuna fila. Puoi importare anche un file di testo (.txt).';
+  toggle.textContent='Database'+(document.getElementById('examSqlSetup').value.trim()?' ✓':'');
   const note=document.getElementById('examSqlMsg');
   if(note&&!examSqlView){note.textContent='';note.className='mutedx';}
 }
@@ -887,7 +893,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     installMemberHints(cm,()=>sqlHintsEnabled()?{}:null,'sql','SQL',sqlSuggestions,/(?:\b[A-Za-z_]\w+|\w\.\w*)$/);
   }
   $('examLang')?.addEventListener('change',()=>syncExamSqlField(false));
-  $('examSqlToggle')?.addEventListener('click',()=>syncExamSqlField(!examSqlView));
+  $('examSqlBack')?.addEventListener('click',()=>syncExamSqlField(false));
+  // Le file vengono ridisegnate dal modulo: il pulsante torna nella prima riga.
+  if($('variants'))new MutationObserver(()=>{if(!examSqlView)syncExamSqlField(false);}).observe($('variants'),{childList:true});
   if($('examSqlImport'))$('examSqlImport').onclick=()=>{$('examSqlFile').value='';$('examSqlFile').click();};
   if($('examSqlFile'))$('examSqlFile').onchange=async()=>{
     const file=$('examSqlFile').files?.[0];
