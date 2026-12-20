@@ -2235,7 +2235,7 @@ document.addEventListener('pointerdown',e=>{
 window.addEventListener('resize',()=>closeExamSelect(true));
 document.addEventListener('scroll',e=>{if(e.target!==selectPopup)closeExamSelect();},true);
 function syncExamSelects(){
-  for(const select of document.querySelectorAll('#portal select,.archivedTraceDialog select,#workspace #projects')){
+  for(const select of document.querySelectorAll('#portal select,.archivedTraceDialog select,#workspace #projects,#sqlSide select,#sqlPanel select')){
     const sync=examSelects.get(select);
     if(sync)sync();
     else enhanceExamSelect(select);

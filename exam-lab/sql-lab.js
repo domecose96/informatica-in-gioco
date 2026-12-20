@@ -227,6 +227,10 @@ const sqlIcon={
   db:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/></svg>',
   table:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg>',
   view:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>',
+  newTable:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 19.5H5.5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2V12M3.5 9.5h17M9.5 9.5v10M18 15v6M15 18h6"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
   chevron:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
 };
 function sqlSvg(name){const span=document.createElement('span');span.className='sqlSvg';span.innerHTML=sqlIcon[name];return span;}
@@ -236,20 +240,21 @@ function sqlBuild(){
   if(sql.built||!$('codePane')||!$('terminalPane'))return;
   sql.built=true;
   const side=sqlEl('aside',{id:'sqlSide','aria-label':'Database e tabelle'},
-    sqlEl('div',{class:'sqlHead'},sqlEl('span',{text:'DATABASE'}),sqlEl('button',{id:'sqlNewDb',type:'button',title:'Nuovo database','aria-label':'Nuovo database',text:'＋',onclick:sqlNewDatabase})),
-    sqlEl('div',{class:'sqlDbRow'},sqlEl('span',{class:'sqlDbIcon'},sqlSvg('db')),sqlEl('select',{id:'sqlDbs','aria-label':'Database in uso',onchange:e=>sqlSwitch(e.target.value)}),
+    sqlEl('div',{class:'section'},sqlEl('span',{id:'sqlDbTitle',text:'DATABASE LOCALI'}),sqlEl('button',{id:'sqlNewDb',type:'button',title:'Nuovo database','aria-label':'Nuovo database',text:'＋',onclick:sqlNewDatabase})),
+    sqlEl('div',{class:'row'},sqlEl('select',{id:'sqlDbs','aria-label':'Scegli database',onchange:e=>sqlSwitch(e.target.value)}),
       sqlEl('button',{id:'sqlManage',type:'button',title:'Gestisci database','aria-label':'Gestisci database',text:'•••',onclick:e=>sqlDatabaseMenu(e.currentTarget)}),
       sqlEl('button',{id:'sqlReset',type:'button',title:'Riporta il database com\'era all\'inizio della verifica',text:'Ripristina',onclick:sqlResetDatabase})),
-    sqlEl('div',{class:'sqlHead'},sqlEl('span',{text:'TABELLE'}),sqlEl('span',{id:'sqlCount'}),sqlEl('button',{id:'sqlNewTable',type:'button',title:'Scrivi una nuova tabella nell\'editor','aria-label':'Nuova tabella',text:'＋',onclick:sqlNewTable})),
+    sqlEl('div',{class:'row section'},'TABELLE',sqlEl('span',{id:'sqlCount'}),sqlEl('button',{id:'sqlNewTable',type:'button',title:'Nuova tabella: scrive CREATE TABLE nell\'editor','aria-label':'Nuova tabella',onclick:sqlNewTable},sqlSvg('newTable'))),
     sqlEl('div',{id:'sqlTree',role:'tree'}),
-    sqlEl('div',{class:'sqlTransfers'},
-      sqlEl('button',{id:'sqlImport',type:'button',title:'Crea un database da un file .sql, .db o .sqlite',text:'Importa',onclick:()=>{$('sqlFile').value='';$('sqlFile').click();}}),
-      sqlEl('button',{id:'sqlExport',type:'button',title:'Scarica il database come script .sql',text:'Esporta .sql',onclick:sqlExport}),
+    sqlEl('div',{class:'transfers'},
+      sqlEl('button',{id:'sqlImport',type:'button',title:'Importa un database o uno script',onclick:e=>sqlImportMenu(e.currentTarget)},sqlSvg('upload'),'Importa'),
+      sqlEl('button',{id:'sqlExport',type:'button',title:'Scarica il database o lo script',onclick:e=>sqlDownloadMenu(e.currentTarget)},sqlSvg('download'),'Scarica'),
       sqlEl('input',{id:'sqlFile',type:'file',accept:'.sql,.db,.sqlite,.sqlite3,.txt',hidden:true,tabindex:'-1',onchange:sqlImportFile})));
   $('codePane').prepend(side);
-  const toggle=sqlEl('button',{id:'sqlToggle',type:'button',title:'Mostra o nascondi database e tabelle','aria-label':'Mostra o nascondi database e tabelle',
-    onclick:()=>{$('codePane').classList.toggle('sqlSideOpen');$('codePane').classList.toggle('sqlSideClosed',!$('codePane').classList.contains('sqlSideOpen')&&innerWidth>=760);cm?.refresh();}},sqlSvg('db'));
+  const toggle=sqlEl('button',{id:'sqlToggle',type:'button',title:'Database e tabelle','aria-label':'Mostra o nascondi database e tabelle',
+    onclick:()=>{const pane=$('codePane');pane.classList.toggle(pane.clientWidth<575?'sqlSideOpen':'sqlSideClosed');cm?.refresh();}},sqlSvg('menu'));
   $('codePane').querySelector(':scope>.bar')?.prepend(toggle);
+  $('codePane').querySelector(':scope>.bar')?.after(sqlEl('div',{id:'sqlCrumb'}));
   const tabs=sqlEl('div',{class:'sqlTabs',role:'tablist'},
     ...[['results','Risultati'],['browse','Sfoglia'],['structure','Struttura']].map(([view,label])=>sqlEl('button',{type:'button',role:'tab','data-view':view,text:label,onclick:()=>sqlShowView(view)})));
   const panel=sqlEl('div',{id:'sqlPanel'},tabs,
@@ -324,6 +329,7 @@ function sqlRender(){
   select.disabled=exam;
   for(const id of ['sqlNewDb','sqlManage','sqlNewTable','sqlImport','sqlExport'])$(id).hidden=exam;
   $('sqlReset').hidden=!exam;
+  $('sqlDbTitle').textContent=exam?'DATABASE DELLA VERIFICA':'DATABASE LOCALI';
   $('sqlReset').disabled=!!examCtx?.finished;
   const tables=db?.schema||[];
   $('sqlCount').textContent=tables.length?String(tables.length):'';
@@ -334,18 +340,19 @@ function sqlRender(){
   }else{
     tree.replaceChildren(...tables.map(table=>{
       const key=db.name+'\u0000'+table.name,open=sql.expanded.has(key);
-      const node=sqlEl('div',{class:'sqlNode'+(sql.table===table.name?' active':''),role:'treeitem','aria-expanded':String(open)},
-        sqlEl('button',{class:'sqlChevron'+(open?' open':''),type:'button','aria-label':(open?'Chiudi ':'Apri ')+table.name,onclick:()=>{open?sql.expanded.delete(key):sql.expanded.add(key);sqlRender();}},sqlSvg('chevron')),
-        sqlEl('button',{class:'sqlName',type:'button',title:table.type==='view'?'Vista: apri i dati':'Apri i dati della tabella',onclick:()=>sqlOpenTable(table.name,'browse')},
-          sqlSvg(table.type==='view'?'view':'table'),sqlEl('span',{text:table.name}),table.rows!==null?sqlEl('small',{text:String(table.rows)}):null),
+      const node=sqlEl('div',{class:'node'+(sql.table===table.name?' active':''),role:'treeitem','aria-expanded':String(open)},
+        sqlEl('button',{class:'filename',type:'button',title:'Apri '+table.name,onclick:()=>{if(open&&sql.table===table.name){sql.expanded.delete(key);sqlRender();}else{sql.expanded.add(key);sqlOpenTable(table.name,sql.view==='structure'?'structure':'browse');}}},
+          sqlEl('span',{class:'branch',text:open?'⌄':'›'}),sqlSvg(table.type==='view'?'view':'table'),sqlEl('span',{class:'sqlLabel',text:table.name}),
+          table.rows!==null?sqlEl('small',{text:String(table.rows),title:sqlRows(table.rows)}):null),
         sqlEl('button',{class:'more',type:'button',text:'•••',title:'Azioni sulla tabella','aria-label':'Azioni su '+table.name,onclick:e=>sqlTableMenu(e.currentTarget,table)}));
       if(!open)return node;
-      const columns=sqlEl('div',{class:'sqlColumns',role:'group'},...table.columns.map(column=>sqlEl('div',{class:'sqlColumn',title:[column.name,column.type,column.pk?'chiave primaria':'',column.fk?'→ '+column.fk:'',column.notnull?'NOT NULL':''].filter(Boolean).join(' · ')},
+      return sqlEl('div',{class:'sqlGroup'},node,...table.columns.map(column=>sqlEl('div',{class:'node sqlColumn',title:[column.name,column.type,column.pk?'chiave primaria':'',column.fk?'→ '+column.fk:'',column.notnull?'NOT NULL':''].filter(Boolean).join(' · ')},
         sqlEl('span',{class:'sqlKey'+(column.pk?' pk':column.fk?' fk':''),text:column.pk?'PK':column.fk?'FK':''}),
         sqlEl('span',{class:'sqlColName',text:column.name}),sqlEl('span',{class:'sqlColType',text:column.type.toLowerCase()}))));
-      return sqlEl('div',{class:'sqlGroup'},node,columns);
     }));
   }
+  $('sqlCrumb').textContent=(exam?'Database della verifica':db?.name||'')+(typeof filename==='function'?' / '+filename():'');
+  if(typeof syncExamSelects==='function')syncExamSelects();
   for(const button of document.querySelectorAll('#sqlPanel .sqlTabs button'))button.setAttribute('aria-selected',String(button.dataset.view===sql.view));
   for(const [view,id] of [['results','sqlResults'],['browse','sqlBrowse'],['structure','sqlStructure']])$(id).hidden=sql.view!==view;
 }
@@ -421,11 +428,6 @@ function sqlDatabaseMenu(anchor){
       const name=await sqlAsk({title:'Rinomina database',value:db.name,ok:'Rinomina',check:value=>sqlNameProblem(value,sql.free.filter(item=>item!==db))});
       if(name){db.name=name;sqlRender();}
     }],
-    ['Esporta .sql',sqlExport],
-    ['Scarica file .sqlite',async()=>{
-      try{const d=await db.call('bytes');sqlDownload(db.name+'.sqlite',d.bytes,'application/vnd.sqlite3');}
-      catch(e){sqlNotice('Download non riuscito: '+e.message,'error');}
-    }],
     ['Azzera database',async()=>{
       if(!await sqlAsk({title:'Azzerare '+db.name+'?',text:'Tutte le tabelle e i dati di questo database vengono cancellati.',ok:'Azzera',danger:true}))return;
       db.snapshot=null;
@@ -444,6 +446,25 @@ function sqlDatabaseMenu(anchor){
       sqlRender();
       if(sql.view!=='results')sqlShowView(sql.view);
     },true],
+  ]);
+}
+function sqlImportMenu(anchor){
+  if(sql.running||examCtx)return;
+  sqlMenu(anchor,[
+    ['Database da file (.sql, .db, .sqlite)',()=>{$('sqlFile').value='';$('sqlFile').click();}],
+    ['Script nell\'editor (.sql)',()=>$('loadSource').click()],
+  ]);
+}
+function sqlDownloadMenu(anchor){
+  const db=sql.current;
+  if(!db||sql.running||examCtx)return;
+  sqlMenu(anchor,[
+    ['Database '+db.name+' (.sql)',sqlExport],
+    ['Database '+db.name+' (.sqlite)',async()=>{
+      try{const d=await db.call('bytes');sqlDownload(db.name+'.sqlite',d.bytes,'application/vnd.sqlite3');}
+      catch(e){sqlNotice('Download non riuscito: '+e.message,'error');}
+    }],
+    ['Script dell\'editor ('+(typeof filename==='function'?filename():'main.sql')+')',()=>$('downloadSource').click()],
   ]);
 }
 function sqlTableMenu(anchor,table){
