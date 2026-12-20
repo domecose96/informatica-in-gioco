@@ -230,6 +230,7 @@ const sqlIcon={
   upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>',
   download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>',
   newTable:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 19.5H5.5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2V12M3.5 9.5h17M9.5 9.5v10M18 15v6M15 18h6"/></svg>',
+  newDb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="10.5" cy="5.5" rx="7" ry="2.6"/><path d="M3.5 5.5v12c0 1.4 3.1 2.6 7 2.6M17.5 5.5V11M3.5 11.5c0 1.4 3.1 2.6 7 2.6M18 15v6M15 18h6"/></svg>',
   menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
   chevron:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
 };
@@ -244,7 +245,8 @@ function sqlBuild(){
     sqlEl('div',{class:'row'},sqlEl('select',{id:'sqlDbs','aria-label':'Scegli database',onchange:e=>sqlSwitch(e.target.value)}),
       sqlEl('button',{id:'sqlManage',type:'button',title:'Gestisci database','aria-label':'Gestisci database',text:'•••',onclick:e=>sqlDatabaseMenu(e.currentTarget)}),
       sqlEl('button',{id:'sqlReset',type:'button',title:'Riporta il database com\'era all\'inizio della verifica',text:'Ripristina',onclick:sqlResetDatabase})),
-    sqlEl('div',{class:'row section'},'TABELLE',sqlEl('span',{id:'sqlCount'}),sqlEl('button',{id:'sqlNewTable',type:'button',title:'Nuova tabella: scrive CREATE TABLE nell\'editor','aria-label':'Nuova tabella',onclick:sqlNewTable},sqlSvg('newTable'))),
+    sqlEl('div',{class:'row section'},'TABELLE',sqlEl('span',{id:'sqlCount'}),sqlEl('button',{id:'sqlNewTable',type:'button',title:'Nuova tabella: scrive CREATE TABLE nell\'editor','aria-label':'Nuova tabella',onclick:sqlNewTable},sqlSvg('newTable')),
+      sqlEl('button',{id:'sqlNewDb2',type:'button',title:'Nuovo database','aria-label':'Nuovo database',onclick:sqlNewDatabase},sqlSvg('newDb'))),
     sqlEl('div',{id:'sqlTree',role:'tree'}),
     sqlEl('div',{class:'transfers'},
       sqlEl('button',{id:'sqlImport',type:'button',title:'Importa un database o uno script',onclick:e=>sqlImportMenu(e.currentTarget)},sqlSvg('upload'),'Importa'),
@@ -327,7 +329,7 @@ function sqlRender(){
   select.replaceChildren(...(exam?[sql.exam]:sql.free).filter(Boolean).map((item,i)=>sqlEl('option',{value:String(i),text:item.name})));
   select.value=String(exam?0:sql.free.indexOf(sql.current));
   select.disabled=exam;
-  for(const id of ['sqlNewDb','sqlManage','sqlNewTable','sqlImport','sqlExport'])$(id).hidden=exam;
+  for(const id of ['sqlNewDb','sqlNewDb2','sqlManage','sqlNewTable','sqlImport','sqlExport'])$(id).hidden=exam;
   $('sqlReset').hidden=!exam;
   $('sqlDbTitle').textContent=exam?'DATABASE DELLA VERIFICA':'DATABASE LOCALI';
   $('sqlReset').disabled=!!examCtx?.finished;

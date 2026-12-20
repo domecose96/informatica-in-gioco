@@ -14,13 +14,15 @@
 #editorApp.sqlMode #sqlCrumb{display:block;flex-shrink:0;font-size:12px;padding:6px 12px;color:#a1b3c9;border-bottom:1px solid #1c2635;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #editorApp.sqlMode #sqlSide{--muted:#a1b3c9;display:flex;flex-direction:column;position:absolute;inset:44px auto 0 0;width:var(--sql-side);box-sizing:border-box;background:#121b29;border-right:1px solid var(--line);padding:0 8px 8px;z-index:6;overflow:auto}
 @container (min-width:575px){
-  #editorApp.sqlMode #codePane:not(.sqlSideClosed) :is(#sqlCrumb,.edit,#editorSearch){margin-left:var(--sql-side)}
+  #editorApp.sqlMode #codePane:not(.sqlSideClosed) :is(#sqlCrumb,.edit,#editorSearch){margin-left:var(--sql-side)!important}
   #editorApp.sqlMode #codePane.sqlSideClosed #sqlSide{display:none}
 }
 @container (max-width:574.99px){
   #editorApp.sqlMode #codePane:not(.sqlSideOpen) #sqlSide{display:none}
   #editorApp.sqlMode #sqlSide{width:min(270px,94%);box-shadow:8px 0 22px #0005}
 }
+/* Il margine dei progetti Java (#workspace ~ .edit) non vale in SQL. */
+#editorApp.sqlMode #codePane :is(#sqlCrumb,.edit,#editorSearch){margin-left:0!important}
 #sqlSide [hidden]{display:none!important}
 #sqlSide button{margin:0}
 #sqlSide .section{display:flex;align-items:center;flex-shrink:0;gap:6px;margin:5px 2px;height:29px;letter-spacing:1.15px;font-size:10px;font-weight:750;color:var(--muted)}
@@ -28,12 +30,12 @@
 #sqlSide .row{display:flex;align-items:center;gap:6px}
 #sqlSide .examSelect{flex:1;min-width:0}
 #sqlSide .examSelectTrigger,#sqlSide #sqlDbs{height:31px;padding:0 8px;font-size:12px}
-#sqlSide :is(#sqlNewDb,#sqlNewTable,#sqlManage,.more){flex:none;display:grid;place-items:center;min-width:0;min-height:0;width:24px;height:24px;margin:0;padding:0!important;border-radius:5px;background:transparent;border:0;color:#9aacc2;font:600 10px/1 system-ui;letter-spacing:0}
+#sqlSide :is(#sqlNewDb,#sqlNewDb2,#sqlNewTable,#sqlManage,.more){flex:none;display:grid;place-items:center;min-width:0;min-height:0;width:24px;height:24px;margin:0;padding:0!important;border-radius:5px;background:transparent;border:0;color:#9aacc2;font:600 10px/1 system-ui;letter-spacing:0}
 #sqlSide #sqlNewDb,#sqlSide #sqlNewTable{margin-left:auto}
 #sqlSide #sqlNewDb{font-size:18px;color:#ffac69}
-#sqlSide #sqlNewTable svg{width:16px;height:16px}
+#sqlSide :is(#sqlNewTable,#sqlNewDb2) svg{width:16px;height:16px}
 #sqlSide #sqlManage{width:30px;height:30px;border:1px solid #35485f;background:#1b2737}
-#sqlSide :is(#sqlNewDb,#sqlNewTable,#sqlManage,.more):hover{background:#37465a;color:#fff}
+#sqlSide :is(#sqlNewDb,#sqlNewDb2,#sqlNewTable,#sqlManage,.more):hover{background:#37465a;color:#fff}
 #sqlSide #sqlReset{height:31px;padding:0 10px;font-size:12px;border-radius:7px}
 #sqlSide #sqlCount{padding:1px 6px;border-radius:9px;background:#1f2c3e;color:#c8d6e6;font-size:10px;letter-spacing:0}
 #sqlSide #sqlCount:empty{display:none}
