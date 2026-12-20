@@ -136,7 +136,7 @@ def page(title, description, depth, body, kicker, trail):
 <p class="kicker">{escape(kicker)}</p>
 {body}
 </main>
-<footer class="site-foot"><a href="{up}../../index.html">Informatica in Gioco</a> · <a href="{up}../../privacy.html">Privacy</a> · <a href="{up}../../cookie.html">Cookie</a> · <a href="{up}../../termini.html">Termini d’uso</a></footer>
+<footer class="site-foot"><a href="{up}../../index.html">Informatica in Gioco</a> · <a href="{up}autore/index.html">Chi ha creato il corso</a> · <a href="{up}../../privacy.html">Privacy</a> · <a href="{up}../../cookie.html">Cookie</a> · <a href="{up}../../termini.html">Termini d’uso</a></footer>
 </body>
 </html>
 """
