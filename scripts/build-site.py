@@ -13,11 +13,19 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist"
 GOATCOUNTER_SNIPPET = '<script data-goatcounter="https://domecose.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
 STANDARD_SECTIONS = {"home-assets", "lezioni", "exam-lab"}
-IGNORED = shutil.ignore_patterns(
-    ".DS_Store", ".*", "__pycache__", "tests", "test", "scripts", "tools", "docs", "supabase",
-    "node_modules", "tools", "supabase", "*.md", "*.sql",
+_IGNORED_PATTERNS = shutil.ignore_patterns(
+    ".DS_Store", ".*", "__pycache__", "tests", "test", "scripts", "tools", "docs",
+    "node_modules", "*.md", "*.sql",
     "soluzioni", "soluzioni-docente.json", "robot-soluzioni-docente.js",
 )
+
+
+def IGNORED(directory, names):
+    """Esclude i file locali; la cartella supabase/ (migrazioni) sì, vendor/supabase/ (libreria) no."""
+    ignored = set(_IGNORED_PATTERNS(directory, names))
+    if Path(directory).name != "vendor" and "supabase" in names:
+        ignored.add("supabase")
+    return ignored
 
 
 def public_sections():

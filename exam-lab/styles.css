@@ -1286,3 +1286,8 @@ span.CodeMirror-selectedtext { background: none; }
 #portal #monitorBody .exTable button.monitorSubmissionIcon.monitorMore{display:grid;place-items:center;box-sizing:border-box;flex:none;width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;padding:0;line-height:1}
 #portal #monitorBody .monitorMore .iconGlyph{display:grid;place-items:center;width:19px;height:19px}
 #portal #monitorBody .monitorMore .iconGlyph svg{display:block;width:19px;height:19px}
+
+/* Link alle informazioni legali nelle schermate di accesso */
+.legalLinks{margin:calc(18 * var(--u)) auto 0;text-align:center;font-size:calc(13 * var(--u));color:#8fa3b8}
+.legalLinks a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.legalLinks a:hover,.legalLinks a:focus-visible{color:#e6eef7}
