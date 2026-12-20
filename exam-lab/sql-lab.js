@@ -840,11 +840,29 @@ function sqlSuggestions(_,end){
 function renderSqlSchema(){$('sqlSchema')?.remove();}
 
 // ---------------------------------------------------------------- Modulo della verifica
-function syncExamSqlField(){
+// Con SQL il modulo resta identico agli altri linguaggi: compare solo il pulsante "Database",
+// che scambia il riquadro delle tracce con quello dello script del database.
+let examSqlView=false;
+function syncExamSqlField(showDatabase=false){
   const field=document.getElementById('examSqlField');
-  if(field)field.hidden=document.getElementById('examLang').value!=='sql';
+  if(!field)return;
+  const sqlExam=document.getElementById('examLang').value==='sql';
+  // Il riquadro del database prende l'altezza di quello delle tracce: la pagina non si sposta.
+  const variants=document.getElementById('variants');
+  if(showDatabase&&variants.offsetHeight)field.style.height=variants.offsetHeight+'px';
+  examSqlView=sqlExam&&showDatabase;
+  field.hidden=!examSqlView;
+  for(const id of ['variants','variantPager'])document.getElementById(id).hidden=examSqlView;
+  const toggle=document.getElementById('examSqlToggle');
+  toggle.hidden=!sqlExam;
+  toggle.textContent=examSqlView?'Torna alle tracce':'Database'+(document.getElementById('examSqlSetup').value.trim()?' ✓':'');
+  toggle.setAttribute('aria-pressed',String(examSqlView));
+  document.getElementById('examTracesTitle').textContent=examSqlView?'Database della verifica':'Tracce della verifica';
+  document.getElementById('examTracesSub').textContent=examSqlView?
+    'Script che crea e riempie le tabelle (CREATE TABLE e INSERT): ogni studente parte da questo database.':
+    'Inserisci il testo per ciascuna fila. Puoi importare anche un file di testo (.txt).';
   const note=document.getElementById('examSqlMsg');
-  if(note){note.textContent='';note.className='mutedx';}
+  if(note&&!examSqlView){note.textContent='';note.className='mutedx';}
 }
 function tryExamSql(){
   const note=$('examSqlMsg'),setup=$('examSqlSetup').value;
@@ -868,7 +886,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(typeof cm!=='undefined'&&cm&&typeof installMemberHints==='function'){
     installMemberHints(cm,()=>sqlHintsEnabled()?{}:null,'sql','SQL',sqlSuggestions,/(?:\b[A-Za-z_]\w+|\w\.\w*)$/);
   }
-  $('examLang')?.addEventListener('change',syncExamSqlField);
+  $('examLang')?.addEventListener('change',()=>syncExamSqlField(false));
+  $('examSqlToggle')?.addEventListener('click',()=>syncExamSqlField(!examSqlView));
   if($('examSqlImport'))$('examSqlImport').onclick=()=>{$('examSqlFile').value='';$('examSqlFile').click();};
   if($('examSqlFile'))$('examSqlFile').onchange=async()=>{
     const file=$('examSqlFile').files?.[0];
@@ -878,6 +897,6 @@ window.addEventListener('DOMContentLoaded',()=>{
     tryExamSql();
   };
   if($('examSqlTry'))$('examSqlTry').onclick=tryExamSql;
-  syncExamSqlField();
+  syncExamSqlField(false);
   if(typeof lang!=='undefined')sqlSyncMode();
 });
