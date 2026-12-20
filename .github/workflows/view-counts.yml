@@ -9,7 +9,7 @@ on:
     paths:
       - .github/workflows/view-counts.yml
       - scripts/fetch-view-counts.py
-      - home-assets/feedback.js
+      - home/assets/scripts/feedback.js
 
 permissions:
   contents: write

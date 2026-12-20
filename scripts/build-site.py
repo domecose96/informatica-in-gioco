@@ -14,7 +14,7 @@ from site_seo import LEGACY_REDIRECTS, ORIGIN, nonpublic_path, optimize
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist"
 GOATCOUNTER_SNIPPET = '<script data-goatcounter="https://domecose.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
-STANDARD_SECTIONS = {"home-assets", "lezioni", "exam-lab"}
+STANDARD_SECTIONS = {"home", "legale", "lezioni", "exam-lab"}
 _IGNORED_PATTERNS = shutil.ignore_patterns(
     ".DS_Store", ".*", "__pycache__", "tests", "test", "scripts", "tools", "docs",
     "node_modules", "*.md", "*.sql",
@@ -25,18 +25,17 @@ _IGNORED_PATTERNS = shutil.ignore_patterns(
 def IGNORED(directory, names):
     """Esclude i file locali; la cartella supabase/ (migrazioni) sì, vendor/supabase/ (libreria) no."""
     ignored = set(_IGNORED_PATTERNS(directory, names))
+    if Path(directory) == ROOT / "home" / "assets":
+        ignored.discard("scripts")
     if Path(directory).name != "vendor" and "supabase" in names:
         ignored.add("supabase")
     return ignored
 
 
 def public_sections():
-    return sorted(
-        folder for folder in ROOT.iterdir()
-        if folder.is_dir() and folder.name not in (*STANDARD_SECTIONS, OUTPUT.name, "dist")
-        and (folder / "index.html").is_file()
-        and not nonpublic_path(f"{folder.name}/index.html")
-    )
+    return sorted(folder for folder in (ROOT / "giochi").iterdir()
+                  if folder.is_dir() and folder.name != "domecose-8086"
+                  and (folder / "index.html").is_file())
 
 
 def find_esbuild():
@@ -82,35 +81,39 @@ def build():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     OUTPUT.mkdir()
-    shutil.copy2(ROOT / "domecose.svg", OUTPUT / "domecose.svg")
+    shutil.copy2(ROOT / "home" / "assets" / "brand" / "domecose.svg", OUTPUT / "domecose.svg")  # Legacy logo URL
     for page in sorted(ROOT.glob("*.html")):
         if not page.name.startswith((".", "_")):
             shutil.copy2(page, OUTPUT / page.name)
     for name in sorted(STANDARD_SECTIONS):
         shutil.copytree(ROOT / name, OUTPUT / name, ignore=IGNORED)
     for source in public_sections():
-        target = OUTPUT / source.name
-        target.mkdir()
-        for file in source.iterdir():
-            if file.is_file() and file.suffix in (".html", ".css", ".js"):
-                shutil.copy2(file, target / file.name)
-            if file.is_dir() and (file.name in {"assets", "vendor", "runtime", "shared"} or (
-                not nonpublic_path(f"{source.name}/{file.name}/index.html")
-                and any(file.rglob("*.html"))
-            )):
-                shutil.copytree(file, target / file.name, ignore=IGNORED)
+        shutil.copytree(source, OUTPUT / "giochi" / source.name, ignore=IGNORED)
     (OUTPUT / ".nojekyll").touch()
     (OUTPUT / "CNAME").write_text(ORIGIN.removeprefix("https://") + "\n", encoding="utf-8")
     # Preserve shared/bookmarked old URLs, including exercise IDs and anchors.
     for name, destination in LEGACY_REDIRECTS.items():
+        (OUTPUT / name).parent.mkdir(parents=True, exist_ok=True)
         (OUTPUT / name).write_text(f'''<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>location.replace("{destination}" + location.search + location.hash);</script>
 </head><body><p><a href="{destination}">Apri il gioco</a></p></body></html>
 ''')
+    # Keep previously shared game URLs working after the source reorganization.
+    for source in public_sections():
+        for page in (OUTPUT / "giochi" / source.name).rglob("*.html"):
+            relative = page.relative_to(OUTPUT / "giochi" / source.name)
+            old = OUTPUT / source.name / relative
+            old.parent.mkdir(parents=True, exist_ok=True)
+            destination = os.path.relpath(page, old.parent).replace(os.sep, "/")
+            html = ('<!doctype html><html lang="it"><head><meta charset="utf-8">'
+                    '<meta name="robots" content="noindex">'
+                    f'<script>location.replace("{destination}" + location.search + location.hash);</script>'
+                    f'</head><body><a href="{destination}">Apri la pagina</a></body></html>')
+            old.write_text(html, encoding="utf-8")
     optimize(OUTPUT)
     minify(OUTPUT)
-    feedback = (ROOT / "home-assets" / "feedback.js").read_text(encoding="utf-8")
+    feedback = (ROOT / "home" / "assets" / "scripts" / "feedback.js").read_text(encoding="utf-8")
     counted_pages = set(re.findall(r"^    \['([^']+/index\.html)', '[^']+'\],?$", feedback, re.M))
     # Fingerprint Exam Lab assets in the published HTML. Browsers otherwise
     # tend to retain the large CSS/JS files while iterating through Live Server.

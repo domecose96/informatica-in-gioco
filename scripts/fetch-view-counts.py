@@ -28,7 +28,7 @@ def fetch_count(path):
 
 
 if __name__ == '__main__':
-    source = Path(__file__).resolve().parents[1] / 'home-assets' / 'feedback.js'
+    source = Path(__file__).resolve().parents[1] / 'home' / 'assets' / 'scripts' / 'feedback.js'
     paths = re.findall(r"^    \['([^']+/index\.html)', '[^']+'\],?$", source.read_text(), re.M)
     if not paths:
         sys.exit('Nessuna scheda con contatore trovata.')

@@ -61,7 +61,7 @@ home_assets = {(ROOT / unquote(urlsplit(ref).path)).resolve()
                if not urlsplit(ref).scheme and urlsplit(ref).path}
 
 for name in GAMES:
-    game = ROOT / name
+    game = ROOT / "giochi" / name
     used = check_folder(game, game)
     used.update(asset for asset in home_assets if asset.is_relative_to(game))
     # Battery images are selected dynamically at runtime.

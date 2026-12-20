@@ -41,9 +41,9 @@ jobs:
           test -f dist/CNAME
           test -f dist/.nojekyll
           test -f dist/exam-lab/index.html
-          test -f dist/java-missions/index.html
-          test -f dist/java-missions/missione-01/index.html
-          test -f dist/java-missions/missione-02/index.html
+          test -f dist/giochi/java-missions/index.html
+          test -f dist/giochi/java-missions/missione-01/index.html
+          test -f dist/giochi/java-missions/missione-02/index.html
           test ! -f dist/lezioni/assembly/index.html
           test ! -d dist/il-calendario-del-codice
           grep -qx 'www.domecose.it' dist/CNAME

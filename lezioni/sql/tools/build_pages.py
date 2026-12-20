@@ -251,7 +251,7 @@ def index_page(items):
                 "Corso SQL · Programma", trail)
 
 
-ARCHIVIO_NOTE = ('<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../archivio-ombra/index.html">'
+ARCHIVIO_NOTE = ('<p class="tip">Vuoi allenare questi comandi giocando? In <a href="../../../../giochi/archivio-ombra/index.html">'
                  'Archivio Ombra</a> risolvi casi investigativi scrivendo vere query SQL.</p>')
 
 

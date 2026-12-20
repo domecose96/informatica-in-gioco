@@ -18,8 +18,8 @@ try{if(new URLSearchParams(location.search).get('riprendi')==='1'){const r=JSON.
 try{const params=new URLSearchParams(location.search),id=params.get('lezione');const index=id==null||params.get('riprendi')==='1'?-1:lessons.findIndex(l=>String(l.id)===id);if(index>=0){lessonIndex=index;stepIndex=0;mode='guide';}}catch(e){}
 // Restore the actual site branding when running under DomeCose. Local copies remain available offline.
 if(['www.domecose.it','domecose.it'].includes(location.hostname)){
-  const logo=document.querySelector('.brand-link img');logo.onerror=()=>{logo.onerror=null;logo.src='assets/favicon.svg';};logo.src='/domecose.svg';
-  document.querySelector('link[rel="icon"]').href='/home-assets/favicon-glass.svg';
+  const logo=document.querySelector('.brand-link img');logo.onerror=()=>{logo.onerror=null;logo.src='assets/favicon.svg';};logo.src='/home/assets/brand/domecose.svg';
+  document.querySelector('link[rel="icon"]').href='/home/assets/brand/favicon-glass.svg';
 }
 render();
 SQL_I18N.init();

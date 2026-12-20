@@ -6,12 +6,12 @@
 <title>Corso SQL in classe · Guida per i docenti | DomeCose</title>
 <meta name="description" content="Come usare il corso SQL interattivo in classe: percorso per moduli, schema di una lezione, link diretti alle lezioni e verifiche con Exam Lab.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../pagine.css">
+<link rel="stylesheet" href="../pagine.css?v=sql-header-7">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('domecose-home-theme')==='dark'?'dark':'light'}catch(e){}</script>
 </head>
 <body>
-<header class="site-head"><a class="brand" href="../../../index.html"><img src="../../../domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a>
-<nav aria-label="Corso SQL"><a href="../index.html">Corso interattivo</a><a href="../programma/index.html">Programma</a><a href="index.html">Per i docenti</a></nav></header>
+<header class="site-head sql-course-header"><div class="sql-brand-group"><a class="brand" href="../../../index.html"><img src="../../../home/assets/brand/domecose.svg" alt="" width="22" height="22"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="sql-brand-course">Corso SQL</span></div>
+<nav aria-label="Corso SQL"><a href="../index.html">Corso interattivo</a><a href="../programma/index.html">Programma</a><a href="index.html" aria-current="page">Per i docenti</a><details class="language-menu" id="languageMenu"><summary id="languageTrigger" aria-label="Cambia lingua" title="Cambia lingua"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg><span id="languageCode">IT</span><svg class="language-chevron" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></summary><div class="language-list" id="languageList"><div class="language-heading">Lingua</div><button type="button" data-language="it"><span class="lang-abbr">IT</span><span class="language-name" lang="it">Italiano</span><span class="language-check"></span></button><button type="button" data-language="en"><span class="lang-abbr">EN</span><span class="language-name" lang="en">English</span><span class="language-check"></span></button><button type="button" data-language="fr"><span class="lang-abbr">FR</span><span class="language-name" lang="fr">Français</span><span class="language-check"></span></button></div></details></nav></header>
 <main class="page">
 <p class="kicker">Corso SQL · Guida per i docenti</p>
 <h1>Il corso SQL in classe</h1>
@@ -45,28 +45,31 @@
 <li><b>Apertura, 10 minuti.</b> Proietta la lezione in modalità <i>Spiegazione</i> a schermo intero (<code>Alt</code>+<code>F</code>). Esegui gli esempi e commenta le visualizzazioni: righe incluse ed escluse, ordine logico delle clausole nella barra in basso.</li>
 <li><b>Esercitazione, 15–20 minuti.</b> Gli studenti aprono la stessa lezione sul proprio dispositivo e svolgono l’<i>Esercitazione</i>. Si esegue con <code>Ctrl</code>+<code>Invio</code> e si verifica con <code>Ctrl</code>+<code>Shift</code>+<code>Invio</code>.</li>
 <li><b>Sfida, 15 minuti.</b> La <i>Sfida</i> non ha il codice di partenza: è adatta al lavoro a coppie o come controllo rapido individuale.</li>
-<li><b>Chiusura, 10 minuti.</b> Confronto delle soluzioni alla lavagna; chi ha finito prova le varianti nel laboratorio o un caso di <a href="../../../archivio-ombra/index.html">Archivio Ombra</a>, il gioco investigativo in cui si risolvono misteri con query SQL.</li>
+<li><b>Chiusura, 10 minuti.</b> Confronto delle soluzioni alla lavagna; chi ha finito prova le varianti nel laboratorio o un caso di <a href="../../../giochi/archivio-ombra/index.html">Archivio Ombra</a>, il gioco investigativo in cui si risolvono misteri con query SQL.</li>
 </ol>
 <div class="tip"><b>Link diretti.</b> Ogni pagina del <a href="../programma/index.html">programma</a> ha il pulsante <i>Apri la lezione interattiva</i>, che porta gli studenti direttamente alla lezione giusta (indirizzo <code>…/lezioni/sql/?lezione=</code> seguito dal numero). Puoi condividerlo sul registro elettronico o in un QR code.</div>
 
 <h2>Verifiche con Exam Lab</h2>
 <p><a href="../../../exam-lab/index.html">Exam Lab</a> è l’ambiente per verifiche di programmazione dello stesso sito: il docente crea la verifica e le classi, avvia una sessione con un codice, assegna le file (in alternanza o a caso) e segue le consegne nel monitoraggio live. Durante la prova lo studente lavora a schermo intero, con timer e traccia sempre visibile, e le uscite vengono registrate.</p>
-<div class="note"><b>Da sapere.</b> Oggi Exam Lab esegue C, C++, Python e Java, ma non SQL. Le query si scrivono quindi come testo e si correggono a parte.</div>
+<div class="note"><b>Da sapere.</b> Exam Lab esegue anche SQL (SQLite, direttamente nel browser). Nella verifica scrivi o importi lo script del database (CREATE TABLE e INSERT) e lo provi con <i>Prova il database</i>: ogni studente parte da quelle tabelle, esegue le query e vede i risultati in tabella, con gli errori spiegati in italiano. Puoi decidere tu se permettere i suggerimenti di completamento.</div>
 <p>Un modo per usarli insieme:</p>
 <ol>
 <li><b>Allenamento nel corso.</b> Nelle lezioni precedenti gli studenti completano Esercitazioni e Sfide del modulo. I progressi restano salvati nel browser del dispositivo, e lo studente li vede anche nel pannello <i>Il tuo percorso</i> della home.</li>
-<li><b>Verifica in Exam Lab.</b> Crea una verifica e scrivi nella traccia di ogni fila le richieste, riferite alle stesse tabelle del corso (per esempio <i>«Mostra nome e città dei clienti di Milano in ordine alfabetico»</i>). Lo studente scrive una query per ogni richiesta nel file della prova.</li>
-<li><b>Correzione.</b> Dalla sezione File verifiche scarichi le consegne (anche in ZIP). Per controllare una query, incollala nel laboratorio della lezione corrispondente: il risultato si confronta subito con quello atteso.</li>
+<li><b>Verifica in Exam Lab.</b> Crea una verifica SQL, carica lo script con le stesse tabelle del corso e scrivi nella traccia di ogni fila le richieste (per esempio <i>«Mostra nome e città dei clienti di Milano in ordine alfabetico»</i>). Lo studente scrive ed esegue una query per ogni richiesta nel file della prova e vede subito il risultato.</li>
+<li><b>Correzione.</b> Dalla sezione File verifiche scarichi le consegne (anche in ZIP). Per controllare una query puoi eseguirla nel laboratorio libero di Exam Lab, importando lo stesso script, oppure incollarla nel laboratorio della lezione corrispondente.</li>
 </ol>
-<p>Per una prova di programmazione vera e propria, Exam Lab resta lo strumento naturale per C, C++, Python e Java; il corso SQL copre la parte di basi di dati.</p>
+<p>Il corso SQL serve per imparare ed esercitarsi; Exam Lab per le verifiche, in SQL come in C, C++, Python e Java.</p>
 
 <h2>Cose da sapere prima di usarlo</h2>
 <ul>
 <li><b>Nessun registro docente.</b> I progressi sono salvati solo nel browser del singolo dispositivo: cambiando computer, o cancellando i dati del browser, si riparte. Per valutare usa la Sfida in classe o Exam Lab.</li>
 <li><b>È un simulatore didattico, non un DBMS completo.</b> Rispetto a MySQL o SQLite alcune scelte sono più rigorose: le colonne non aggregate devono comparire in GROUP BY, il confronto tra numero e testo non converte i tipi e <code>7 / 2</code> vale 3,5. L’operatore <code>||</code> non è supportato; CASE sì.</li>
-<li><b>Privacy.</b> Il corso non chiede dati personali. Per i dettagli su statistiche e archiviazione locale consulta l’<a href="../../../privacy.html">informativa privacy</a> e la pagina sui <a href="../../../cookie.html">cookie</a>.</li>
+<li><b>Privacy.</b> Il corso non chiede dati personali. Per i dettagli su statistiche e archiviazione locale consulta l’<a href="../../../legale/privacy.html">informativa privacy</a> e la pagina sui <a href="../../../legale/cookie.html">cookie</a>.</li>
 </ul>
 </main>
-<footer class="site-foot"><a href="../../../index.html">Informatica in Gioco</a> · <a href="../autore/index.html">Chi ha creato il corso</a> · <a href="../../../privacy.html">Privacy</a> · <a href="../../../cookie.html">Cookie</a> · <a href="../../../termini.html">Termini d’uso</a></footer>
+<footer class="site-foot"><a href="../../../index.html">Informatica in Gioco</a> · <a href="../autore/index.html">Chi ha creato il corso</a> · <a href="../../../legale/privacy.html">Privacy</a> · <a href="../../../legale/cookie.html">Cookie</a> · <a href="../../../legale/termini.html">Termini d’uso</a></footer>
+<script src="../i18n.js"></script>
+<script src="../static-language-data.js"></script>
+<script src="../static-language.js"></script>
 </body>
 </html>

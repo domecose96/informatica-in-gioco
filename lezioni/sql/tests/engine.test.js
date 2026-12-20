@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const appSource=['engine.js','lessons.js','storage.js','course.js','visualizations.js','boot.js','index.html'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
-assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/<a class="brand-link"[^>]*><img src="\.\.\/\.\.\/domecose\.svg" alt="DomeCose">/);
+assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/<a class="brand-link"[^>]*><img src="\.\.\/\.\.\/home\/assets\/brand\/domecose\.svg" alt="DomeCose">/);
 for(const lang of ['it','en','fr']){
  const memory={'domecose-sql-language':lang,'dilum-sql-course-v3':JSON.stringify({drafts:{'11:practice':'SELECT 1;','30:challenge':'SELECT 2;'},completed:{'12:challenge':true}})};
  const ctx=vm.createContext({localStorage:{getItem:k=>memory[k]??null,setItem:(k,v)=>memory[k]=v},document:{documentElement:{}},location:{search:''},URLSearchParams,console});
@@ -36,7 +36,7 @@ for(const lang of ['it','en','fr']){
 }
 
 const siteRoot=path.resolve(root,'../..');
-const homeSource=fs.readFileSync(path.join(siteRoot,'home-assets/home.js'),'utf8');
+const homeSource=fs.readFileSync(path.join(siteRoot,'home/assets/scripts/home.js'),'utf8');
 const homePage=fs.readFileSync(path.join(siteRoot,'index.html'),'utf8');
 const homeSetup=homeSource.match(/const topics=.*?const totalTasks=curriculum\.length\*2;/s);
 assert.ok(homeSetup,'Home curriculum configuration not found');

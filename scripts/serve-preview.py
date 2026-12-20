@@ -10,11 +10,20 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path)
         redirects = {
-            '/archivio-ombra.html': '/archivio-ombra/index.html',
-            '/programma-il-robot.html': '/programma-il-robot/index.html',
-            '/robot-livello.html': '/programma-il-robot/robot-livello.html',
+            '/archivio-ombra.html': '/giochi/archivio-ombra/index.html',
+            '/programma-il-robot.html': '/giochi/programma-il-robot/index.html',
+            '/robot-livello.html': '/giochi/programma-il-robot/robot-livello.html',
         }
-        if path.path in redirects and (Path(self.directory) / 'programma-il-robot').is_dir():
+        for name in ('privacy.html', 'cookie.html', 'termini.html'):
+            redirects['/' + name] = '/legale/' + name
+        redirects['/domecose.svg'] = '/home/assets/brand/domecose.svg'
+        parts = path.path.lstrip('/').split('/')
+        games = {'archivio-ombra', 'atelier-java', 'java-missions', 'programma-il-robot', 'rete-zero'}
+        if parts[0] in games:
+            redirects[path.path] = '/giochi' + path.path
+        elif parts[0] == 'home-assets':
+            redirects[path.path] = '/home/assets/' + '/'.join(parts[1:])
+        if path.path in redirects and (Path(self.directory) / 'giochi').is_dir():
             self.send_response(302)
             self.send_header('Location', redirects[path.path] + ('?' + path.query if path.query else ''))
             self.end_headers()

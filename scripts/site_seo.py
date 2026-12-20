@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 
 ORIGIN = "https://www.domecose.it"
 SITE_NAME = "DomeCose · Informatica in Gioco"
-SHARE_IMAGE = "home-assets/og-domecose.png"
+SHARE_IMAGE = "home/assets/brand/og-domecose.png"
 NONPUBLIC_PARTS = {
     "admin", "area-riservata", "assets", "auth", "callback", "debug", "dev",
     "docs", "error", "home-assets", "internal", "login", "preview", "private",
@@ -21,14 +21,28 @@ NONPUBLIC_PARTS = {
     "test", "tests", "tmp", "tools", "vendor",
 }
 NONPUBLIC_HTML = {
-    "404.html", "exam-lab/index.html", "programma-il-robot/robot-livello.html",
+    "404.html", "exam-lab/index.html", "giochi/programma-il-robot/robot-livello.html",
 }
 DUPLICATE_PAGES = {"lezioni/sql/index 2.html": "lezioni/sql/index.html"}
 LEGACY_REDIRECTS = {
-    "archivio-ombra.html": "archivio-ombra/index.html",
-    "programma-il-robot.html": "programma-il-robot/index.html",
-    "robot-livello.html": "programma-il-robot/robot-livello.html",
+    "archivio-ombra.html": "giochi/archivio-ombra/index.html",
+    "programma-il-robot.html": "giochi/programma-il-robot/index.html",
+    "robot-livello.html": "giochi/programma-il-robot/robot-livello.html",
 }
+# Redirect the original game paths to their new locations.
+_GAMES_ROOT = Path(__file__).resolve().parents[1] / "giochi"
+for _game in _GAMES_ROOT.iterdir():
+    if not _game.is_dir() or _game.name == "domecose-8086":
+        continue
+    for _page in _game.rglob("*.html"):
+        _relative = _page.relative_to(_game)
+        if any(part in {"tests", "scripts", "node_modules", "dist"} for part in _relative.parts):
+            continue
+        LEGACY_REDIRECTS[f"{_game.name}/{_relative.as_posix()}"] = f"giochi/{_game.name}/{_relative.as_posix()}"
+
+for _legal in ("privacy.html", "cookie.html", "termini.html"):
+    LEGACY_REDIRECTS[_legal] = "legale/" + _legal
+
 HEAD = re.compile(r"(<head\b[^>]*>)(.*?)(</head\s*>)", re.IGNORECASE | re.DOTALL)
 TITLE = re.compile(r"<title\b[^>]*>(.*?)</title\s*>", re.IGNORECASE | re.DOTALL)
 VERIFICATION_FILE = re.compile(r"google[0-9a-f]+\.html", re.IGNORECASE)
@@ -50,80 +64,80 @@ PAGES = {
         "Impara l’informatica con esercizi guidati e giochi interattivi in italiano: "
         "basi di dati SQL, programmazione in C++ e Java, reti e subnetting.",
     ),
-    "archivio-ombra/index.html": Metadata(
+    "giochi/archivio-ombra/index.html": Metadata(
         "Archivio Ombra · Gioco investigativo SQL | DomeCose",
         "Risolvi misteri con vere query SQL. Interroga i registri, confronta documenti "
         "e ricostruisci i fatti nei fascicoli di Archivio Ombra.",
-        "VideoGame", "archivio-ombra/assets/caso01-fascicolo-scomparso-sfondo.webp",
+        "VideoGame", "giochi/archivio-ombra/assets/caso01-fascicolo-scomparso-sfondo.webp",
         "L’ufficio dell’investigatore in Archivio Ombra", "Basi di dati e SQL",
     ),
-    "programma-il-robot/index.html": Metadata(
+    "giochi/programma-il-robot/index.html": Metadata(
         "Programma il robot · Gioco didattico C++ | DomeCose",
         "Programma un robot in C++ e guidalo nei labirinti. Allena la logica con "
         "funzioni, cicli, sensori e gestione della batteria.",
-        "VideoGame", "programma-il-robot/assets/robot-officina.webp",
+        "VideoGame", "giochi/programma-il-robot/assets/robot-officina.webp",
         "Il robot didattico nell’officina", "Programmazione in C++",
     ),
-    "rete-zero/index.html": Metadata(
+    "giochi/rete-zero/index.html": Metadata(
         "Rete Zero · Simulatore di reti e subnetting | DomeCose",
         "Riconnetti la città di Valle Nord in un simulatore didattico 3D. "
         "Sperimenta indirizzamento IPv4, subnetting e diagnosi di rete.",
-        "VideoGame", "home-assets/rete-zero-anteprima.jpg",
+        "VideoGame", "home/assets/previews/rete-zero-anteprima.jpg",
         "Mappa originale di Valle Nord in Rete Zero", "Reti informatiche",
     ),
-    "atelier-java/index.html": Metadata(
+    "giochi/atelier-java/index.html": Metadata(
         "Atelier Java · Gioco di programmazione Java Swing | DomeCose",
         "Ricostruisci i quadri di un museo con sfide di programmazione. "
         "Impara a disegnare forme, usare coordinate e comporre immagini con Java Swing.",
-        "VideoGame", "atelier-java/assets/museo.webp",
+        "VideoGame", "giochi/atelier-java/assets/museo.webp",
         "Il museo di Atelier Java", "Grafica e programmazione Java Swing",
     ),
-    "java-missions/index.html": Metadata(
+    "giochi/java-missions/index.html": Metadata(
         "Java Missions · Avventure per imparare Java | DomeCose",
         "Impara Java giocando: missioni a capitoli su classi, oggetti, ereditarietà, "
         "polimorfismo e strutture dati, con il codice che si compila nel browser.",
-        "VideoGame", "java-missions/missione-01/assets/hollow/cover.webp",
+        "VideoGame", "giochi/java-missions/missione-01/assets/hollow/cover.webp",
         "Copertina di una missione di Java Missions", "Programmazione Java e OOP",
     ),
-    "java-missions/missione-01/index.html": Metadata(
+    "giochi/java-missions/missione-01/index.html": Metadata(
         "Il mistero di Villa Hollow · Missione Java su classi e array | DomeCose",
         "Esplora Villa Hollow e restituisci i ricordi ai cinque custodi: sette capitoli "
         "per imparare classi, oggetti, array e interazione tra oggetti in Java.",
-        "VideoGame", "java-missions/missione-01/assets/hollow/cover.webp",
+        "VideoGame", "giochi/java-missions/missione-01/assets/hollow/cover.webp",
         "Villa Hollow, copertina della missione", "Programmazione Java e OOP",
     ),
-    "java-missions/missione-02/index.html": Metadata(
+    "giochi/java-missions/missione-02/index.html": Metadata(
         "Operazione Natale · Missione Java su ereditarietà e polimorfismo | DomeCose",
         "Ricostruisci in Java il sistema delle consegne di Natale: nove capitoli su "
         "classi, ereditarietà e polimorfismo, da completare prima di mezzanotte.",
-        "VideoGame", "java-missions/missione-02/assets/prologue.webp",
+        "VideoGame", "giochi/java-missions/missione-02/assets/prologue.webp",
         "Il Polo Nord di Operazione Natale", "Programmazione Java e OOP",
     ),
-    "java-missions/missione-03/index.html": Metadata(
+    "giochi/java-missions/missione-03/index.html": Metadata(
         "Il labirinto di ghiaccio · Missione Java su pile, code e liste | DomeCose",
         "Esplora il labirinto con Kai e Nix e riattiva il portale: sei capitoli per "
         "imparare pila, coda e liste concatenate in Java.",
-        "VideoGame", "java-missions/missione-03/assets/cover.webp",
+        "VideoGame", "giochi/java-missions/missione-03/assets/cover.webp",
         "Il labirinto di ghiaccio, copertina della missione", "Strutture dati in Java",
     ),
     "lezioni/sql/index.html": Metadata(
         "Corso SQL interattivo · Dalle tabelle alle transazioni | DomeCose",
         "Impara SQL passo dopo passo: progetta tabelle, interroga i dati e affronta JOIN, "
         "sottoquery, viste e transazioni direttamente nel browser.",
-        "Course", "home-assets/sql-preview.webp",
+        "Course", "home/assets/previews/sql-preview.webp",
         "Anteprima del corso SQL con editor e tabella dei risultati", "Basi di dati e SQL",
     ),
-    "privacy.html": Metadata(
+    "legale/privacy.html": Metadata(
         "Informativa privacy · Dati e servizi di DomeCose",
         "Informazioni sul trattamento dei dati in Informatica in Gioco, sui servizi "
         "esterni, sulle verifiche di Exam Lab e sui diritti degli interessati.",
     ),
-    "cookie.html": Metadata(
+    "legale/cookie.html": Metadata(
         "Cookie e archiviazione locale · DomeCose",
         "Come DomeCose usa la memoria del browser per progressi, sessioni e mi piace, "
         "e come vengono rilevate le statistiche aggregate delle visite.",
     ),
-    "termini.html": Metadata(
+    "legale/termini.html": Metadata(
         "Termini d’uso · Informatica in Gioco | DomeCose",
         "Condizioni d’uso dei giochi, delle lezioni e di Exam Lab, indicazioni per "
         "le verifiche scolastiche e contatti del progetto DomeCose.",
@@ -133,7 +147,7 @@ PAGES = {
         "Ambiente di programmazione per esercitazioni e verifiche in C, C++, Python, Java e SQL, "
         "con accessi e sessioni per studenti e docenti.",
     ),
-    "programma-il-robot/robot-livello.html": Metadata(
+    "giochi/programma-il-robot/robot-livello.html": Metadata(
         "Livello di Programma il robot · C++ | DomeCose",
         "Area di gioco in cui eseguire il codice C++ e guidare il robot nella missione selezionata.",
     ),
@@ -352,7 +366,7 @@ def optimize(output):
         html = page.read_text(encoding="utf-8")
         # Replace the two legacy absolute logo references in Exam Lab.
         if path == "exam-lab/index.html":
-            html = html.replace("https://domecose96.github.io/informatica-in-gioco/domecose.svg", "../domecose.svg")
+            html = html.replace("https://domecose96.github.io/informatica-in-gioco/domecose.svg", "../home/assets/brand/domecose.svg")
         # The course fills this title with the selected lesson on initialization.
         if path == "lezioni/sql/index.html":
             html = html.replace('<h1 id="title"></h1>', '<h1 id="title">Corso interattivo SQL</h1>')

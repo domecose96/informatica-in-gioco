@@ -52,3 +52,47 @@ th{font:12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var
 :root[data-theme=dark]{color-scheme:dark;--paper:#1a1814;--paper2:#25221c;--ink:#ece6da;--ink-soft:#ada392;--line:#3b362d;--accent:#f07a2a;--accent-dark:#f59a55;--accent-soft:#41291a;--green-soft:#1f3124}
 :root[data-theme=dark] .button{background:#d4651c}:root[data-theme=dark] .button:hover{background:#b94f0a}
 :root[data-theme=dark] pre{background:#100f0c;border:1px solid var(--line)}
+
+/* Stesse misure responsive della barra del corso interattivo. */
+.site-head.sql-course-header{height:50px;min-height:0;padding:0 18px;gap:14px;align-items:center;justify-content:space-between;flex-wrap:nowrap;font:12px var(--mono);letter-spacing:normal;overflow:hidden}
+.sql-course-header .brand{gap:8px;line-height:1;font:bold 12px var(--mono);letter-spacing:.04em;white-space:nowrap;flex:none}
+.sql-course-header .brand img{display:block;width:30px;height:30px;object-fit:contain;flex:none}
+.sql-course-header nav{align-items:center;gap:6px 12px;flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+.sql-course-header nav a{display:inline-flex;align-items:center;min-height:29px;padding:4px 8px;border:1px solid transparent;border-radius:8px;background:transparent;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.sql-course-header nav a:hover,.sql-course-header nav a:focus-visible{background:var(--paper2);color:var(--accent);border-color:var(--line)}
+.sql-course-header nav a[aria-current=page]{color:var(--accent);background:var(--accent-soft)}
+@media(max-height:790px){.site-head.sql-course-header{height:45px}}
+@media(max-height:620px) and (min-width:801px){.site-head.sql-course-header{height:40px}}
+@media(max-width:800px){.site-head.sql-course-header{height:50px;padding:0 8px;gap:8px}.sql-course-header .brand{font-size:11px}.sql-course-header nav{gap:4px}.sql-course-header nav a{font-size:10px;padding:4px 6px}}
+
+.sql-brand-group{display:flex;align-items:center;gap:12px;line-height:1;min-width:0;flex:none}
+.sql-brand-course{display:inline-flex;align-items:center;height:24px;padding-left:12px;border-left:1px solid var(--line);font:600 11px var(--mono);letter-spacing:.04em;color:var(--ink-soft);white-space:nowrap;text-transform:none}
+@media(max-width:600px){.sql-brand-group{gap:7px}.sql-brand-course{padding-left:7px;font-size:10px}}
+
+/* Il marchio mantiene i colori del corso anche al passaggio del mouse. */
+.sql-course-header .brand,.sql-course-header .brand:hover,.sql-course-header .brand:focus-visible{color:var(--ink);text-decoration:none}
+.sql-course-header .brand em{color:var(--accent);font-style:normal}
+
+/* Selettore lingua condiviso con il corso interattivo. */
+.language-menu{position:relative;flex:none;font:12px system-ui,sans-serif;z-index:30}
+.language-menu>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--paper);font:600 11px var(--mono);color:var(--ink)}
+.language-menu>summary::-webkit-details-marker{display:none}
+.language-menu>summary:hover,.language-menu[open]>summary{border-color:var(--accent);color:var(--accent)}
+.language-menu[open] .language-chevron{transform:rotate(180deg)}
+.language-list{position:absolute;top:calc(100% + 9px);right:0;width:198px;padding:7px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #1c1a1626;display:grid;gap:3px;z-index:80}
+.language-heading{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);padding:8px 8px 6px}
+.language-list button{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;align-items:center;gap:9px;text-align:left;border:1px solid transparent;padding:8px 7px;font:13px system-ui,sans-serif;border-radius:7px;background:transparent;color:var(--ink);width:100%}
+.language-list button:hover,.language-list button[aria-pressed=true]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent-soft)}
+
+.site-head.sql-course-header{overflow:visible}
+.sql-course-header nav{overflow:visible}
+.sql-course-header .language-menu>summary{min-height:34px}
+.sql-course-header .language-list button{cursor:pointer}
+@media(max-width:600px){
+  .sql-course-header .sql-brand-course{display:none}
+  .sql-course-header nav{gap:3px}
+  .sql-course-header nav a{font-size:9px;padding:3px 4px;min-height:26px}
+  .sql-course-header .language-menu>summary{min-height:28px;padding:3px 5px;gap:3px}
+  .sql-course-header .language-menu>summary>svg:first-child{width:14px;height:14px}
+  .sql-course-header .language-chevron{display:none}
+}

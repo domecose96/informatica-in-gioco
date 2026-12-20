@@ -10,3 +10,13 @@ programma-il-robot/tests/validate-robot.cjs
 programma-il-robot/SOLUZIONI-PROGRAMMA-IL-ROBOT*.md
 java-missions/missione-03/soluzioni/
 java-missions/missione-02/soluzioni-docente.json
+
+# Percorsi dopo il raggruppamento dei giochi
+giochi/programma-il-robot/scripts/robot-soluzioni-docente.js
+giochi/programma-il-robot/tests/validate-robot.cjs
+giochi/programma-il-robot/SOLUZIONI-PROGRAMMA-IL-ROBOT*.md
+giochi/java-missions/missione-03/soluzioni/
+giochi/java-missions/missione-02/soluzioni-docente.json
+
+# Assembly 8086: progetto a parte, non ancora pubblicato
+giochi/domecose-8086/
