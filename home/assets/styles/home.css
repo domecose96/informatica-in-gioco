@@ -445,12 +445,13 @@ footer a{border-radius:8px;padding:7px 12px;line-height:1.35;white-space:nowrap;
  .art > .card-preview-video {display:none}
 }
 
-/* I riquadri seguono le proporzioni degli screenshot dei corsi. */
+/* I riquadri seguono le proporzioni delle copertine dei corsi. */
 .sql-art,
 .assembly-art {
   align-self: center;
   aspect-ratio: auto;
   width: 100%;
+  background: #182a2b;
 }
 
 .sql-art > img,
