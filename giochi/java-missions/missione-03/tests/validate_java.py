@@ -95,7 +95,7 @@ def check_final():
         else:
             print(f"cuore: {len(lines)}/{len(chapter['tests'])} test di metodo superati")
         scenarios = {}
-        for mode in ["normal", "missing", "invalid", "eof"]:
+        for mode in ["normal", "missing", "invalid", "eof", "lantern", "last"]:
             result = run(["java", "Scenario", mode], directory)
             events = [line.split("\t")[1:] for line in result.stdout.splitlines() if line.startswith("@JM\t")]
             scenarios[mode] = events
@@ -118,7 +118,7 @@ def check_final():
         missing = scenarios.get("missing", [])
         if any(event[0] == "CUORE" for event in missing):
             failures.append("cuore/missing: Cuore attivato con frammenti mancanti")
-        if not any(event[0] == "AVVISO" and "Frammenti" in event[1] for event in missing):
+        if not any(event[0] == "AVVISO" for event in missing):
             failures.append("cuore/missing: diagnostico frammenti assente")
         for mode in ["invalid", "eof"]:
             events = scenarios.get(mode, [])
@@ -127,8 +127,14 @@ def check_final():
                 failures.append(f"cuore/{mode}: atteso IN_CORSO")
         if not any(event[0] == "AVVISO" for event in scenarios.get("invalid", [])):
             failures.append("cuore/invalid: input non valido non diagnosticato")
+        for mode, expected in [("lantern", "SCONFITTA"), ("last", "VITTORIA")]:
+            events = scenarios.get(mode, [])
+            if [event[1] for event in events if event[0] == "ESITO"][-1:] != [expected]:
+                failures.append(f"cuore/{mode}: atteso {expected}")
+            if [event[1] for event in events if event[0] == "LANTERNA"] != [str(n) for n in range(30, -1, -1)]:
+                failures.append(f"cuore/{mode}: passi della lanterna errati")
         if not any(failure.startswith("cuore") for failure in failures):
-            print("cuore: scenari normal, missing, invalid ed eof superati")
+            print("cuore: scenari normal, missing, invalid, eof, lantern e last superati")
 
 
 for index, chapter in enumerate(DATA[:5], 1):

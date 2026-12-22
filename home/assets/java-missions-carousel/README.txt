@@ -7,5 +7,4 @@ Copia carousel.css, carousel.js e assets/ in una cartella dedicata (es. assets/j
 Non serve un iframe: il componente non intercetta i clic della card esterna.
 
 NUOVE MISSIONI
-Copia la nuova cover nella sottocartella assets/ e aggiungi una riga all'array missions in carousel.js. La card provvisoria dell'osservatorio viene rimossa automaticamente non appena sono disponibili tre missioni vere. Il carosello mostra sempre tre immagini, anche se la lista contiene più missioni.
-Il libro e le cover di Natale e Halloween sono gli stessi della versione precedente. L'osservatorio è un ritaglio prospettico della proposta illustrata, non la cover di una missione confermata.
+Copia la nuova copertina nella sottocartella assets/ e aggiungi una riga all'array deck in carousel.js. Il carosello mostra tre immagini alla volta. All'avvio la prima è al centro, la seconda a destra e l'ultima a sinistra. Il catalogo gestisce separatamente la disponibilità delle missioni.

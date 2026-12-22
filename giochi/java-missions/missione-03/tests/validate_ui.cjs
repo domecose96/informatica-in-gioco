@@ -2,13 +2,9 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 
-const source = fs.readFileSync(__dirname + '/../app.js', 'utf8');
-const start = source.indexOf('const ROOM_DEFS=');
-const end = source.indexOf('function resetAdventure(){');
-assert(start >= 0 && end > start, 'Sezione simulazione non trovata');
-const snippet = source.slice(start, end);
-const element = () => ({ focus() {}, scrollTop: 0, scrollHeight: 0, value: '', onsubmit: null });
-const context = {
+const snippet = fs.readFileSync(__dirname + '/../ghiaccio-sim.js', 'utf8');
+const element = () => null;
+const context = { window: { addEventListener() {} },
   console,
   app: { innerHTML: '' },
   $: () => element(),
@@ -26,30 +22,51 @@ const context = {
   JavaEngine: { stop() {} }
 };
 vm.createContext(context);
-vm.runInContext(snippet + '\n;globalThis.__test={applySimEvent,simData,labirintoSvg,simulation};', context);
-const test = context.__test;
-test.applySimEvent(['INIZIO', '0']);
-const rooms = ['Portale', 'Ingresso', 'Galleria Ovest', 'Galleria Est', 'Vicolo Cieco', 'Altare', 'Ponte Spezzato', 'Tempio'];
-rooms.forEach((room, index) => test.applySimEvent(['STANZA', room, 'Ricordo ' + index, 'Collegamento']));
-test.applySimEvent(['STATO', '2', 'Ingresso | Galleria Ovest', '', '', 'false', 'false']);
-test.applySimEvent(['INVENTARIO', '1']);
-test.applySimEvent(['FRAMMENTO', 'Galleria Ovest', 'false']);
-test.applySimEvent(['PURIFICATO', 'Galleria Ovest', 'Ricordo', 'Altare']);
-test.applySimEvent(['STATO', '2', 'Ingresso | Galleria Ovest', 'Galleria Ovest', 'Ingresso -> Galleria Est -> Ponte Spezzato -> Tempio', 'true', 'true']);
+vm.runInContext(snippet + '\n;globalThis.__test={applySimEvent,simData,labirintoSvg,iceStats,icePanel,iceRoute,iceWon,iceLost};', context);
+const test = context.__test, send = (...event) => test.applySimEvent(event);
+send('INIZIO', '0');
+send('LANTERNA', '30');
+send('MOSSA', '0', '1');
+send('MOSSA', '1', '2');
+send('RACCOLTA', 'Galleria Ovest', 'Ricordo', 'Altare');
+send('STATO', '2', 'Galleria Ovest | Ingresso', 'Galleria Ovest', '', 'false', 'false');
+send('INVENTARIO', '1');
+send('FRAMMENTO', 'Galleria Ovest', 'false');
+send('LANTERNA', '28');
+send('PURIFICATO', 'Galleria Ovest', 'Ricordo', 'Altare');
 const data = test.simData();
 assert.strictEqual(data.current, 2);
+assert.strictEqual(data.light, 28);
 assert.strictEqual(data.inventory.length, 1);
 assert.strictEqual(data.inventory[0].purificato, true);
-assert.strictEqual(data.heart, true);
-assert.strictEqual(data.portal, true);
-assert(data.pile.includes('Galleria Ovest'));
-assert(data.queue.includes('Galleria Ovest'));
-const svg = test.labirintoSvg(data);
-assert(/ice-node[^"]*current/.test(svg));
-assert(svg.includes('Kai · Nix'));
-test.simulation();
-assert(context.app.innerHTML.includes('STATO JAVA'));
-assert(context.app.innerHTML.includes('Galleria Ovest'));
-assert(context.app.innerHTML.includes('Inventario'));
-assert(context.app.innerHTML.includes('startManual'));
-console.log('Test di rendering della simulazione superati.');
+assert(/current[^>]*><title>Galleria Ovest/.test(test.labirintoSvg(data)));
+assert(test.iceStats(data).includes('LANTERNA'));
+assert(test.icePanel(data).includes('Galleria Ovest'));
+send('ESITO', 'VITTORIA');
+assert(!test.iceWon(data), 'La vittoria non vale senza Cuore e Portale');
+send('ESITO', 'SCONFITTA');
+assert(test.iceLost(data));
+// Percorsi automatici: comandi validi, circa un terzo finisce la luce, gli altri vincono.
+const near = [[1], [2, 3, 4, 0], [5, 1], [6, 1], [1], [2, 7], [3, 7], [5, 6]];
+let lost = 0;
+const total = 1500;
+for (let n = 0; n < total; n++) {
+  let at = 0, steps = 0, clean = 0, built = false, heart = false;
+  const stack = [], bag = new Set(), queue = [];
+  for (const [command, choice] of test.iceRoute()) {
+    if (command === '1' || command === '2') {
+      if (command === '1') { at = near[at][choice - 1]; stack.push(at); }
+      else { assert(stack.length); stack.pop(); at = stack.length ? stack.at(-1) : 0; }
+      assert(at !== undefined);
+      steps++;
+      if ([2, 3, 4, 6].includes(at)) bag.add(at);
+      if (steps === 30 && !(heart && at === 0)) break;
+    } else if (command === '4') { assert.strictEqual(at, 5); queue.push(...bag); }
+    else if (command === '5') { assert.strictEqual(at, 5); if (queue.shift()) clean++; }
+    else if (command === '6') { assert.strictEqual(at, 6); built = true; }
+    else if (command === '7') { assert.strictEqual(at, 7); if (clean === 4 && built) heart = true; }
+  }
+  if (!(heart && at === 0)) lost++;
+}
+assert(lost / total > 0.25 && lost / total < 0.45, 'Sconfitte automatiche: ' + lost / total);
+console.log(`Test della simulazione superati. Partite automatiche perse: ${Math.round(lost / total * 100)}%.`);

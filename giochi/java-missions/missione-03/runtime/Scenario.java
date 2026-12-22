@@ -54,6 +54,17 @@ public class Scenario {
             input = "xyz\n";
         } else if (mode.equals("eof")) {
             input = "";
+        } else if (mode.equals("lantern")) {
+            // Comandi che non consumano luce, poi 40 spostamenti alternando esplorazione e ritorno.
+            StringBuilder b = new StringBuilder("xyz\n3\n8\n7\n99\n");
+            for (int i = 0; i < 20; i++) {
+                movimento(b, 1);
+                b.append("2\n");
+            }
+            input = b.toString();
+        } else if (mode.equals("last")) {
+            // Due passi in più del percorso di vittoria: si arriva al Portale con il trentesimo.
+            input = "1\n1\n2\n" + vittoria();
         } else {
             input = vittoria();
         }

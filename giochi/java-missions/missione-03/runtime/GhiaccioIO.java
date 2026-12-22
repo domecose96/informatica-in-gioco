@@ -26,6 +26,7 @@ public final class GhiaccioIO {
         if (raccolto != null) emit("RACCOLTA", raccolto.getId(), raccolto.getRicordo(), raccolto.getCollegamento());
     }
     public static void indietro(int da, int a) { emit("INDIETRO", da, a); }
+    public static void lanterna(int passi) { emit("LANTERNA", passi); }
     public static void deposito(Coda altare) { emit("DEPOSITO", altare.contenuto()); }
     public static void purificazione(Frammento f) {
         emit("PURIFICATO", f.getId(), f.getRicordo(), f.getCollegamento());

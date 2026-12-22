@@ -122,6 +122,13 @@ PAGES = {
         "VideoGame", "giochi/java-missions/missione-03/assets/cover.webp",
         "Il labirinto di ghiaccio, copertina della missione", "Strutture dati in Java",
     ),
+    "giochi/java-missions/missione-04/index.html": Metadata(
+        "Protocollo Orion · Missione Java su file, alberi e ricorsione | DomeCose",
+        "Aiuta Mira e PIP a recuperare la memoria di Orion in sette capitoli Java, "
+        "tra eccezioni, file di testo, alberi binari e ricorsione.",
+        "VideoGame", "giochi/java-missions/missione-04/assets/cover.webp",
+        "Mira e PIP nella stazione orbitale Orion", "Strutture dati e file in Java",
+    ),
     "lezioni/sql/index.html": Metadata(
         "Corso SQL interattivo · Dalle tabelle alle transazioni | DomeCose",
         "Impara SQL passo dopo passo: progetta tabelle, interroga i dati e affronta JOIN, "

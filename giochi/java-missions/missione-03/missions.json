@@ -7,7 +7,7 @@
       "Frammento.java",
       "Inventario.java"
     ],
-    "img": "cover_1",
+    "img": "ingresso",
     "story": "Kai e Nix attraversano il portale. Per iniziare l’esplorazione bisogna rappresentare i frammenti e conservare i ricordi recuperati senza duplicazioni accidentali.",
     "trace": "Crea la classe Frammento con attributi privati String id, String ricordo, String collegamento e boolean purificato. Il costruttore inizializza i tre dati e purificato a false. Implementa i getter, purifica() e toString(). Crea poi Inventario con un ArrayList<Frammento>: aggiungi rifiuta null e duplicati di id, cerca restituisce il frammento o null, contiene indica la presenza, size restituisce il numero di elementi e getFrammenti espone la lista.",
     "objectives": [
@@ -47,7 +47,7 @@
     "files": [
       "Nodo.java"
     ],
-    "img": "cover_2",
+    "img": "frammenti",
     "story": "Nix rivela che ogni frammento conserva un’identità e un collegamento. Due riferimenti possono puntare allo stesso oggetto e osservare le stesse modifiche.",
     "trace": "Crea la classe Nodo con attributi privati Frammento valore e Nodo successivo. Fornisci due costruttori: Nodo(Frammento) imposta successivo a null; Nodo(Frammento, Nodo) inizializza entrambi i riferimenti. Implementa getValore, getSuccessivo e setSuccessivo. Ricorda la differenza tra stack di esecuzione e heap: i riferimenti locali vivono nello stack, gli oggetti creati con new nell’heap. Assegnare null a un riferimento non elimina immediatamente l’oggetto: il garbage collector intervenirà quando non sarà più raggiungibile.",
     "objectives": [
@@ -78,12 +78,13 @@
   },
   {
     "id": "tracce",
+    "soloNodi": "Pila.java",
     "title": "Sulle proprie tracce",
     "file": "Pila.java",
     "files": [
       "Pila.java"
     ],
-    "img": "cover_3",
+    "img": "tracce",
     "story": "Il labirinto cambia. Kai deve memorizzare il percorso effettuato con una pila di nodi per tornare indietro quando incontra un vicolo cieco.",
     "trace": "Implementa la classe Pila mediante i nodi precedenti, senza java.util.Stack. Attributi privati Nodo cima e int dimensione. push inserisce in cima e rifiuta null; pop rimuove e restituisce l’elemento in cima oppure null se vuota; peek consulta senza rimuovere; contenuto restituisce gli id dalla cima alla base; isEmpty controlla cima; size restituisce la dimensione. Il principio è LIFO: l’ultimo elemento inserito è il primo estratto.",
     "objectives": [
@@ -116,12 +117,13 @@
   },
   {
     "id": "altare",
+    "soloNodi": "Coda.java",
     "title": "L'altare dei cristalli",
     "file": "Coda.java",
     "files": [
       "Coda.java"
     ],
-    "img": "cover_4",
+    "img": "altare",
     "story": "I frammenti contaminati devono essere purificati nell’ordine in cui vengono depositati all’altare.",
     "trace": "Implementa la classe Coda mediante nodi, senza java.util.Queue o collezioni equivalenti. Attributi privati Nodo testa, Nodo coda e int dimensione. inserisci aggiunge in coda e rifiuta null; estrai rimuove la testa oppure restituisce null se vuota; primo consulta la testa; purificaPrimo estrae e purifica il primo elemento; contiene cerca un id; contenuto restituisce gli id dalla testa alla coda; isEmpty e size descrivono lo stato. Aggiorna correttamente testa e coda, incluso il caso in cui la coda diventa vuota. Il principio è FIFO.",
     "objectives": [
@@ -154,12 +156,13 @@
   },
   {
     "id": "sentieri",
+    "soloNodi": "ListaConcatenata.java",
     "title": "I sentieri spezzati",
     "file": "ListaConcatenata.java",
     "files": [
       "ListaConcatenata.java"
     ],
-    "img": "cover_5",
+    "img": "sentieri",
     "story": "Alcuni collegamenti sono stati distrutti. La lista concatenata permette di ricostruire la sequenza delle stanze e modificare realmente i percorsi disponibili.",
     "trace": "Implementa ListaConcatenata mediante Nodo, senza LinkedList. Attributi privati Nodo testa e int dimensione. inserisciInTesta e inserisciInCoda accettano solo frammenti non null; eliminaInTesta restituisce null se vuota; cerca e contiene cercano per id; percorso restituisce gli id nell’ordine della lista separati da \" -> \"; size e isEmpty descrivono lo stato. Modificando i riferimenti tra i nodi modifichi realmente i percorsi del gioco.",
     "objectives": [
@@ -195,28 +198,29 @@
     "files": [
       "Main.java"
     ],
-    "img": "cover_6",
+    "img": "cuore",
     "story": "Kai e Nix raggiungono il tempio centrale. Tutte le strutture sviluppate devono collaborare per ricostruire il cristallo, riaprire il portale e tornare all’uscita.",
-    "trace": "Conserva le classi precedenti. Implementa Main con creaLabirinto(), ricostruisciSentiero(Frammento[], boolean), main() e gioca(Frammento[] stanze, Scanner input). Il gioco deve offrire esplorazione, ritorno sui propri passi con la Pila, inventario ArrayList, deposito e purificazione FIFO con la Coda, ricostruzione dei sentieri con la ListaConcatenata, attivazione del Cuore solo con tutti i frammenti purificati e ritorno fisico al portale. Usa GhiaccioIO per comunicare gli stati effettivi al frontend. Gestisci input non validi senza bloccare il ciclo e termina con VITTORIA, ABBANDONO o IN_CORSO.",
+    "trace": "Conserva le classi precedenti. Implementa Main con creaLabirinto(), ricostruisciSentiero(Frammento[], boolean), main() e gioca(Frammento[] stanze, Scanner input). Il gioco deve offrire esplorazione, ritorno sui propri passi con la Pila, inventario ArrayList, deposito e purificazione FIFO con la Coda, ricostruzione dei sentieri con la ListaConcatenata, attivazione del Cuore solo con tutti i frammenti purificati e ritorno fisico al portale. Entrando per la prima volta in una stanza con un frammento, il programma lo raccoglie da solo e lo aggiunge all’inventario. Il sentiero passa da est se hai già visitato la Galleria Est, altrimenti da ovest. Usa GhiaccioIO per comunicare gli stati effettivi al gioco: la scheda Ponte grafico elenca tutti i metodi con i loro parametri. La lanterna di Kai ha luce per 30 passi: ogni spostamento riuscito, in avanti o indietro, ne consuma uno; gli altri comandi non consumano luce. Dopo ogni spostamento comunica i passi rimasti con GhiaccioIO.lanterna. Se la luce arriva a 0 prima dell’uscita, il gioco termina con SCONFITTA; se raggiungi il Portale con il Cuore attivo proprio con l’ultimo passo, hai vinto. Se un comando non è valido o non si può eseguire, per esempio attivare il Cuore senza i quattro frammenti purificati, chiama GhiaccioIO.avviso con un messaggio a tua scelta e lascia lo stato invariato. Gestisci input non validi senza bloccare il ciclo e termina con VITTORIA (sei tornato al Portale con il Cuore attivo), SCONFITTA (lanterna spenta), ABBANDONO (comando 0) o IN_CORSO (input finito).",
     "objectives": [
       "Creazione delle otto stanze e avvio del programma",
       "Esplorazione e ritorno con la Pila",
       "Inventario, Coda e purificazione FIFO",
       "ricostruisciSentiero con la ListaConcatenata",
       "Cuore, portale e ritorno fisico all’uscita",
-      "Input non validi e terminazione dei cicli"
+      "Input non validi e terminazione dei cicli",
+      "Lanterna: 30 passi e sconfitta al buio"
     ],
     "hints": [
       "Non riaprire il portale prima che tutti i frammenti siano purificati.",
       "La riattivazione del portale non equivale al ritorno fisico all’uscita.",
       "Conserva i collegamenti necessari al ritorno finché la Pila li utilizza.",
-      "Se l’input termina, esci dal ciclo con IN_CORSO invece di attendere indefinitamente."
+      "Se l’input termina, esci dal ciclo con IN_CORSO invece di attendere indefinitamente.",
+      "Tieni i passi in una variabile che parte da 30 e scalala in un solo punto, dopo ogni spostamento riuscito. Controlla prima la vittoria e poi se la luce è finita."
     ],
     "starter": "public class Main {\n\n}\n",
     "tests": [
       "Frammento[] stanze=Main.creaLabirinto(); eq(stanze.length,8); eq(stanze[0].getId(),\"Portale\"); eq(stanze[7].getId(),\"Tempio\");",
-      "Frammento[] stanze=Main.creaLabirinto(); ListaConcatenata l=Main.ricostruisciSentiero(stanze,true); eq(l.percorso(),\"Ingresso -> Galleria Est -> Ponte Spezzato -> Tempio\");",
-      "Frammento[] stanze=Main.creaLabirinto(); ListaConcatenata l=Main.ricostruisciSentiero(stanze,false); eq(l.percorso(),\"Ingresso -> Galleria Ovest -> Altare -> Tempio\");"
+      "{Frammento[] stanze=Main.creaLabirinto(); ListaConcatenata l=Main.ricostruisciSentiero(stanze,true); eq(l.percorso(),\"Ingresso -> Galleria Est -> Ponte Spezzato -> Tempio\");} {Frammento[] stanze=Main.creaLabirinto(); ListaConcatenata l=Main.ricostruisciSentiero(stanze,false); eq(l.percorso(),\"Ingresso -> Galleria Ovest -> Altare -> Tempio\");}"
     ],
     "track": "all",
     "signatures": [

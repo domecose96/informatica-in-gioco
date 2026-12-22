@@ -25,8 +25,8 @@ function makeWorker(source,job,timeoutMs=45000,hooks={}){
   const bootstrapUrl=URL.createObjectURL(new Blob([bootstrap],{type:'text/javascript'}));
   const worker=new Worker(bootstrapUrl);activeWorker=worker;
   const output=[],problems=[];let displayBuffer='',eventBuffer='',finished=false;
-  const streamEvents=text=>{eventBuffer+=text;const lines=eventBuffer.split(/\r?\n/);eventBuffer=lines.pop()||'';for(const line of lines){if(line.startsWith('@JM\t'))hooks.onEvent?.(line.slice(4).split('\t'))}};
-  const streamDisplay=(text='',flush=false)=>{displayBuffer+=text;const lines=displayBuffer.split('\n');displayBuffer=lines.pop()||'';const visible=lines.filter(line=>!line.startsWith('@JM\t'));if(visible.length)hooks.onOutput?.(visible.join('\n')+'\n');if(flush&&displayBuffer){if(!displayBuffer.startsWith('@JM\t'))hooks.onOutput?.(displayBuffer);displayBuffer=''}};
+  const streamEvents=text=>{eventBuffer+=text;const lines=eventBuffer.split(/\r?\n/);eventBuffer=lines.pop()||'';for(const line of lines){const at=line.indexOf('@JM\t');if(at>=0)hooks.onEvent?.(line.slice(at+4).split('\t'))}};
+  const streamDisplay=(text='',flush=false)=>{displayBuffer+=text;const lines=displayBuffer.split('\n');displayBuffer=lines.pop()||'';const visible=lines.map(line=>{const at=line.indexOf('@JM\t');return at<0?line+'\n':line.slice(0,at)}).join('');if(visible)hooks.onOutput?.(visible);if(flush&&displayBuffer){if(!displayBuffer.startsWith('@JM\t'))hooks.onOutput?.(displayBuffer);displayBuffer=''}};
   let timer=setTimeout(()=>finish('timeout','Tempo massimo di esecuzione superato.'),timeoutMs);
   const finish=(kind,value)=>{if(finished)return;finished=true;clearTimeout(timer);worker.terminate();if(activeWorker===worker){activeWorker=null;stopActive=null}URL.revokeObjectURL(bootstrapUrl);if(kind==='ok')resolve({code:value,output:output.join(''),problems});else if(kind==='timeout')resolve({code:124,output:output.join('')+'\n'+value,problems,timeout:true});else reject(new Error(value))};
   stopActive=()=>finish('timeout','Esecuzione interrotta dall’utente.');
@@ -36,8 +36,10 @@ function makeWorker(source,job,timeoutMs=45000,hooks={}){
  });
 }
 async function javaJob(files,main,input,check=false,hooks={}){const source=await loadScriptOnce();if(cancelled)return{code:124,output:'Esecuzione interrotta dall’utente.',problems:[]};return makeWorker(source,{main,files,check,input},45000,hooks)}
-const parseEvents=text=>String(text).split(/\r?\n/).filter(line=>line.startsWith('@JM\t')).map(line=>line.split('\t').slice(1));
-const parseTimeline=text=>(String(text).match(/[^\n]*\n|[^\n]+$/g)||[]).map(line=>line.startsWith('@JM\t')?{event:line.replace(/\r?\n$/,'').slice(4).split('\t')}:{text:line});
+// Un evento può seguire un testo stampato con System.out.print (per esempio «Scelta: »): si separa sempre dal testo.
+const splitEvents=text=>String(text).replace(/([^\n])@JM\t/g,'$1\n@JM\t');
+const parseEvents=text=>splitEvents(text).split(/\r?\n/).filter(line=>line.startsWith('@JM\t')).map(line=>line.split('\t').slice(1));
+const parseTimeline=text=>(String(text).match(/[^\n]*\n|[^\n]+$/g)||[]).flatMap(line=>{const at=line.indexOf('@JM\t');return at<0?[{text:line}]:[...(at?[{text:line.slice(0,at)}]:[]),{event:line.slice(at+4).replace(/\r?\n$/,'').split('\t')}]});
 async function scenarioResult(files,mode,input){
  const source=(files['Scenario.java']||'').replace('String mode=args.length==0?"demo":args[0];',`String mode=${JSON.stringify(mode)};`);
  const result=await javaJob({...files,'Scenario.java':source},'Scenario.java',input,false);
@@ -45,37 +47,61 @@ async function scenarioResult(files,mode,input){
  return{events:parseEvents(result.output),output:result.output};
 }
 const select=(list,key)=>list.filter(e=>e[0]===key);
+// Restituisce gli esiti nell'ordine degli obiettivi: esplorazione, inventario e coda, cuore e portale, input, lanterna.
 async function finalChecks(files){
  const results=[];
  const test=async fn=>{try{await fn();results.push({ok:true,detail:'Verifica superata'})}catch(error){results.push({ok:false,detail:String(error.message||error).slice(0,500)})}};
  const run=async mode=>scenarioResult(files,mode,'');
+ const normal=run('normal');normal.catch(()=>{});
  await test(async()=>{
-  const{events}=await run('normal');
-  const esito=select(events,'ESITO').at(-1);
-  if(!esito||esito[1]!=='VITTORIA')throw new Error('Il percorso di vittoria non termina con VITTORIA.');
-  if(select(events,'RACCOLTA').length!==4)throw new Error('Attesi quattro frammenti recuperati.');
-  const purificati=select(events,'PURIFICATO').map(e=>e[1]).join(',');
-  if(purificati!=='Galleria Ovest,Galleria Est,Ponte Spezzato,Vicolo Cieco')throw new Error('Purificazione FIFO non corretta: '+purificati);
-  if(!select(events,'CUORE').some(e=>e[1]==='true'&&e[2]==='true'))throw new Error('Cuore e portale non attivati.');
-  if(select(events,'INDIETRO').length<14)throw new Error('Il ritorno fisico non usa la Pila.');
-  const ultimo=select(events,'STATO').at(-1);
-  if(!ultimo||ultimo[1]!=='0'||ultimo[5]!=='true'||ultimo[6]!=='true')throw new Error('Stato finale non coerente con il ritorno al Portale.');
-  if(!select(events,'PERCORSO').length)throw new Error('Il sentiero non è stato ricostruito.');
+  const{events}=await normal,ultimo=select(events,'STATO').at(-1);
+  if(select(events,'MOSSA').length<14)throw new Error('Non tutti gli spostamenti tra stanze vicine sono riusciti.');
+  if(select(events,'INDIETRO').length<14)throw new Error('Il ritorno sui propri passi non usa la Pila.');
+  if(!ultimo||ultimo[1]!=='0')throw new Error('Tornando indietro con la Pila non si arriva al Portale.');
  });
  await test(async()=>{
-  const{events}=await run('missing');
-  if(select(events,'CUORE').length)throw new Error('Il Cuore non deve attivarsi con frammenti mancanti.');
-  if(!select(events,'AVVISO').some(e=>e[1].includes('Frammenti')))throw new Error('Manca il diagnostico sui frammenti.');
-  const esito=select(events,'ESITO').at(-1);
-  if(!esito||esito[1]!=='ABBANDONO')throw new Error('Lo scenario missing deve terminare con ABBANDONO.');
+  const{events}=await normal;
+  if(select(events,'RACCOLTA').length!==4)throw new Error('Attesi quattro frammenti recuperati.');
+  const purificati=select(events,'PURIFICATO').map(e=>e[1]).join(', ');
+  if(purificati!=='Galleria Ovest, Galleria Est, Ponte Spezzato, Vicolo Cieco')throw new Error('Ordine di purificazione FIFO non corretto: '+(purificati||'nessun frammento purificato'));
+ });
+ await test(async()=>{
+  const{events}=await normal,ultimo=select(events,'STATO').at(-1);
+  if(!select(events,'PERCORSO').length)throw new Error('Sul Ponte Spezzato il sentiero non è stato ricostruito.');
+  if(!select(events,'CUORE').some(e=>e[1]==='true'&&e[2]==='true'))throw new Error('Cuore e portale non attivati.');
+  if(select(events,'ESITO').at(-1)?.[1]!=='VITTORIA')throw new Error('Il percorso di vittoria non termina con VITTORIA.');
+  if(ultimo?.[5]!=='true'||ultimo?.[6]!=='true')throw new Error('Stato finale non coerente: Cuore e portale devono restare attivi.');
+  const missing=(await run('missing')).events;
+  if(select(missing,'CUORE').length)throw new Error('Il Cuore non deve attivarsi con frammenti mancanti.');
+  if(!select(missing,'AVVISO').length)throw new Error('Se mancano frammenti, chiama GhiaccioIO.avviso con un messaggio.');
+  if(select(missing,'ESITO').at(-1)?.[1]!=='ABBANDONO')throw new Error('Il comando 0 deve terminare con ABBANDONO.');
  });
  await test(async()=>{
   const invalid=await run('invalid'),eof=await run('eof');
-  if(!select(invalid.events,'AVVISO').length)throw new Error('Input non valido non diagnosticato.');
+  if(!select(invalid.events,'AVVISO').length)throw new Error('Input non valido: chiama GhiaccioIO.avviso.');
   const a=select(invalid.events,'ESITO').at(-1),b=select(eof.events,'ESITO').at(-1);
-  if(!a||a[1]!=='IN_CORSO'||!b||b[1]!=='IN_CORSO')throw new Error('EOF deve terminare con IN_CORSO.');
+  if(!a||a[1]!=='IN_CORSO'||!b||b[1]!=='IN_CORSO')throw new Error('Quando l’input finisce il gioco deve terminare con IN_CORSO.');
+ });
+ await test(async()=>{
+  const luce=events=>select(events,'LANTERNA').map(e=>Number(e[1])).filter((n,i,a)=>i===0||n!==a[i-1]);
+  const{events}=await run('lantern'),passi=luce(events),finale=select(events,'ESITO').at(-1)?.[1];
+  if(passi[0]!==30)throw new Error('All’avvio chiama GhiaccioIO.lanterna(30).');
+  const spostamenti=events.filter(e=>e[0]==='MOSSA'||e[0]==='INDIETRO').length;
+  if(passi[1]!==29||passi.some((n,i)=>n!==30-i))throw new Error('La lanterna deve perdere un passo a ogni spostamento, anche tornando indietro, e mai per gli altri comandi. Valori ricevuti: '+passi.slice(0,8).join(', ')+'…');
+  if(finale!=='SCONFITTA')throw new Error('Quando la lanterna arriva a 0 il gioco deve terminare con SCONFITTA.');
+  if(spostamenti!==30||passi.at(-1)!==0)throw new Error('La sconfitta deve arrivare al trentesimo spostamento, senza accettare altri comandi.');
+  const ultimo=(await run('last')).events;
+  if(select(ultimo,'ESITO').at(-1)?.[1]!=='VITTORIA')throw new Error('Se arrivi al Portale con il Cuore attivo proprio con l’ultimo passo, il gioco deve terminare con VITTORIA.');
  });
  return results;
+}
+// Obiettivi del capitolo finale: 0 stanze, 1 esplorazione, 2 inventario e coda, 3 sentiero, 4 cuore, 5 input, 6 lanterna.
+const finalOrder=([stanze,sentiero],[esplora,coda,cuore,input,lanterna])=>[stanze,esplora,coda,sentiero,cuore,input,lanterna];
+// Pila, Coda e ListaConcatenata vanno costruite con i nodi: segnala collezioni pronte e array.
+function forbiddenStructure(source){
+ const code=String(source||'').replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ');
+ const name=code.match(/\b(ArrayList|LinkedList|ArrayDeque|Stack|Vector|PriorityQueue|Deque|Queue|List|Collection|HashMap|LinkedHashMap|TreeMap|Map|HashSet|LinkedHashSet|TreeSet|Set|Inventario)\b/);
+ return name?name[1]:/\[\s*\]/.test(code.replace(/String\s*\[\s*\]/g,''))?'un array':'';
 }
 const addFile=(files,name,source)=>({...files,[name]:source});
 const getRuntimeFile=name=>fetch(new URL('runtime/'+name,engineBase),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Runtime di supporto non disponibile: '+name);return r.text()});
@@ -83,7 +109,7 @@ const classNames=files=>Object.keys(files).filter(name=>name.endsWith('.java')&&
 const keepProjectClasses=files=>{const refs=classNames(files).map(name=>`${name}.class`).join(',');return `\n        Class<?>[] projectClasses = new Class<?>[]{${refs}};\n        if (System.currentTimeMillis() == Long.MIN_VALUE) System.out.println(projectClasses);\n`};
 const reflectionBridge=files=>{const cases=classNames(files).map(name=>`if (n.equals("${name}")) return ${name}.class;`).join('\n        ');return `static Class<?> clazz(String n)throws Exception { ${cases} return Class.forName(n); }`};
 // Se il codice dello studente compila ma i test no, mancano metodi o costruttori: lo spieghiamo senza mostrare il file interno dei test.
-const harnessOnly=problems=>{const errors=(problems||[]).filter(x=>x.kind==='error');return errors.length>0&&errors.every(x=>/(^|\/)CheckHarness\.java$/.test(x.file||''))};
+const harnessOnly=problems=>{const errors=(problems||[]).filter(x=>x.kind==='error');return errors.length>0&&errors.every(x=>/(^|\/)(CheckHarness|Scenario)\.java$/.test(x.file||''))};
 function describeMissing(problem){
  const text=String(problem.message||'');
  let m=text.match(/constructor (\w+) in class \w+ cannot be applied to given types;[\s\S]*?found:\s*([^\n]*)/);
@@ -121,20 +147,26 @@ async function execute(payload){
  }
  if(mode==='simulate')files=addFile(files,'Scenario.java',await getRuntimeFile('Scenario.java'));
  const compiled=await javaJob(files,'Main.java','',true);
- if(mode==='verify'&&compiled.code!==0&&harnessOnly(compiled.problems))return missingMembers(chapter,compiled.problems,prefix);
+ if(mode==='verify'&&compiled.code!==0&&harnessOnly(compiled.problems)){
+  const missing=missingMembers(chapter,compiled.problems,prefix),later={ok:false,detail:'Verifica in attesa: completa prima gli elementi elencati nel terminale.'};
+  if(chapter.id==='cuore')missing.tests=finalOrder(missing.tests,[later,later,later,later,later]);
+  return missing;
+ }
  if(compiled.code!==0||(compiled.problems||[]).some(x=>x.kind==='error'))return{compiled:false,ok:false,output:prefix+(compiled.output||'')+(compiled.problems?.length?'\n'+formatProblems(compiled.problems):''),tests:[],events:[],problems:compiled.problems||[]};
  if(mode==='compile')return{compiled:true,ok:true,output:prefix+'✓ Compilazione riuscita.\n',tests:[],events:[],problems:compiled.problems||[]};
  if(mode==='verify'&&chapter.id!=='cuore'){
   const result=await javaJob(files,'CheckHarness.java','',false);
   const tests=(chapter.tests||[]).map(()=>({ok:false,detail:'Test non completato.'}));
   for(const line of result.output.split(/\r?\n/)){if(!line.startsWith('@TEST\t'))continue;const[,i,ok,detail]=line.split('\t');if(tests[Number(i)])tests[Number(i)]={ok:ok==='OK',detail}}
+  const forbidden=chapter.soloNodi?forbiddenStructure(files[chapter.soloNodi]):'';
+  if(forbidden)tests[0]={ok:false,detail:`In ${chapter.soloNodi} usi ${forbidden}: la struttura va costruita soltanto con oggetti Nodo.`};
   return{compiled:true,ok:result.code===0&&tests.every(x=>x.ok),output:prefix+'✓ Compilazione riuscita.\n',tests,events:[]};
  }
  if(mode==='verify'&&chapter.id==='cuore'){
   const result=await javaJob(files,'CheckHarness.java','',false);
   const methodTests=(chapter.tests||[]).map(()=>({ok:false,detail:'Test non completato.'}));
   for(const line of result.output.split(/\r?\n/)){if(!line.startsWith('@TEST\t'))continue;const[,i,ok,detail]=line.split('\t');if(methodTests[Number(i)])methodTests[Number(i)]={ok:ok==='OK',detail}}
-  const tests=[...methodTests,...await finalChecks(files)];
+  const tests=finalOrder(methodTests,await finalChecks(files));
   return{compiled:true,ok:result.code===0&&tests.every(x=>x.ok),output:prefix+'✓ Compilazione riuscita.\n',tests,events:[]};
  }
  let main=mode==='simulate'?'Scenario.java':'Main.java';
@@ -146,7 +178,7 @@ async function execute(payload){
  const input=(mode==='run'&&payload.stdin==null)||(mode==='simulate'&&payload.stdin===null)?null:payload.stdin||'';
  if(mode==='run'&&input===null)payload.onOutput?.('✓ Compilazione riuscita.\n');
  const result=await javaJob(files,main,input,false,{onOutput:payload.onOutput,onWaiting:payload.onWaiting,onEvent:payload.onEvent});
- const rawEvents=parseEvents(result.output),display=result.output.split(/\r?\n/).filter(line=>!line.startsWith('@JM\t')).join('\n');
+ const rawEvents=parseEvents(result.output),display=splitEvents(result.output).split(/\r?\n/).filter(line=>!line.startsWith('@JM\t')).join('\n');
  return{compiled:true,ok:result.code===0,output:prefix+display,tests:[],events:rawEvents,timeline:[{text:prefix},...parseTimeline(result.output)]};
 }
 window.JavaEngine={async health(){try{await Promise.all([loadScriptOnce(),loadManifest()]);return{ready:true,engine:'ExamLab Java · TeaVM/WebAssembly'}}catch(error){return{ready:false,engine:'Motore Java ExamLab non collegato',error:String(error.message||error)}}},execute,sendInput(text){activeWorker?.postMessage({type:'input',text:String(text)})},stop(){cancelled=true;stopActive?.()}};

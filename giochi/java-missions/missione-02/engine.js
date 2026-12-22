@@ -54,15 +54,19 @@ function makeWorker(source, job, timeoutMs=45000, hooks={}) {
       const lines = eventBuffer.split(/\r?\n/);
       eventBuffer = lines.pop() || '';
       for (const line of lines) {
-        if (line.startsWith('@JM\t')) hooks.onEvent?.(line.slice(4).split('\t'));
+        const at = line.indexOf('@JM\t');
+        if (at >= 0) hooks.onEvent?.(line.slice(at + 4).split('\t'));
       }
     };
     const streamDisplay = (text='', flush=false) => {
       displayBuffer += text;
       const lines = displayBuffer.split('\n');
       displayBuffer = lines.pop() || '';
-      const visible = lines.filter(line => !line.startsWith('@JM\t'));
-      if (visible.length) hooks.onOutput?.(visible.join('\n')+'\n');
+      const visible = lines.map(line => {
+        const at = line.indexOf('@JM\t');
+        return at < 0 ? line+'\n' : line.slice(0, at);
+      }).join('');
+      if (visible) hooks.onOutput?.(visible);
       if (flush && displayBuffer) {
         if (!displayBuffer.startsWith('@JM\t')) hooks.onOutput?.(displayBuffer);
         displayBuffer = '';
@@ -118,11 +122,16 @@ async function javaJob(files, main, input, check=false, hooks={}) {
   return makeWorker(await loadScriptOnce(), {main, files, check, input}, 45000, hooks);
 }
 
-const parseEvents = text => String(text).split(/\r?\n/)
+// Un print senza a capo ("Scelta: ") può precedere un evento sulla stessa riga: qui li si separa.
+const splitEvents = text => String(text).replace(/([^\n])@JM\t/g, '$1\n@JM\t');
+const parseEvents = text => splitEvents(text).split(/\r?\n/)
   .filter(line => line.startsWith('@JM\t'))
   .map(line => line.split('\t').slice(1));
-const parseTimeline = text => (String(text).match(/[^\n]*\n|[^\n]+$/g) || [])
-  .map(line => line.startsWith('@JM\t') ? {event:line.replace(/\r?\n$/, '').slice(4).split('\t')} : {text:line});
+const parseTimeline = text => (String(text).match(/[^\n]*\n|[^\n]+$/g) || []).flatMap(line => {
+  const at = line.indexOf('@JM\t');
+  if (at < 0) return [{text:line}];
+  return [...(at ? [{text:line.slice(0, at)}] : []), {event:line.slice(at + 4).replace(/\r?\n$/, '').split('\t')}];
+});
 const select = (list, key) => list.filter(e => e[0] === key);
 const state = e => [e[1], ...e.slice(2,6).map(Number)];
 const outcome = list => select(list, 'ESITO').map(e => e[1]);
@@ -278,7 +287,7 @@ async function execute(payload) {
     onEvent: payload.onEvent
   });
   const rawEvents = parseEvents(result.output);
-  const display = result.output.split(/\r?\n/).filter(line => !line.startsWith('@JM\t')).join('\n');
+  const display = splitEvents(result.output).split(/\r?\n/).filter(line => !line.startsWith('@JM\t')).join('\n');
   return {compiled:true,ok:result.code === 0,output:prefix+display,tests:[],events:rawEvents,timeline:[{text:prefix},...parseTimeline(result.output)]};
 }
 

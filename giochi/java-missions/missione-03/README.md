@@ -48,10 +48,14 @@ python3 -m json.tool giochi/java-missions/missione-03/missions.json >/dev/null
 
 ## Simulazione del labirinto
 
-Completato il capitolo finale, apri **Avvia il labirinto**. La mappa mostra posizione di Kai e Nix, stanze visitate, pila, coda, inventario, sentiero ricostruito, Cuore e portale. Puoi:
+Completato il capitolo finale, apri **Avvia il labirinto**. La scena mostra la stanza in cui si trovano Kai e Nix; sotto ci sono le otto stanze, a destra mappa, Pila, Coda, Lista, zaino e console. Puoi scegliere:
 
-- usare **Avvia da terminale** per inserire i comandi del menu Java uno alla volta;
-- usare **Esegui scenario automatico** per vedere il percorso di riferimento completo.
+- **Automatica**: il programma riceve un percorso diverso a ogni avvio, che può vincere o perdere (circa una volta su tre);
+- **Da terminale**: inserisci tu i comandi del menu Java.
+
+La lanterna ha luce per 30 passi, contati dal programma Java con `GhiaccioIO.lanterna`. A 0 il gioco termina con `SCONFITTA`.
+
+Solo in locale, `?completa&vittoria` e `?completa&sconfitta` mostrano i due esiti con dati di esempio. Il codice sta in `ghiaccio-sim.js` e `ghiaccio-sim.css`, le immagini in `assets/finale`.
 
 Il test di rendering senza browser è:
 

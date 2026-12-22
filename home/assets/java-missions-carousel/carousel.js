@@ -2,14 +2,12 @@
 (() => {
   'use strict';
   const assetBase = new URL('./assets/', document.currentScript.src);
-  const missions = [
+  const deck = [
+    { src: 'halloween.webp', name: 'Il mistero di Villa Hollow', position: '72% center' },
     { src: 'natale.webp', name: 'Operazione Natale', position: '76% center' },
-    { src: 'halloween.webp', name: 'Il mistero di Villa Hollow', position: '72% center' }
-    // ,{ src: 'nuova-missione.webp', name: 'Nuova missione' }
+    { src: 'labirinto.webp', name: 'Il labirinto di ghiaccio', position: 'center 18%' },
+    { src: 'orion.webp', name: 'Protocollo Orion', position: '85% center' }
   ];
-  const preview = { src: 'labirinto.webp', name: 'Anteprima di un mondo futuro', position: 'center 18%' };
-  // La terza card è un'anticipazione grafica, non una missione pubblicata.
-  const deck = missions.length >= 3 ? missions.slice() : [...missions, preview];
   const mod = (n, m) => ((n % m) + m) % m;
   for (const root of document.querySelectorAll('[data-jm-carousel]')) {
     if (root.dataset.ready) continue;
@@ -43,7 +41,7 @@
         center=mod(center+1,deck.length);
         orbit.querySelector('[data-slot="-3"]')?.remove();
         make(2);moving=false;
-        root.dataset.active=missions.includes(deck[center])?deck[center].name:preview.name;
+        root.dataset.active=deck[center].name;
         schedule();
       },DURATION+40);
     }

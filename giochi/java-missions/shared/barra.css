@@ -19,3 +19,13 @@ html body header.jm-top .jm-controls { display: flex; align-items: center; gap: 
   html body[data-view="work"] header.jm-top .jm-brand > span { display: none; }
   html body[data-view="work"] header.jm-top .jm-workbar { left: calc(clamp(22px, 5vw, 72px) + 50px); transform: translateY(-50%); }
 }
+
+/* La × di chiusura è disegnata, non scritta: così sta al centro esatto con qualsiasi carattere, anche mentre gira. */
+html body .result-close, html body .jm-audio-close { position: relative; font-size: 0; }
+html body .result-close { position: absolute; }
+html body .result-close::before, html body .result-close::after,
+html body .jm-audio-close::before, html body .jm-audio-close::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 15px; height: 2px;
+  border-radius: 2px; background: currentColor; transform: rotate(45deg);
+}
+html body .result-close::after, html body .jm-audio-close::after { transform: rotate(-45deg); }

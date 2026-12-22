@@ -1,0 +1,10 @@
+40;Nucleo centrale;ONLINE
+20;Comunicazioni;OFFLINE
+60;Energia;OFFLINE
+10;Attracco;OFFLINE
+30;Archivio;OFFLINE
+50;Laboratorio;OFFLINE
+70;Trasmissione;OFFLINE
+X;Modulo sconosciuto;OFFLINE
+30;Duplicato;ONLINE
+80;Sensori;GUASTO
