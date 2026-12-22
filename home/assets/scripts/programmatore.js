@@ -1,4 +1,4 @@
-/* Giornata del programmatore, solo in home. Compare da sola ogni anno per otto giorni, dal giorno numero 256: 13-20 settembre, 12-19 negli anni bisestili, estremi compresi.
+/* Giornata del programmatore, solo in home. Compare da sola ogni anno dal 16 al 23 settembre, estremi compresi: la giornata vera è il giorno numero 256, il 13, ma fino al 15 c'è il ritorno a scuola.
    Pioggia di 0 e 1 su più piani, cifre posate sui pannelli e sul logo, in basso un mucchio di bit e un robot che segue il mouse, fissi nello schermo.
    Muovendo il mouse sulle cifre posate si raccolgono bit: ogni 8 bit formano un byte, che diventa la lettera ASCII corrispondente e vola dal robot.
    Lettera dopo lettera si compone una parola. Se il mouse si ferma, o con un clic, i bit cadono nel mucchio.
@@ -7,11 +7,11 @@
 (() => {
 const festa = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && new URLSearchParams(location.search).get('festa'), prova = festa === 'programmatore';
 if (festa && !prova) return;
-if (prova) { // finché si caricano gli script la data è il 13 settembre: così gli altri effetti restano spenti
-  const vera = Date.now, finta = new Date(2027, 8, 13, 12).getTime();
+if (prova) { // finché si caricano gli script la data è il 18 settembre: così gli altri effetti restano spenti
+  const vera = Date.now, finta = new Date(2027, 8, 18, 12).getTime();
   Date.now = () => finta; addEventListener('DOMContentLoaded', () => { Date.now = vera; }, { once: true });
 }
-const stagione = () => { if (prova) return true; const d = new Date(Date.now()), anno = d.getFullYear(), bisestile = new Date(anno, 1, 29).getMonth() === 1; return d.getMonth() === 8 && d.getDate() >= (bisestile ? 12 : 13) && d.getDate() <= (bisestile ? 19 : 20); };
+const stagione = () => { if (prova) return true; const d = new Date(Date.now()), g = d.getDate(); return d.getMonth() === 8 && g >= 16 && g <= 23; };
 if (!stagione()) return;
 
 const CHIAVE = 'domecose-home-programmatore', TAU = Math.PI * 2;

@@ -1,4 +1,4 @@
-/* Estate, solo in home. Compare da sola ogni anno dal 10 giugno al 31 agosto, estremi compresi.
+/* Estate, solo in home. Compare da sola ogni anno dal 15 luglio al 15 agosto, estremi compresi.
    Bolle di sapone in aria; sabbia, conchiglie e ombrelloni sui pannelli e sul logo; in basso il mare e un granchio sulla spiaggia, fissi nello schermo.
    Il mare è una superficie a molle: mouse, palloni e gocce fanno onde vere. Il mouse spazza la sabbia e scoppia le bolle.
    Nel mare galleggiano dei palloni: con un clic saltano, e si possono colpire col mouse. Dopo tre palleggi senza toccare l'acqua salta fuori un delfino.
@@ -11,7 +11,7 @@ if (prova) { // finché si caricano gli script la data è un giorno d'estate: co
   const vera = Date.now, finta = new Date(new Date().getFullYear(), 6, 15, 12).getTime();
   Date.now = () => finta; addEventListener('DOMContentLoaded', () => { Date.now = vera; }, { once: true });
 }
-const stagione = () => { if (prova) return true; const d = new Date(Date.now()), m = d.getMonth(); return m === 5 && d.getDate() >= 10 || m === 6 || m === 7; };
+const stagione = () => { if (prova) return true; const d = new Date(Date.now()), m = d.getMonth(), g = d.getDate(); return m === 6 && g >= 15 || m === 7 && g <= 15; };
 if (!stagione()) return;
 
 const CHIAVE = 'domecose-home-estate', TAU = Math.PI * 2;
