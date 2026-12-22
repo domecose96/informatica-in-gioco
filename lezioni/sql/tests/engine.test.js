@@ -36,23 +36,21 @@ for(const lang of ['it','en','fr']){
 }
 
 const siteRoot=path.resolve(root,'../..');
-const homeSource=fs.readFileSync(path.join(siteRoot,'home/assets/scripts/home.js'),'utf8');
+const homeSource=fs.readFileSync(path.join(siteRoot,'home/assets/scripts/percorso.js'),'utf8');
 const homePage=fs.readFileSync(path.join(siteRoot,'index.html'),'utf8');
-const homeSetup=homeSource.match(/const topics=.*?const totalTasks=curriculum\.length\*2;/s);
+const homeSetup=homeSource.match(/const SQL_TITOLI = .*?const SQL_ORDINE = \[.*?\];/s);
 assert.ok(homeSetup,'Home curriculum configuration not found');
 const homeCtx=vm.createContext({});
 vm.runInContext(homeSetup[0],homeCtx);
-const homeData=JSON.parse(JSON.stringify(vm.runInContext('({topics,curriculum,totalLessons,totalTasks})',homeCtx)));
+const homeData=JSON.parse(JSON.stringify(vm.runInContext('({topics:SQL_TITOLI,curriculum:SQL_ORDINE})',homeCtx)));
 const courseCtx=vm.createContext({localStorage:{getItem:()=>null,setItem:()=>{}},document:{documentElement:{}},location:{search:''},URLSearchParams,console});
 for(const f of ['i18n.js','engine.js','lessons.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),courseCtx,{filename:f});
 const courseIds=JSON.parse(JSON.stringify(vm.runInContext('lessons.map(l=>l.id)',courseCtx)));
 assert.deepEqual(homeData.curriculum,courseIds);
-assert.equal(homeData.totalLessons,courseIds.length);
-assert.equal(homeData.totalTasks,courseIds.length*2);
 assert.equal(courseIds.every(id=>Object.hasOwn(homeData.topics,id)),true);
 assert.match(homePage,/class="tag">21 lezioni</);
 assert.match(homePage,/class="tag">42 attività</);
-assert.match(homePage,/<progress id="studentBar" max="42"/);
+assert.match(homePage,/0\/21 lezioni · 0\/42 attività/);
 assert.match(homePage,/<a class="entry" href="lezioni\/assembly\/index\.html"/);
 console.log('Home curriculum, progress totals and resume topics: OK');
 
