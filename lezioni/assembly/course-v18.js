@@ -31,17 +31,25 @@ function head(title,tag,controls=''){return `<div class="g18-head"><div><span cl
 function shell(title,tag,body,foot,controls=''){const staticGuide=!/id="g(?:Back|TracePrev)"/.test(foot);panel.innerHTML=head(title,tag,controls)+`<div class="g18-content">${body}</div><div class="g18-footer">${foot}${staticGuide?'<button class="primary g18-continue" id="gContinue">Continua →</button>':''}</div>`;if(staticGuide)$('#gContinue').onclick=()=>continueLesson();infoPanel();frameBar(title,tag);}
 /* La barra del riquadro è unica per le tre modalità; Auto ed Esplora completa stanno in basso */
 function frameBar(title,tag){lessonBar(tag,title);const foot=panel.querySelector('.g18-footer'),c=panel.querySelector('.g18-controls'),left=document.createElement('div');left.className='g34-left';const back=foot.querySelector('#gBack,#gTracePrev');foot.prepend(left);if(back)left.append(back);if(c.children.length)left.append(c);panel.querySelector('.g18-head').remove()}
+/* Percorso della lezione come nel corso SQL: passo attuale, indice a comparsa e segmenti.
+   I clic passano dai pulsanti numerati del piè di pagina, che restano nella pagina ma non si vedono. */
+function percorso(now,nomi){
+ const stato=i=>i===now-1?'current':i<now-1?'complete':'pending',nome=i=>esc(nomi[i]||'Passo '+(i+1)),qui=i=>i===now-1?'aria-current="step"':'';
+ return `<details class="path-index"><summary><span class="path-heading"><span>Passaggio ${now} di ${nomi.length}</span><small>${nome(now-1)}</small></span><span class="path-index-label">Indice <span class="path-chevron" aria-hidden="true"></span></span></summary><div class="path-list">${nomi.map((_,i)=>`<button type="button" class="path-item ${stato(i)}" data-passo="${i}" ${qui(i)}><span class="path-number">${i<now-1?'✓':String(i+1).padStart(2,'0')}</span><span>${nome(i)}</span>${i===now-1?'<span class="path-marker">Attuale</span>':''}</button>`).join('')}</div></details><div class="path-segments" aria-label="Avanzamento dei passaggi">${nomi.map((_,i)=>`<button type="button" class="path-segment ${stato(i)}" data-passo="${i}" title="${nome(i)}" aria-label="Passaggio ${i+1}: ${nome(i)}" ${qui(i)}></button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('.g33-head [data-passo]'),d=document.querySelector('.path-index[open]');if(d&&!d.contains(e.target))d.open=false;if(!b)return;const n=b.dataset.passo,seg=b.classList.contains('path-segment');document.querySelector(`.g18-progress [data-gstep="${n}"]`)?.click();document.querySelector(seg?`.path-segment[data-passo="${n}"]`:'.path-index summary')?.focus()});
+document.addEventListener('keydown',e=>{const d=document.querySelector('.path-index[open]');if(e.key==='Escape'&&d){d.open=false;d.querySelector('summary').focus()}});
 // Pannello della spiegazione: intestazione, testo che scorre, zona fissa in fondo.
 function infoPanel(){
  const box=panel.querySelector('.g18-arch-info'),big=box?.querySelector('.g18-bigstep');if(!big)return;
  const [now,tot]=big.textContent.split('/').map(v=>parseInt(v,10)),part=box.querySelector('.g18-part'),dock=box.querySelector('.g33-dock');
  const make=(cls,html='')=>{const e=document.createElement('div');e.className=cls;e.innerHTML=html;return e};
- const head=make('g33-head',`<span>Passo <b>${now}</b> di ${tot}</span><i><em style="width:${now/tot*100}%"></em></i>`),body=make('g33-body'),note=make('g33-note','<small>Nota</small>');
+ const head=make('g33-head',percorso(now,Array.from({length:tot},(_,i)=>l.steps[i]?.t||''))),body=make('g33-body'),note=make('g33-note','<small>Nota</small>');
  body.setAttribute('aria-live','polite');box.removeAttribute('aria-live');
  body.append(box.querySelector('h3'),box.querySelector('p'));note.append(part);big.remove();
  /* titolo, spiegazione e nota arrivano da corso-v2.js; una zona scelta a mano nell'emulatore mantiene il suo testo */
  const own=l.kind==='flags'||(l.kind==='emulator'&&emuPick)?null:l.steps[now-1];
  if(own){body.querySelector('h3').textContent=own.t;body.querySelector('p').outerHTML=rich(own.d);if(own.n)part.innerHTML=rich(own.n)}
+ body.querySelector('h3').insertAdjacentHTML('afterbegin',`<span class="passo-n">${String(now).padStart(2,'0')}</span>`);
  box.classList.add('g33');box.prepend(head,body);
  /* al primo passo il testo introduttivo sta qui, se non è già la spiegazione del passo */
  const intro=l.theory.trim();
