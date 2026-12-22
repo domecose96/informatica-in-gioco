@@ -48,8 +48,14 @@
       },DURATION+40);
     }
     root.dataset.active=deck[0].name;
-    root.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||reduce.matches)return;hovered=true;root.classList.add('jm-running');schedule(650);});
-    root.addEventListener('pointerleave',()=>{hovered=false;root.classList.remove('jm-running');clearTimeout(timer);});
+    // Parte da tutta la scheda, come le anteprime degli altri giochi; fuori da una scheda, dal carosello.
+    const area=root.closest('.entry')||root;
+    const start=()=>{if(reduce.matches||hovered)return;hovered=true;root.classList.add('jm-running');schedule(650);};
+    const stop=()=>{hovered=false;root.classList.remove('jm-running');clearTimeout(timer);};
+    area.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')start();});
+    area.addEventListener('pointerleave',stop);
+    area.addEventListener('focus',()=>{if(area.matches(':focus-visible'))start();});
+    area.addEventListener('blur',stop);
     reduce.addEventListener?.('change',()=>{if(reduce.matches){hovered=false;root.classList.remove('jm-running');clearTimeout(timer);}});
   }
 })();

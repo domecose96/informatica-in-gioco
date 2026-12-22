@@ -163,7 +163,12 @@
 
   async function readLiveCount(path) {
     const endpoint = 'https://domecose.goatcounter.com/counter/';
-    const data = await fetchCounts(endpoint + encodeURIComponent(path) + '.json?start=1970-01-01', true);
+    // GoatCounter caches each start date for hours, zeros included, and ignores
+    // unknown parameters. Every hour use another start date, always long before
+    // the site existed: same total, but fresh, and shared by that hour's visitors.
+    const hour = Math.floor(Date.now() / 3600000);
+    const start = new Date((hour % 9000) * 86400000).toISOString().slice(0, 10);
+    const data = await fetchCounts(endpoint + encodeURIComponent(path) + '.json?start=' + start, true);
     const count = data?.count;
     const views = typeof count === 'string' && /^\d[\d.,\s]*$/.test(count)
       ? Number(count.replace(/\D/g, ''))

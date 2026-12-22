@@ -1,0 +1,68 @@
+/* Il tuo percorso: una riga con il totale; aprendola compare un riquadro per ogni corso */
+.percorso {
+  --tubo: linear-gradient(180deg, #0000003d, #ffffff12 60%, #ffffff26);
+  --tubo-bordo: #a6cfff3d;
+  --tubo-ombra: inset 0 2px 4px #00000059, inset 0 -1px 1px #ffffff40, 0 1px 0 #ffffff14;
+  --lastra: linear-gradient(145deg, #ffffff21, #8bbcff0a 45%, #579dff14);
+  --lastra-ombra: inset 0 1px 1px #ffffff70, inset 0 -1px 2px #6b9cec33, 0 8px 22px #00000024;
+  --goccia: linear-gradient(180deg, #ffffffa6, #ffffff1f 42%, #ffffff0d 60%, #ffffff5c);
+}
+:root[data-theme=light] .percorso {
+  --tubo: linear-gradient(180deg, #5481ba38, #ffffff4d 60%, #ffffff8c);
+  --tubo-bordo: #ffffffd9;
+  --tubo-ombra: inset 0 2px 4px #335b9438, inset 0 -1px 1px #fff, 0 0 0 1px #537fb521;
+  --lastra: linear-gradient(145deg, #ffffff7a, #ffffff1f 50%, #ffffff3d);
+  --lastra-ombra: inset 0 1px 1px #fff, inset 0 -1px 2px #5481ba2e, 0 0 0 1px #537fb51f, 0 6px 16px #335b9417;
+  --goccia: linear-gradient(180deg, #ffffffe6, #ffffff66 45%, #ffffff40 60%, #ffffffb3);
+}
+.percorso.student-panel { display: block; padding: 0; position: relative; }
+.percorso-totale { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 128px; gap: 16px 34px; align-items: center; padding: 22px 31px; border-radius: inherit; cursor: pointer; }
+.percorso-testa h2 { margin: 11px 0 0; font-size: 25px; line-height: 1.15; }
+.totale { display: grid; gap: 9px; min-width: 0; }
+.totale > .passo-riga:first-child { align-items: flex-end; height: 26px; }
+#totalePercento { font-size: 27px; line-height: 26px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.totale-barra { position: relative; display: block; height: 16px; }
+.totale-pista { display: flex; height: 100%; border-radius: 99px; overflow: hidden; box-sizing: border-box; padding: 2px; border: 1px solid var(--tubo-bordo); background: var(--tubo); box-shadow: var(--tubo-ombra); }
+.totale-pista i { position: relative; width: 0; overflow: hidden; background: linear-gradient(180deg, #ffffff8c, #ffffff1f 38%, transparent 60%, #ffffff40), color-mix(in srgb, var(--c) 82%, transparent); transition: width 1.2s cubic-bezier(.2, .7, .2, 1); }
+.totale-pista i:first-child { border-radius: 99px 0 0 99px; }
+/* riflesso che percorre la barra */
+.totale-pista i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, #ffffff66 50%, transparent 70%) no-repeat -120% 0 / 60% 100%; animation: percorso-luce 4.5s ease-in-out infinite; }
+.totale-pista i + i::after { animation-delay: .35s; }
+@keyframes percorso-luce { 0%, 55% { background-position: -160% 0; } 85%, 100% { background-position: 260% 0; } }
+/* goccia di vetro nel punto in cui sei arrivato: lascia vedere la barra sotto */
+.totale-testa { position: absolute; top: 50%; left: 17px; box-sizing: border-box; width: 34px; height: 26px; margin: -13px 0 0 -17px; border: 1px solid #ffffffb8; border-radius: 99px; background: var(--goccia); box-shadow: inset 0 1px 1px #ffffffd9, inset 0 -2px 3px #ffffff59, inset 3px 0 4px -2px #ffffff80, inset -3px 0 4px -2px #ffffff80, 0 3px 9px #0000003d; backdrop-filter: blur(2px) saturate(190%) brightness(1.15); -webkit-backdrop-filter: blur(2px) saturate(190%) brightness(1.15); transition: left 1.2s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+:root[data-theme=light] .totale-testa { border-color: #fff; box-shadow: inset 0 1px 1px #fff, inset 0 -2px 3px #ffffffa6, 0 0 0 1px #537fb53d, 0 3px 9px #335b9440; }
+.totale-pista i, .passo, .volo { --c: #ff9b45; }
+.totale-pista i[data-parte="assembly"], .passo[data-percorso="assembly"], .volo[data-corso="assembly"] { --c: #4fb3ff; }
+/* pezzo di barra che scende dal totale verso il suo corso */
+.volo { position: absolute; z-index: 5; box-sizing: border-box; border: 1px solid #ffffff8c; border-radius: 99px; background: linear-gradient(180deg, #ffffff99, #ffffff1f 40%, transparent 60%, #ffffff4d), color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 4px 12px #0000002e; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; }
+.percorso-apri { color: var(--control-ink); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 128px; gap: 8px; padding: 9px 14px; border: 1px solid var(--control-border); border-radius: 12px; background: linear-gradient(180deg, #ffffff2e, transparent 42%), var(--control-surface); box-shadow: var(--control-shadow); backdrop-filter: blur(12px) saturate(170%); -webkit-backdrop-filter: blur(12px) saturate(170%); font-size: 13px; font-weight: 650; white-space: nowrap; }
+.percorso-apri::before { content: "Vedi i corsi"; }
+.percorso-apri svg { width: 16px; height: 16px; transition: transform .25s; }
+[aria-expanded="true"].percorso-apri::before { content: "Chiudi"; }
+[aria-expanded="true"].percorso-apri svg { transform: rotate(180deg); }
+.percorso-totale:hover .percorso-apri { background: linear-gradient(180deg, #ffffff2e, transparent 42%), var(--control-hover); border-color: var(--control-hover-border); box-shadow: var(--control-hover-shadow); }
+.percorso-apri:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.percorso-tenda { overflow: hidden; }
+.percorso-tenda[hidden] { display: none; }
+.percorso-corsi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 4px 31px 26px; }
+.passo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; border: 1px solid var(--tubo-bordo); border-radius: 16px; background: radial-gradient(120% 90% at 0 0, color-mix(in srgb, var(--c) 13%, transparent), transparent 60%), var(--lastra); box-shadow: var(--lastra-ombra); color: inherit; text-decoration: none; min-width: 0; transition: border-color .2s, transform .2s; }
+.passo.iniziato { border-color: color-mix(in srgb, var(--c) 32%, var(--tubo-bordo)); }
+.passo:is(:hover, :focus-visible) { border-color: color-mix(in srgb, var(--c) 60%, white); transform: translateY(-2px); }
+.passo-riga { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15.5px; line-height: 1.35; }
+.passo-riga:last-child { align-items: center; }
+.passo-riga b { font: 700 14px var(--mono); }
+.passo-riga small { min-width: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.passo-riga small span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.passo-riga small span:first-child { color: var(--fg); font-size: 13px; font-weight: 600; }
+.passo-riga em { flex: none; font-style: normal; padding: 7px 12px; border: 1px solid var(--control-border); border-radius: 10px; background: linear-gradient(180deg, #ffffff45, transparent 45%), linear-gradient(145deg, #ffffff30, color-mix(in srgb, var(--c) 34%, transparent) 60%, #ffffff1a); box-shadow: inset 0 1px 1px #ffffff8c, inset 0 -1px 2px #ffffff2e, 0 3px 9px #0000001f; font-size: 12.5px; font-weight: 650; }
+.tappe { display: flex; gap: 2px; height: 8px; }
+.tappe i { flex: 1; min-width: 0; border-radius: 3px; background: color-mix(in srgb, var(--fg) 13%, transparent); box-shadow: inset 0 1px 1px #ffffff2e; }
+.tappe i.meta { background: linear-gradient(180deg, #ffffff40, transparent 55%), color-mix(in srgb, var(--c) 45%, transparent); }
+.tappe i.fatta { background: linear-gradient(180deg, #ffffff80, transparent 50%, #ffffff33), color-mix(in srgb, var(--c) 88%, transparent); }
+:root[data-theme=light] :is(.totale-pista i[data-parte="sql"], .volo[data-corso="sql"], .passo[data-percorso="sql"]) { --c: #d9701a; }
+:root[data-theme=light] :is(.totale-pista i[data-parte="assembly"], .volo[data-corso="assembly"], .passo[data-percorso="assembly"]) { --c: #1c78cf; }
+@media (max-width: 1159px) { .percorso-totale { padding: 18px 22px; gap: 14px 24px; } .percorso-corsi { gap: 12px; padding: 0 22px 20px; } }
+@media (max-width: 800px) { .percorso-totale { grid-template-columns: minmax(0, 1fr) 128px; } .totale { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 650px) { .percorso-totale { padding: 18px 19px; column-gap: 10px; } .percorso-testa h2 { font-size: 20px; white-space: nowrap; } .percorso-apri { padding: 8px 11px; } .percorso-corsi { grid-template-columns: minmax(0, 1fr); padding: 0 19px 19px; } }
+@media (prefers-reduced-motion: reduce) { .percorso *, .percorso *::after { animation: none !important; transition: none !important; } .totale-pista i::after { display: none; } }

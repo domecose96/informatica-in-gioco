@@ -1,0 +1,27 @@
+/* Schede vive: passandoci sopra la copertina lascia il posto a una piccola scena del corso */
+#lezioni .entries{--giro:cubic-bezier(.2,.7,.2,1)}
+#lezioni .vc{--c:#ff9b45}#lezioni .vc-asm{--c:#4fb3ff}#lezioni .vc-git{--c:#ee7fd0}
+:root[data-theme] #lezioni .entry.vc{transition:border-color .35s,box-shadow .45s,transform .45s var(--giro)}
+:root[data-theme] #lezioni .entry.vc.viva,:root[data-theme] #lezioni a.entry.vc:is(:hover,:focus-visible){border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 18px 50px -14px color-mix(in srgb,var(--c) 60%,transparent);transform:translateY(-5px)}
+#lezioni .vc .art{isolation:isolate}
+#lezioni .vc .art>img{transition:transform .7s var(--giro),filter .5s}
+#lezioni .vc.viva .art>img{transform:scale(1.09);filter:blur(5px) brightness(.35)}
+.scena{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:auto 1fr;gap:9px;padding:42px 16px 15px;box-sizing:border-box;color:#e9f1ff;font:600 12.5px/1.4 var(--mono);text-align:left;background:radial-gradient(120% 90% at 85% 0,color-mix(in srgb,var(--c) 26%,transparent),transparent 65%),#081020d9;opacity:0;clip-path:circle(0 at 85% 0);transition:clip-path .75s var(--giro),opacity .3s}
+.viva .scena{opacity:1;clip-path:circle(150% at 85% 0)}
+.scena .riga{height:18px;white-space:nowrap;overflow:hidden}.scena .riga:before{content:attr(data-p);color:var(--c);margin-right:7px}.scena .riga:after{content:"";display:inline-block;width:7px;height:14px;margin-left:2px;vertical-align:-2px;background:var(--c);animation:vc-cur 1s steps(2) infinite}@keyframes vc-cur{50%{opacity:0}}
+.scena .barra{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c);transform:scaleX(0);transform-origin:0 0}.viva .scena .barra{transform:scaleX(1);transition:transform var(--durata,6s) linear}
+/* SQL */
+.sc-tab{align-self:center;display:grid;gap:4px}.sc-tab div{display:grid;grid-template-columns:1.2fr .7fr .6fr;padding:4px 11px;border-radius:7px;background:#ffffff12;transition:.45s var(--giro)}.sc-tab .t{background:none;padding-block:0;font-size:10px;letter-spacing:.08em;color:#a9bad6}
+[data-k="1"] .sc-tab .no{opacity:.2;transform:scale(.97)}[data-k="1"] .sc-tab .si{background:color-mix(in srgb,var(--c) 34%,transparent);box-shadow:inset 3px 0 var(--c);transform:translateX(5px)}
+/* Assembly */
+.sc-asm{align-self:center;display:grid;grid-template-columns:1.05fr 1fr;gap:12px}.sc-cod{display:grid;gap:3px;align-content:center}.sc-cod span{padding:4px 9px;border-radius:6px;opacity:.5;transition:.3s}
+[data-k="1"] .sc-cod span:nth-child(1),[data-k="2"] .sc-cod span:nth-child(2),[data-k="3"] .sc-cod span:nth-child(3){opacity:1;background:color-mix(in srgb,var(--c) 30%,transparent);box-shadow:inset 3px 0 var(--c)}
+.sc-reg{display:grid;gap:7px}.sc-reg div{display:flex;align-items:baseline;justify-content:space-between;padding:7px 11px;border:1px solid #ffffff30;border-radius:9px;background:#ffffff0f}.sc-reg b{font-size:18px;letter-spacing:.03em}.sc-reg .cambia{animation:vc-lampo .8s}@keyframes vc-lampo{0%{background:var(--c);color:#071020;transform:scale(1.07)}}
+/* Git */
+.sc-git{width:100%;height:100%;min-height:0;overflow:visible}.sc-git path{fill:none;stroke:#8fa3c4;stroke-width:3;stroke-dasharray:150;stroke-dashoffset:150;transition:stroke-dashoffset .6s var(--giro)}.sc-git g{opacity:0;transform:scale(.2);transform-box:fill-box;transform-origin:center;transition:.45s var(--giro)}.sc-git circle{fill:#0b1730;stroke:var(--c);stroke-width:3}.sc-git .r circle{stroke:#6fd3ea}.sc-git text{fill:#e9f1ff;font:700 11px var(--mono);text-anchor:middle}
+.sc-git .k0,.scena[data-k="1"] .k1,.scena[data-k="2"] :is(.k1,.k2),.scena[data-k="3"] :is(.k1,.k2,.k3){opacity:1;transform:none;stroke-dashoffset:0}.sc-git .k3 circle{fill:var(--c)}.sc-git .k3 text{fill:#1c0f1a}
+@media(min-width:1160px){#lezioni .vc .entry-copy h3{font-size:25px}}
+@media(prefers-reduced-motion:reduce){#lezioni .vc,#lezioni .vc *{transition:none!important;animation:none!important}}
+
+@media(max-width:650px){.scena{padding:40px 13px 10px;gap:5px;font-size:11.5px}.sc-tab{gap:3px}.sc-tab div{padding-block:2px}.sc-reg div{padding-block:5px}
+#lezioni .entry-stats{top:14px;right:14px;gap:7px;padding:2px 2px 2px 8px}#lezioni .entry-like{min-height:24px;padding:0 7px;line-height:1}#lezioni .like-icon{font-size:15px}}
