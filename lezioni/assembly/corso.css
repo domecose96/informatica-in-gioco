@@ -1656,9 +1656,9 @@ html body[data-page=course]:not([data-lesson-mode=guide]) .course-grid>article.l
 
 /* ===== course-topbar.css ===== */
 /* Barra in alto allineata al corso SQL: stessa struttura, colore d'accento del corso Assembly */
-body[data-page=course]{--tb-line:#d8d0c0;--tb-btn:rgba(255,255,255,.3);--tb-ink:#1c1a16;--tb-muted:#5c564a}
-[data-theme=dark] body[data-page=course]{--tb-line:#335071;--tb-btn:transparent;--tb-ink:#e8f1ff;--tb-muted:#9db5d3}
-body[data-page=course] .topbar{height:45px;min-height:45px;max-height:45px;flex:0 0 45px;padding:0 18px;gap:14px;background:transparent;border-bottom:1px solid var(--tb-line);box-shadow:none;color:var(--tb-ink)}
+body[data-page=course]{--tb-line:#d8d0c0;--tb-bar:#f6f3ec;--tb-btn:#f6f3ec;--tb-hover:#efe9dd;--tb-accent:#2f74d6;--tb-ink:#1c1a16;--tb-muted:#5c564a}
+[data-theme=dark] body[data-page=course]{--tb-line:#335071;--tb-bar:transparent;--tb-btn:transparent;--tb-hover:#1c3050;--tb-accent:#79b5ff;--tb-ink:#e8f1ff;--tb-muted:#9db5d3}
+body[data-page=course] .topbar{height:45px;min-height:45px;max-height:45px;flex:0 0 45px;padding:0 18px;gap:14px;background:var(--tb-bar);border-bottom:1px solid var(--tb-line);box-shadow:none;color:var(--tb-ink)}
 body[data-page=course] .topbar .brand{display:flex;align-items:center;gap:12px}
 body[data-page=course] .topbar .brand-link{display:flex;align-items:center;gap:8px;font:700 10px/10px var(--mono);letter-spacing:.06em;color:var(--tb-ink);text-decoration:none}
 body[data-page=course] .topbar .course-brand-mark{width:30px;height:30px;border:0;border-radius:0;background-color:transparent;background-size:30px 30px}
@@ -1666,7 +1666,8 @@ body[data-page=course] .topbar .brand-link em{font-style:normal;color:var(--shel
 body[data-page=course] .topbar .brand-course{display:inline-flex!important;align-items:center;height:24px;padding-left:12px;border-left:1px solid var(--tb-line);font:600 11px var(--mono);color:var(--tb-muted);white-space:nowrap}
 body[data-page=course] .topbar .nav{gap:6px}
 body[data-page=course] .topbar .nav .iconbtn,body[data-page=course] .topbar #sidebarToggle{width:34px;height:34px;border-radius:6px;background:var(--tb-btn)!important;border:1px solid transparent!important;box-shadow:none!important;color:var(--tb-ink)!important}
-body[data-page=course] .topbar .nav .iconbtn:hover:not(:disabled){border-color:var(--tb-line);color:var(--shell-accent,#4e91ea)}
+body[data-page=course] .topbar .nav .iconbtn:hover:not(:disabled),body[data-page=course] .topbar #sidebarToggle:hover{background:var(--tb-hover)!important;border-color:var(--tb-line)!important;color:var(--tb-accent)!important}
+body[data-page=course] .topbar .course-language summary:hover{border-color:var(--tb-accent);color:var(--tb-accent)}
 body[data-page=course] .topbar .course-language summary{height:34px;padding:5px 8px;border:1px solid var(--tb-line);border-radius:8px;background:var(--tb-btn);font:600 11px var(--mono);color:var(--tb-ink)}
 body[data-page=course] .topbar .tool-divider{width:1px;height:22px;background:var(--tb-line);margin:0 6px}
 body[data-page=course] .topbar .shell-studio{width:auto;padding:0 9px;border:1px solid var(--tb-line);font:600 11px var(--mono)}
