@@ -53,8 +53,7 @@ assert.equal(courseIds.every(id=>Object.hasOwn(homeData.topics,id)),true);
 assert.match(homePage,/class="tag">21 lezioni</);
 assert.match(homePage,/class="tag">42 attività</);
 assert.match(homePage,/<progress id="studentBar" max="42"/);
-assert.match(homePage,/<article class="entry" data-status="coming-soon"/);
-assert.match(homePage,/src="lezioni\/assembly\/anteprima\.webp(?:\?[^"]*)?"[^>]*\balt="Prima lezione di Assembly 8086 con la CPU completa"/);
+assert.match(homePage,/<a class="entry" href="lezioni\/assembly\/index\.html"/);
 console.log('Home curriculum, progress totals and resume topics: OK');
 
 // Pagine statiche del programma: rigenerale con python3 tools/build_pages.py dopo aver modificato lessons.js.

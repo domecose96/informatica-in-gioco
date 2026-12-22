@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La finestra Flag · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="I bit di stato dopo ogni istruzione. Lezione 10 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">La finestra Flag</span></nav>
+<p class="kicker">Corso Assembly · 02 · L’emulatore 8086</p>
+<h1>La finestra Flag: flag</h1>
+<p class="lede">I bit di stato dopo ogni istruzione.</p>
+<p class="meta">Lezione 10 di 45 · Modulo 02 · L’emulatore 8086 · 5 passi · solo spiegazione</p>
+<p class="cta"><a class="button" href="../../index.html?l=flag-finestra">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>La finestra Flag mostra i bit del registro FLAGS dopo ogni istruzione: riporto, zero, segno, overflow e parità.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Panoramica della finestra</h3><div class="text">Osserva la finestra completa e individua le 3 zone numerate. Nei prossimi passi le esploreremo una alla volta.<br><span class="sub">Premi Continua per seguire il percorso, oppure seleziona un numero per approfondire direttamente quella zona.</span></div></li>
+<li><h3>I bit di FLAGS</h3><div class="text">Ogni casella è un bit del registro FLAGS. Spuntata vale 1, vuota vale 0. Si aggiornano dopo le operazioni aritmetiche, logiche e CMP.<br><span class="sub">Dopo ADD AL, num2 il risultato 6 (00000110) ha due bit a 1: PF = 1.</span></div></li>
+<li><h3>CF e ZF</h3><div class="text">CF segnala un riporto o un prestito, ZF vale 1 quando il risultato è zero. Sono i flag che i salti condizionati leggono più spesso.<br><span class="sub">JE/JZ salta se ZF = 1; JB salta se CF = 1.</span></div></li>
+<li><h3>Analyse</h3><div class="text">Il pulsante analyse spiega in parole lo stato dei flag e quali salti condizionati verrebbero eseguiti.<br><span class="sub">Utile per controllare un confronto prima di un salto.</span></div></li>
+<li><h3>La finestra Flag completa</h3><div class="text">Le tre zone insieme. Seleziona un numero per ripassarne la funzione.<br><span class="sub">I salti condizionati leggono questi bit.</span></div></li>
+</ol>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../l-editor/index.html"><b>L’editor</b> · L’editor</a></li>
+<li><a href="../la-finestra-dell-emulatore/index.html"><b>La finestra dell’emulatore</b> · La finestra dell’emulatore</a></li>
+<li><a href="../la-finestra-sorgente/index.html"><b>La finestra Sorgente</b> · Sorgente</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../la-finestra-variabili/index.html">← La finestra Variabili</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../la-finestra-pila/index.html">La finestra Pila →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

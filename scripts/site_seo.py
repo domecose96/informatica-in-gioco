@@ -23,6 +23,8 @@ NONPUBLIC_PARTS = {
 NONPUBLIC_HTML = {
     "404.html", "exam-lab/index.html", "giochi/programma-il-robot/robot-livello.html",
 }
+# Manuale di EMU8086 e guida di emu8086-web, in inglese: ripubblicati come sono, senza metadati, compressione o contatore.
+VERBATIM = ("lezioni/assembly/8086/documentation/", "lezioni/assembly/8086/guide/")
 DUPLICATE_PAGES = {"lezioni/sql/index 2.html": "lezioni/sql/index.html"}
 LEGACY_REDIRECTS = {
     "archivio-ombra.html": "giochi/archivio-ombra/index.html",
@@ -126,6 +128,20 @@ PAGES = {
         "sottoquery, viste e transazioni direttamente nel browser.",
         "Course", "home/assets/previews/sql-preview.webp",
         "Anteprima del corso SQL con editor e tabella dei risultati", "Basi di dati e SQL",
+    ),
+    "lezioni/assembly/index.html": Metadata(
+        "Corso Assembly 8086 interattivo · Dai registri ai cicli | DomeCose",
+        "Impara Assembly 8086 un’istruzione alla volta: registri, variabili, salti, cicli e stringhe, "
+        "con esercizi verificati in un emulatore nel browser.",
+        "Course", "home/assets/previews/assembly-preview-1200.webp",
+        "Lezione del corso Assembly 8086 con programma e registri", "Assembly 8086",
+    ),
+    "lezioni/assembly/8086/index.html": Metadata(
+        "Emulatore 8086 online in italiano · Scrivi ed esegui Assembly | DomeCose",
+        "Scrivi, assembla ed esegui programmi Assembly 8086 nel browser, un’istruzione alla volta, "
+        "con registri, flag, memoria e schermo. Senza installare niente.",
+        "LearningResource", "home/assets/previews/assembly-preview-1200.webp",
+        "Emulatore 8086 di DomeCose", "Assembly 8086",
     ),
     "legale/privacy.html": Metadata(
         "Informativa privacy · Dati e servizi di DomeCose",
@@ -269,7 +285,7 @@ def metadata_for(path, html, head):
     while len(" ".join(words)) > 165 and len(words) > 1:
         words.pop()
     # Le pagine del programma SQL hanno già titoli pensati per la ricerca: niente suffisso, resterebbero troppo lunghi.
-    keep = "domecose" in label.lower() or path.startswith("lezioni/sql/programma/")
+    keep = "domecose" in label.lower() or path.startswith(("lezioni/sql/programma/", "lezioni/assembly/programma/"))
     title = label if keep else f"{label} | DomeCose"
     if path.startswith("lezioni/"):
         return Metadata(title, " ".join(words), "LearningResource", topic=label)
@@ -303,8 +319,9 @@ def structured_data(path, data, image):
         entity["provider"] = publisher
     if data.kind == "LearningResource":
         entity["learningResourceType"] = "Lezione interattiva"
-        if path.startswith("lezioni/sql/"):
-            entity["isPartOf"] = {"@id": canonical("lezioni/sql/index.html") + "#content"}
+        for course in ("lezioni/sql/", "lezioni/assembly/"):
+            if path.startswith(course):
+                entity["isPartOf"] = {"@id": canonical(course + "index.html") + "#content"}
     if data.kind == "VideoGame":
         entity.update(gamePlatform="Browser web", genre="Didattico", publisher=publisher)
     page["mainEntity"] = {"@id": entity["@id"]}
@@ -361,7 +378,7 @@ def optimize(output):
     urls = []
     for page in sorted(output.rglob("*.html")):
         path = page.relative_to(output).as_posix()
-        if VERIFICATION_FILE.fullmatch(path):
+        if VERIFICATION_FILE.fullmatch(path) or path.startswith(VERBATIM):
             continue
         html = page.read_text(encoding="utf-8")
         # Replace the two legacy absolute logo references in Exam Lab.

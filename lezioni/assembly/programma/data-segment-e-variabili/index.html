@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA SEGMENT e variabili · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Dichiarare i dati in memoria con DB e DW. Lezione 18 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">DATA SEGMENT e variabili</span></nav>
+<p class="kicker">Corso Assembly · 04 · Variabili e segmenti</p>
+<h1>DATA SEGMENT e variabili: dichiara e leggi le variabili</h1>
+<p class="lede">Dichiarare i dati in memoria con DB e DW.</p>
+<p class="meta">Lezione 18 di 45 · Modulo 04 · Variabili e segmenti · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=data-segment">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>I registri sono interni alla CPU; le variabili occupano celle di memoria. DATA SEGMENT e DATA ENDS delimitano il segmento dati. DB riserva un byte; DW riserva due byte.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Dichiara i dati</h3><div class="text">Individua <code>NUM1 DB 1</code>, <code>NUM2 DB 5</code>, <code>RIS DB 0</code>: tre celle consecutive di un byte.</div></li>
+<li><h3>Prepara DS</h3><div class="text"><code>MOV AX, DATA</code> e <code>MOV DS, AX</code> preparano l’accesso. La struttura completa sarà spiegata più avanti.</div></li>
+<li><h3>Leggi e calcola</h3><div class="text"><code>MOV AL, NUM1</code>, poi <code>ADD AL, NUM2</code>: AL passa da 1 a 6.</div></li>
+<li><h3>Scrivi in memoria</h3><div class="text"><code>MOV RIS, AL</code> aggiorna RIS. Controlla la differenza tra registro e RAM.</div><pre><code>MOV RIS, AL</code></pre></li>
+<li><h3>Termina</h3><div class="text">Il blocco di uscita DOS sovrascrive AX; osserva RIS = 6.</div></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>DATA SEGMENT
+    NUM1 DB 1
+    NUM2 DB 5
+    RIS DB 0
+DATA ENDS
+
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV AL, NUM1
+    ADD AL, NUM2
+    MOV RIS, AL
+    MOV AX, 4C00h
+    INT 21h
+CODE ENDS
+END START</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Calcola la somma di A=9 e B=6 e memorizza il risultato in RIS.</li>
+<li><b>Sfida.</b> Crea A=20, B=8 e RIS=0; salva la differenza in RIS.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=data-segment">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../dai-registri-alle-variabili/index.html"><b>Dai registri alle variabili</b> · Dove si trova il dato?</a></li>
+<li><a href="../db-dw-e-little-endian/index.html"><b>DB, DW e little-endian</b> · Byte e word in memoria</a></li>
+<li><a href="../segmento-offset/index.html"><b>Segmento + offset</b> · Segmento × 16 + offset</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../dai-registri-alle-variabili/index.html">← Dai registri alle variabili</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../db-dw-e-little-endian/index.html">DB, DW e little-endian →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

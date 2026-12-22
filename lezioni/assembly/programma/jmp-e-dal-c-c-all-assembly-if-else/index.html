@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JMP e dal C/C++ all’Assembly: IF / ELSE · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Scegliere un ramo ed evitare di eseguire l’altro. Lezione 27 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">JMP e dal C/C++ all’Assembly: IF / ELSE</span></nav>
+<p class="kicker">Corso Assembly · 05 · Confronti e salti</p>
+<h1>JMP e dal C/C++ all’Assembly: IF / ELSE: un IF diventa CMP e un salto</h1>
+<p class="lede">Scegliere un ramo ed evitare di eseguire l’altro.</p>
+<p class="meta">Lezione 27 di 45 · Modulo 05 · Confronti e salti · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=if-else">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>JMP cambia il flusso senza controllare flag. In C/C++ un IF senza ELSE salta il corpo quando la condizione è falsa; con ELSE si salta anche il ramo alternativo dopo aver eseguito il primo. La CPU non ha istruzioni IF o ELSE. Per una struttura IF/ELSE, il salto condizionato seleziona un ramo e JMP evita di eseguire anche l’altro.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">AL=7: JE salta a UGUALE e BL vale 1. Se AL fosse diverso, BL=0 e JMP FINE salterebbe l’altro ramo.</span></div></li>
+<li><h3>Carica AL</h3><div class="text">Il valore 7 (07h) è scritto dentro l’istruzione e viene copiato in AL.<br><span class="sub">AL passa da 00h a 07h. MOV non modifica i flag.</span></div></li>
+<li><h3>Confronta 7 e 7</h3><div class="text">CMP calcola AL − 7 = 7 − 7 ma non salva il risultato: aggiorna solo i flag.<br><span class="sub">I valori sono uguali: ZF = 1.</span></div></li>
+<li><h3>JE: salta a UGUALE</h3><div class="text">JE salta se ZF = 1. Ora ZF = 1, quindi il programma continua da UGUALE.<br><span class="sub">Jump if Equal: salta se i valori confrontati sono uguali.</span></div></li>
+<li><h3>Carica BL</h3><div class="text">Il valore 1 (01h) è scritto dentro l’istruzione e viene copiato in BL.<br><span class="sub">BL passa da 00h a 01h. MOV non modifica i flag.</span></div></li>
+<li><h3>Fine del programma</h3><div class="text">RET conclude questo esempio in ambiente COM con lo stack predisposto dal DOS; è un ritorno, non un’istruzione di arresto.<br><span class="sub">Riguarda i registri finali qui accanto.</span></div></li>
+</ol>
+<h2>Il programma in C/C++</h2>
+<pre><code>unsigned char a = 7, b;
+if (a == 7) {
+    b = 1;
+} else {
+    b = 0;
+}</code></pre>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 7
+CMP AL, 7
+JE UGUALE
+MOV BL, 0
+JMP FINE
+UGUALE:
+MOV BL, 1
+FINE:
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Se AL=10, BL=1, altrimenti BL=2. Prova con AL=9.</li>
+<li><b>Sfida.</b> Se AL=0, CL=5; altrimenti CL=9. Prova AL=0.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=if-else">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../il-registro-flags/index.html"><b>Il registro FLAGS</b> · Confronta due valori</a></li>
+<li><a href="../flags-cmp-e-zf/index.html"><b>FLAGS, CMP e ZF</b> · Confronta e leggi ZF</a></li>
+<li><a href="../je-jz-jne-jnz-ed-etichette/index.html"><b>JE/JZ, JNE/JNZ ed etichette</b> · Salta se i valori sono uguali</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../je-jz-jne-jnz-ed-etichette/index.html">← JE/JZ, JNE/JNZ ed etichette</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../carry-flag-e-numeri-unsigned/index.html">Carry Flag e numeri unsigned →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

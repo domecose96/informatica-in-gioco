@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corso Assembly 8086 gratis: programma di 45 lezioni con esercizi online</title>
+<meta name="description" content="Corso Assembly 8086 gratis in italiano: 45 lezioni su registri, MOV, ADD, MUL, variabili, segmenti, salti, cicli e INT 21h, con esercizi verificati in un emulatore nel browser.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../index.html">Corso interattivo</a><a href="../programma/index.html" aria-current="page">Programma</a><a href="../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../index.html">Corso Assembly</a> › <span aria-current="page">Programma</span></nav>
+<p class="kicker">Corso Assembly · Programma</p>
+<h1>Programma del corso Assembly 8086</h1>
+<p class="lede">45 lezioni in 9 moduli, 225 passi guidati e 60 attività: dalla CPU e dai registri fino a variabili, segmenti, salti, cicli, confronto con il C/C++ e servizi DOS. In più c’è un laboratorio finale facoltativo. Ogni lezione si svolge nel browser, con un emulatore 8086 e la verifica automatica delle soluzioni.</p>
+<p class="cta"><a class="button" href="../index.html">Inizia il corso</a> <a href="../docenti/index.html">Guida per i docenti</a></p>
+<h2>Come funziona</h2>
+<p>Ogni lezione spiega un argomento in pochi passi: il programma di esempio viene eseguito un’istruzione alla volta e a ogni passo vedi cosa cambia nei registri, nei flag e in memoria. Dal modulo 03 ogni lezione ha due attività, un’esercitazione e una sfida: scrivi il programma nell’editor, lo esegui con Emula e il corso controlla da solo il risultato, provando il programma anche con dati diversi.</p>
+<p>Non devi installare EMU8086 o altri programmi e non serve registrarsi: l’emulatore funziona nel browser e i progressi restano salvati sul tuo dispositivo.</p>
+<h2>A chi è rivolto</h2>
+<p>A chi parte da zero e vuole capire come lavora davvero un processore, agli studenti degli istituti tecnici e dell’università che preparano un compito o un esame di architettura degli elaboratori, e ai docenti che cercano esercizi pronti da usare in classe. Per loro c’è una <a href="../docenti/index.html">guida per i docenti</a> con il percorso consigliato.</p>
+<section><h2>Modulo 01 · La CPU 8086</h2><ol class="lessons" start="1">
+<li><a href="dentro-la-cpu-8086/index.html"><b>Dentro la CPU 8086</b> · Costruisci la CPU</a><p>Le unità del processore e il compito di ciascuna.</p></li>
+<li><a href="che-cos-e-l-assembly/index.html"><b>Che cos’è l’Assembly?</b> · Dal codice alla CPU</a><p>Dal codice ad alto livello al linguaggio della CPU.</p></li>
+<li><a href="i-quattro-registri-generali/index.html"><b>I quattro registri generali</b> · Esplora i registri generali</a><p>AX, BX, CX e DX: a cosa servono e quando si usano.</p></li>
+<li><a href="registri-generali-e-sottoregistri/index.html"><b>Registri generali e sottoregistri</b> · Esplora una word e i suoi byte</a><p>Come una word da 16 bit si divide in due byte.</p></li>
+<li><a href="gli-altri-registri-dell-8086/index.html"><b>Gli altri registri dell’8086</b> · La mappa dei registri dell’8086</a><p>Segmenti, puntatori e indici: le tre famiglie.</p></li>
+</ol></section>
+<section><h2>Modulo 02 · L’emulatore 8086</h2><ol class="lessons" start="6">
+<li><a href="l-editor/index.html"><b>L’editor</b> · L’editor</a><p>La finestra in cui scrivi, salvi e assembli il codice.</p></li>
+<li><a href="la-finestra-dell-emulatore/index.html"><b>La finestra dell’emulatore</b> · La finestra dell’emulatore</a><p>Registri, memoria e codice, un’istruzione alla volta.</p></li>
+<li><a href="la-finestra-sorgente/index.html"><b>La finestra Sorgente</b> · Sorgente</a><p>Il tuo programma con la prossima istruzione evidenziata.</p></li>
+<li><a href="la-finestra-variabili/index.html"><b>La finestra Variabili</b> · Variabili</a><p>Le variabili e il loro valore in memoria.</p></li>
+<li><a href="la-finestra-flag/index.html"><b>La finestra Flag</b> · Flag</a><p>I bit di stato dopo ogni istruzione.</p></li>
+<li><a href="la-finestra-pila/index.html"><b>La finestra Pila</b> · Pila</a><p>La memoria della pila a partire da SS:SP.</p></li>
+<li><a href="la-finestra-schermo/index.html"><b>La finestra Schermo</b> · Schermo</a><p>L’output del programma e l’input da tastiera.</p></li>
+</ol></section>
+<section><h2>Modulo 03 · Prime istruzioni</h2><ol class="lessons" start="13">
+<li><a href="mov-copiare-un-dato/index.html"><b>MOV: copiare un dato</b> · Segui il trasferimento</a><p>La prima istruzione: destinazione e sorgente.</p></li>
+<li><a href="add-e-sub/index.html"><b>ADD e SUB</b> · Calcola con i registri</a><p>Sommare e sottrarre: il risultato va nella destinazione.</p></li>
+<li><a href="mul-e-div/index.html"><b>MUL e DIV</b> · Moltiplica e dividi</a><p>Moltiplicare e dividere con AL, AH e AX.</p></li>
+<li><a href="laboratorio-il-primo-programma/index.html"><b>Laboratorio: il primo programma</b> · Dal sorgente all’esecuzione</a><p>Scrivi, assembla ed esegui un passo alla volta.</p></li>
+</ol></section>
+<section><h2>Modulo 04 · Variabili e segmenti</h2><ol class="lessons" start="17">
+<li><a href="dai-registri-alle-variabili/index.html"><b>Dai registri alle variabili</b> · Dove si trova il dato?</a><p>Dove si trova un dato: nella CPU, in RAM o nel codice.</p></li>
+<li><a href="data-segment-e-variabili/index.html"><b>DATA SEGMENT e variabili</b> · Dichiara e leggi le variabili</a><p>Dichiarare i dati in memoria con DB e DW.</p></li>
+<li><a href="db-dw-e-little-endian/index.html"><b>DB, DW e little-endian</b> · Byte e word in memoria</a><p>Byte e word: come vengono scritti in memoria.</p></li>
+<li><a href="segmento-offset/index.html"><b>Segmento + offset</b> · Segmento × 16 + offset</a><p>Come la CPU calcola l’indirizzo fisico a 20 bit.</p></li>
+<li><a href="code-segment-start-e-assume/index.html"><b>CODE SEGMENT, START e ASSUME</b> · Prepara DS e i segmenti</a><p>Il segmento del codice e il punto di ingresso.</p></li>
+<li><a href="il-programma-completo-con-variabili/index.html"><b>Il programma completo con variabili</b> · Esegui il programma completo</a><p>Segmento dati e segmento codice nello stesso EXE.</p></li>
+<li><a href="int-21h-uscita-e-caratteri/index.html"><b>INT 21h: uscita e caratteri</b> · Stampa un carattere e termina</a><p>Stampare un carattere e terminare il programma con il DOS.</p></li>
+</ol></section>
+<section><h2>Modulo 05 · Confronti e salti</h2><ol class="lessons" start="24">
+<li><a href="il-registro-flags/index.html"><b>Il registro FLAGS</b> · Confronta due valori</a><p>I bit che descrivono il risultato di un’operazione.</p></li>
+<li><a href="flags-cmp-e-zf/index.html"><b>FLAGS, CMP e ZF</b> · Confronta e leggi ZF</a><p>Confrontare due valori senza modificarli.</p></li>
+<li><a href="je-jz-jne-jnz-ed-etichette/index.html"><b>JE/JZ, JNE/JNZ ed etichette</b> · Salta se i valori sono uguali</a><p>Saltare a un’etichetta in base al flag ZF.</p></li>
+<li><a href="jmp-e-dal-c-c-all-assembly-if-else/index.html"><b>JMP e dal C/C++ all’Assembly: IF / ELSE</b> · Un IF diventa CMP e un salto</a><p>Scegliere un ramo ed evitare di eseguire l’altro.</p></li>
+</ol></section>
+<section><h2>Modulo 06 · Confronti unsigned</h2><ol class="lessons" start="28">
+<li><a href="carry-flag-e-numeri-unsigned/index.html"><b>Carry Flag e numeri unsigned</b> · Leggi il Carry Flag</a><p>Il prestito nei confronti senza segno.</p></li>
+<li><a href="ja-jb-jae-e-jbe/index.html"><b>JA, JB, JAE e JBE</b> · Scegli la fascia giusta</a><p>I salti condizionati per i numeri senza segno.</p></li>
+<li><a href="dal-c-c-all-assembly-if-else-if-else/index.html"><b>Dal C/C++ all’Assembly: IF / ELSE IF / ELSE</b> · Tre rami, un solo percorso</a><p>Tre rami, una sola scelta.</p></li>
+<li><a href="trovare-il-maggiore-tra-due-variabili/index.html"><b>Trovare il maggiore tra due variabili</b> · Trova il valore più grande</a><p>Un confronto, un salto e una variabile per il massimo.</p></li>
+</ol></section>
+<section><h2>Modulo 07 · Cicli e ripetizioni</h2><ol class="lessons" start="32">
+<li><a href="cx-inc-e-dec/index.html"><b>CX, INC e DEC</b> · Conta con CX</a><p>Il registro contatore e le istruzioni che lo cambiano.</p></li>
+<li><a href="ciclo-manuale-dec-e-jnz/index.html"><b>Ciclo manuale: DEC e JNZ</b> · Ripeti con DEC e JNZ</a><p>Ripetere un blocco finché CX arriva a zero.</p></li>
+<li><a href="loop-ripetere-usando-cx/index.html"><b>LOOP: ripetere usando CX</b> · Ripeti con LOOP</a><p>Decremento e salto in una sola istruzione.</p></li>
+<li><a href="dal-c-c-all-assembly-while/index.html"><b>Dal C/C++ all’Assembly: WHILE</b> · Prima il controllo, poi il corpo</a><p>Controllo prima del corpo.</p></li>
+<li><a href="dal-c-c-all-assembly-do-while/index.html"><b>Dal C/C++ all’Assembly: DO WHILE</b> · Prima il corpo, poi il controllo</a><p>Controllo dopo il corpo.</p></li>
+<li><a href="dal-c-c-all-assembly-for/index.html"><b>Dal C/C++ all’Assembly: FOR</b> · Conta i giri con CX</a><p>Inizializzazione, condizione, aggiornamento.</p></li>
+<li><a href="laboratorio-confrontare-while-do-while-e-for/index.html"><b>Laboratorio: confrontare WHILE, DO WHILE e FOR</b> · Tre cicli a confronto</a><p>Lo stesso problema, tre diversi controlli.</p></li>
+</ol></section>
+<section><h2>Modulo 08 · Stringhe · stampa e input</h2><ol class="lessons" start="39">
+<li><a href="stampare-una-stringa/index.html"><b>Stampare una stringa</b> · Stampa una stringa con il DOS</a><p>Stampare a schermo una stringa che termina con $.</p></li>
+<li><a href="input-da-tastiera/index.html"><b>Input da tastiera</b> · Leggi un tasto</a><p>Leggere un carattere e trasformarlo in numero.</p></li>
+<li><a href="leggere-una-stringa-intera/index.html"><b>Leggere una stringa intera</b> · Leggi una riga e ristampala</a><p>Leggere una riga intera nel buffer e ristamparla.</p></li>
+</ol></section>
+<section><h2>Modulo 09 · Numeri e bit</h2><ol class="lessons" start="42">
+<li><a href="leggere-un-numero-da-tastiera/index.html"><b>Leggere un numero da tastiera</b> · Dalle cifre al numero</a><p>Comporre un numero dalle cifre digitate.</p></li>
+<li><a href="stampare-un-numero/index.html"><b>Stampare un numero</b> · Dal numero alle cifre</a><p>Trasformare un risultato in cifre da stampare.</p></li>
+<li><a href="numeri-negativi/index.html"><b>Numeri negativi</b> · Numeri con segno</a><p>Bit del segno, NEG e salti con segno.</p></li>
+<li><a href="operatori-logici/index.html"><b>Operatori logici</b> · Lavora sui bit</a><p>AND, OR, XOR e NOT bit per bit.</p></li>
+</ol></section>
+<details class="more"><summary>Domande frequenti sul corso</summary>
+<div class="faq">
+<h3>Il corso Assembly è gratis?</h3>
+<p>Sì, tutte le lezioni e gli esercizi sono gratuiti.</p>
+<h3>Serve registrarsi o installare qualcosa?</h3>
+<p>No. Basta aprire il corso nel browser. I progressi vengono salvati sul dispositivo che usi.</p>
+<h3>Quale Assembly si impara?</h3>
+<p>L’Assembly del processore Intel 8086 a 16 bit, con la sintassi usata da EMU8086: registri, segmenti, salti condizionati, cicli e servizi DOS con INT 21h.</p>
+<h3>Posso usarlo a scuola?</h3>
+<p>Sì, il corso è pensato anche per la scuola: ogni lezione ha un link diretto da condividere con la classe e la guida per i docenti propone come organizzarlo per moduli.</p>
+</div>
+</details>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

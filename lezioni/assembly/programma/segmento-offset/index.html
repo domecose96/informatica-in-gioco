@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Segmento + offset · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Come la CPU calcola l’indirizzo fisico a 20 bit. Lezione 20 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Segmento + offset</span></nav>
+<p class="kicker">Corso Assembly · 04 · Variabili e segmenti</p>
+<h1>Segmento + offset: segmento × 16 + offset</h1>
+<p class="lede">Come la CPU calcola l’indirizzo fisico a 20 bit.</p>
+<p class="meta">Lezione 20 di 45 · Modulo 04 · Variabili e segmenti · 1 passo · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=segmento-offset">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>L’indirizzo fisico nell’8086 è (segmento × 10h + offset) modulo 100000h, perché il bus indirizzi è a 20 bit. Nei nostri esempi non si supera FFFFFh. Se DATA vale 0800h, il segmento dati inizia all’indirizzo fisico 08000h. NUM1, NUM2 e RIS hanno offset 0000h, 0001h e 0002h, quindi RIS si trova a 08002h. OFFSET restituisce l’offset, non il valore memorizzato.</p>
+<p><code>MOV SI, OFFSET B</code> carica l’offset; <code>MOV BL, B</code> legge il valore byte. Il nome di una variabile e il suo contenuto non sono la stessa cosa.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Calcola l’indirizzo fisico</h3><div class="text">La CPU moltiplica il segmento per 10h, cioè gli aggiunge uno zero a destra in esadecimale, poi somma l’offset. Il risultato è l’indirizzo reale della cella nella RAM.<br><span class="sub">Prova tu: cambia segmento e offset e guarda la cella che si illumina.</span></div></li>
+</ol>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Con A DW 0 e B DB 9, carica l’offset di B in SI e il suo valore in BL.</li>
+<li><b>Sfida.</b> Dichiara X DB 1, Y DW 1000. Carica l’offset di Y in DI e il valore in CX.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=segmento-offset">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../dai-registri-alle-variabili/index.html"><b>Dai registri alle variabili</b> · Dove si trova il dato?</a></li>
+<li><a href="../data-segment-e-variabili/index.html"><b>DATA SEGMENT e variabili</b> · Dichiara e leggi le variabili</a></li>
+<li><a href="../db-dw-e-little-endian/index.html"><b>DB, DW e little-endian</b> · Byte e word in memoria</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../db-dw-e-little-endian/index.html">← DB, DW e little-endian</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../code-segment-start-e-assume/index.html">CODE SEGMENT, START e ASSUME →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOV: copiare un dato · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="La prima istruzione: destinazione e sorgente. Lezione 13 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">MOV: copiare un dato</span></nav>
+<p class="kicker">Corso Assembly · 03 · Prime istruzioni</p>
+<h1>MOV: copiare un dato: segui il trasferimento</h1>
+<p class="lede">La prima istruzione: destinazione e sorgente.</p>
+<p class="meta">Lezione 13 di 45 · Modulo 03 · Prime istruzioni · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=mov">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>MOV copia un valore nella destinazione senza modificare la sorgente. La sorgente può essere un valore immediato o un altro registro. I registri si leggono in esadecimale: 10 diventa 000Ah.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Destinazione e sorgente</h3><div class="text">La sintassi è MOV destinazione, sorgente. In MOV AX, 10, AX è la destinazione e 10 è un valore immediato scritto nel codice.<br><span class="sub">La destinazione viene scritta per prima. AX è un registro da 16 bit.</span></div><pre><code>MOV AX, 10</code></pre></li>
+<li><h3>Carica il valore immediato</h3><div class="text">Il numero decimale 10 viene copiato in AX. I registri si leggono in esadecimale: 10 diventa 000Ah.<br><span class="sub">MOV non modifica i flag. AX passa da 0000h a 000Ah.</span></div><pre><code>MOV AX, 10</code></pre></li>
+<li><h3>Un secondo registro</h3><div class="text">MOV DX, 5 copia 5 in DX, cioè 0005h. AX conserva 10: ogni registro ha il proprio valore.<br><span class="sub">AX = 10 e DX = 5.</span></div><pre><code>MOV DX, 5</code></pre></li>
+<li><h3>Copia tra registri</h3><div class="text">MOV AX, DX legge il contenuto di DX e lo copia in AX. Il vecchio valore di AX viene sovrascritto.<br><span class="sub">Gli operandi devono avere la stessa dimensione: MOV AX, BL non è valido.</span></div><pre><code>MOV AX, DX</code></pre></li>
+<li><h3>Osserva il risultato</h3><div class="text">AX contiene ora 5, come DX. La copia non cancella la sorgente: DX resta 5.<br><span class="sub">AX = 5 e DX = 5. MOV non modifica i flag.</span></div><pre><code>MOV AX, DX</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AX, 10
+MOV DX, 5
+MOV AX, DX
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Carica 25 in AL, copialo in BL e poi in CL.</li>
+<li><b>Sfida.</b> Carica 1000 in AX e copialo in DX.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=mov">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../add-e-sub/index.html"><b>ADD e SUB</b> · Calcola con i registri</a></li>
+<li><a href="../mul-e-div/index.html"><b>MUL e DIV</b> · Moltiplica e dividi</a></li>
+<li><a href="../laboratorio-il-primo-programma/index.html"><b>Laboratorio: il primo programma</b> · Dal sorgente all’esecuzione</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../la-finestra-schermo/index.html">← La finestra Schermo</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../add-e-sub/index.html">ADD e SUB →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

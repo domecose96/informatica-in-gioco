@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leggere una stringa intera · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Leggere una riga intera nel buffer e ristamparla. Lezione 41 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Leggere una stringa intera</span></nav>
+<p class="kicker">Corso Assembly · 08 · Stringhe · stampa e input</p>
+<h1>Leggere una stringa intera: leggi una riga e ristampala</h1>
+<p class="lede">Leggere una riga intera nel buffer e ristamparla.</p>
+<p class="meta">Lezione 41 di 45 · Modulo 08 · Stringhe · stampa e input · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=input-riga">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Con AH=0Ah il DOS legge una riga intera, fino a Invio, e la mette in un buffer in memoria. Il buffer ha tre parti: il primo byte dice quanti caratteri si possono leggere al massimo (Invio compreso), nel secondo il DOS scrive quanti caratteri hai letto, poi arrivano i caratteri. Metti l’indirizzo del buffer in DX con OFFSET, scegli AH=0Ah e chiama INT 21h. Per ristampare la riga con AH=09h, sostituisci il CR finale (13) con <code>$</code>. Limite: eventuali <code>$</code> digitati interrompono la stampa; per questi esempi si accettano solo lettere e spazi.</p>
+<p><code>BUF DB 10, 0, 10 DUP(0)</code> riserva 12 byte complessivi: capacità 10, lunghezza 0 e 10 byte inizialmente a zero (al massimo 9 caratteri più CR). <code>DUP</code> ripete un valore. <code>[BUF+1]</code> legge il secondo byte, mentre <code>[BUF+BX+2]</code> individua il byte dopo i caratteri; azzerare BH rende BX uguale alla lunghezza. <code>BYTE PTR</code> esplicita che si scrive un solo byte.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Prepara il buffer</h3><div class="text">Guarda la RAM: prima la capacità, poi la lunghezza, poi le celle dei caratteri. 10 DUP(0) riserva 10 byte inizializzati a zero.</div></li>
+<li><h3>Leggi</h3><div class="text">DS:DX punta al buffer; AH=0Ah attende Invio. CIAO produce lunghezza 4 e i byte C I A O CR.</div></li>
+<li><h3>Calcola la posizione</h3><div class="text">BL riceve 4 da [BUF+1], BH viene azzerato. BX=4 e BUF+BX+2 individua il CR.</div></li>
+<li><h3>Sostituisci il terminatore</h3><div class="text">MOV BYTE PTR [BUF+BX+2], &#x27;$&#x27; sostituisce CR. Osserva la singola cella modificata.</div><pre><code>MOV BYTE PTR [BUF+BX+2], &#x27;$&#x27;</code></pre></li>
+<li><h3>Stampa</h3><div class="text">Stampa ACAPO e poi da BUF+2 con AH=09h. Prova riga vuota e lunghezza massima; non inserire $ in questo esempio.</div></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>DATA SEGMENT
+    BUF DB 10, 0, 10 DUP(0)
+    ACAPO DB 13, 10, &quot;$&quot;
+DATA ENDS
+
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV DX, OFFSET BUF
+    MOV AH, 0Ah
+    INT 21h
+    MOV BL, [BUF+1]
+    MOV BH, 0
+    MOV BYTE PTR [BUF+BX+2], &#x27;$&#x27;
+    MOV DX, OFFSET ACAPO
+    MOV AH, 09h
+    INT 21h
+    MOV DX, OFFSET BUF
+    ADD DX, 2
+    INT 21h
+    MOV AX, 4C00h
+    INT 21h
+CODE ENDS
+END START</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Leggi una riga con AH=0Ah in un buffer con capacità DOS 20 (19 caratteri più Invio). Scrivi ASSEMBLY e premi Invio, poi copia in CL quanti caratteri hai letto.</li>
+<li><b>Sfida.</b> Leggi un nome con AH=0Ah e stampa CIAO seguito dal nome, sulla riga sotto. Scrivi LUCA e premi Invio: sullo schermo devono comparire LUCA e, sotto, CIAO LUCA.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=input-riga">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../stampare-una-stringa/index.html"><b>Stampare una stringa</b> · Stampa una stringa con il DOS</a></li>
+<li><a href="../input-da-tastiera/index.html"><b>Input da tastiera</b> · Leggi un tasto</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../input-da-tastiera/index.html">← Input da tastiera</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../leggere-un-numero-da-tastiera/index.html">Leggere un numero da tastiera →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

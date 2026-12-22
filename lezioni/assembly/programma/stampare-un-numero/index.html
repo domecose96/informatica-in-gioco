@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stampare un numero · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Trasformare un risultato in cifre da stampare. Lezione 43 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Stampare un numero</span></nav>
+<p class="kicker">Corso Assembly · 09 · Numeri e bit</p>
+<h1>Stampare un numero: dal numero alle cifre</h1>
+<p class="lede">Trasformare un risultato in cifre da stampare.</p>
+<p class="meta">Lezione 43 di 45 · Modulo 09 · Numeri e bit · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=stampa-numero">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Il DOS stampa caratteri, non numeri: per mostrare un risultato bisogna stamparne le cifre una alla volta. Con un numero da 0 a 99 dividi per 10 con DIV: il quoziente in AL è la cifra delle decine, il resto in AH quella delle unità. Somma 30h, il codice del carattere 0, a ogni cifra e stampala con AH=02h. Se le decine sono zero, non stamparle: 7 deve apparire come <code>7</code>, non <code>07</code>. Le unità si stampano sempre, anche per 0.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Dividi</h3><div class="text">N=73: prepara AX=73, BL=10 e DIV BL. AL=7 (decine), AH=3 (unità).</div></li>
+<li><h3>Conserva il resto</h3><div class="text">MOV BH, AH salva 3 prima che AH venga usato per il servizio DOS.</div><pre><code>MOV BH, AH</code></pre></li>
+<li><h3>Decidi se stampare le decine</h3><div class="text">CMP AL, 0 / JE UNITA salta la stampa se la cifra è zero; altrimenti ADD DL, 30h e INT 21h stampano le decine.</div></li>
+<li><h3>Stampa le unità</h3><div class="text">Copia BH in DL, aggiungi 30h, imposta AH=02h e chiama INT 21h: appare 73.</div></li>
+<li><h3>Verifica casi limite</h3><div class="text">Prova N=0,7,10,99: output rispettivamente 0,7,10,99, senza zero iniziale.</div></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>DATA SEGMENT
+    N DB 73
+DATA ENDS
+
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV AL, N
+    MOV AH, 0
+    MOV BL, 10
+    DIV BL
+    MOV BH, AH
+    CMP AL, 0
+    JE UNITA
+    MOV DL, AL
+    ADD DL, 30h
+    MOV AH, 02h
+    INT 21h
+UNITA:
+    MOV DL, BH
+    ADD DL, 30h
+    MOV AH, 02h
+    INT 21h
+    MOV AX, 4C00h
+    INT 21h
+CODE ENDS
+END START</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Calcola 6 × 7 con MUL e stampa il risultato: sullo schermo deve comparire 42.</li>
+<li><b>Sfida.</b> Calcola 100 − 37 con SUB e stampalo, poi stampa uno spazio e il risultato di 9 × 9. Sullo schermo deve comparire 63 81.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=stampa-numero">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../leggere-un-numero-da-tastiera/index.html"><b>Leggere un numero da tastiera</b> · Dalle cifre al numero</a></li>
+<li><a href="../numeri-negativi/index.html"><b>Numeri negativi</b> · Numeri con segno</a></li>
+<li><a href="../operatori-logici/index.html"><b>Operatori logici</b> · Lavora sui bit</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../leggere-un-numero-da-tastiera/index.html">← Leggere un numero da tastiera</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../numeri-negativi/index.html">Numeri negativi →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

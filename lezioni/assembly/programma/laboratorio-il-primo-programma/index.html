@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorio: il primo programma · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Scrivi, assembla ed esegui un passo alla volta. Lezione 16 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Laboratorio: il primo programma</span></nav>
+<p class="kicker">Corso Assembly · 03 · Prime istruzioni</p>
+<h1>Laboratorio: il primo programma: dal sorgente all’esecuzione</h1>
+<p class="lede">Scrivi, assembla ed esegui un passo alla volta.</p>
+<p class="meta">Lezione 16 di 45 · Modulo 03 · Prime istruzioni · 8 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=primo-programma">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Scrivi il codice, prepara il sorgente ed esegui un’istruzione alla volta. ORG 100h imposta l’origine degli offset del programma COM; RET è un ritorno, usato qui per concludere il programma COM inizializzato dal DOS. Prevedi i risultati e controllali nei registri.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Scrivi il sorgente</h3><div class="text">Scrivi una istruzione per riga nell’editor. Il programma calcola 8 + 2 in AX e 20 − 7 in CX.<br><span class="sub">La prima riga, ORG 100h, e l’ultima, RET, non fanno calcoli: servono a far partire e terminare il programma.</span></div><pre><code>MOV AX, 8</code></pre></li>
+<li><h3>ORG 100h: dove parte il programma</h3><div class="text">ORG 100h non è un’istruzione per la CPU ma una direttiva per l’assembler. Indica all’assembler che gli offset del codice iniziano da 0100h. Il DOS carica il programma COM da quell’offset; i primi 256 byte contengono il PSP (Program Segment Prefix).<br><span class="sub">In un COM reale IP iniziale è 0100h. Nelle spiegazioni vedi il numero di riga, che non è l’offset.</span></div><pre><code>MOV AX, 8</code></pre></li>
+<li><h3>RET: fine del programma</h3><div class="text">RET è l’ultima istruzione. Nel semplice COM DOS con stack iniziale intatto, RET recupera l’indirizzo di ritorno predisposto dal DOS e porta alla terminazione. In generale RET ritorna al chiamante. Senza RET la CPU continuerebbe a eseguire i byte che trova dopo in memoria.<br><span class="sub">Dal capitolo 4, con DATA SEGMENT e CODE SEGMENT, si termina invece con MOV AX, 4C00h e INT 21h.</span></div><pre><code>MOV AX, 8</code></pre></li>
+<li><h3>Prepara il programma</h3><div class="text">In 8086 Studio premi Emula: il codice viene controllato e caricato. In EMU8086 si usano Compile per assemblare e Emulate per aprire il debugger.<br><span class="sub">Prima di eseguire, prevedi i valori finali. I registri generali dell’esempio sono inizializzati dal simulatore; non presumere che tutti i registri dell’8086 reale partano da zero.</span></div><pre><code>MOV AX, 8</code></pre></li>
+<li><h3>Primo passo · MOV AX, 8</h3><div class="text">Premendo Passo viene eseguita una sola istruzione. AX riceve il valore 8, mostrato come 0008h.<br><span class="sub">In EMU8086 il comando equivalente è Single Step.</span></div><pre><code>MOV AX, 8</code></pre></li>
+<li><h3>Secondo passo · ADD AX, 2</h3><div class="text">La CPU somma 2 al valore di AX: 8 + 2 = 10, cioè 000Ah.<br><span class="sub">Osserva i valori dopo ogni istruzione, non solo il risultato finale.</span></div><pre><code>ADD AX, 2</code></pre></li>
+<li><h3>Terzo passo · MOV CX, 20</h3><div class="text">CX riceve 20, cioè 0014h. AX resta 10: i due registri sono indipendenti.<br><span class="sub">In esadecimale 20 si scrive 14h.</span></div><pre><code>MOV CX, 20</code></pre></li>
+<li><h3>Quarto passo · SUB CX, 7</h3><div class="text">La CPU sottrae 7 da CX: 20 − 7 = 13, cioè 000Dh. Ora prova lo stesso metodo nell’esercitazione.<br><span class="sub">Esegui completa il programma; Indietro permette di rivedere lo stato precedente. Usa poi Verifica per controllare la tua soluzione.</span></div><pre><code>SUB CX, 7</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>ORG 100h
+MOV AX, 8
+ADD AX, 2
+MOV CX, 20
+SUB CX, 7
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Carica 8 in AX e 2 in BX, quindi somma BX ad AX.</li>
+<li><b>Sfida.</b> Carica 20 in CX e sottrai 7. Lascia il risultato in CX.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=primo-programma">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../mov-copiare-un-dato/index.html"><b>MOV: copiare un dato</b> · Segui il trasferimento</a></li>
+<li><a href="../add-e-sub/index.html"><b>ADD e SUB</b> · Calcola con i registri</a></li>
+<li><a href="../mul-e-div/index.html"><b>MUL e DIV</b> · Moltiplica e dividi</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../mul-e-div/index.html">← MUL e DIV</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../dai-registri-alle-variabili/index.html">Dai registri alle variabili →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

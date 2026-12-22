@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operatori logici · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="AND, OR, XOR e NOT bit per bit. Lezione 45 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Operatori logici</span></nav>
+<p class="kicker">Corso Assembly · 09 · Numeri e bit</p>
+<h1>Operatori logici: lavora sui bit</h1>
+<p class="lede">AND, OR, XOR e NOT bit per bit.</p>
+<p class="meta">Lezione 45 di 45 · Modulo 09 · Numeri e bit · 9 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=logici">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>AND, OR, XOR e NOT lavorano bit per bit. AND tiene i bit dove la maschera ha 1 e spegne gli altri; OR accende i bit dove la maschera ha 1; XOR inverte i bit dove la maschera ha 1; NOT inverte tutti i bit. XOR AX, AX è un modo per azzerare un registro e modifica FLAGS. AND, OR e XOR azzerano CF e OF, aggiornano SF, ZF e PF e lasciano AF indefinito; NOT non modifica FLAGS. Gli operatori bitwise C/C++ sono &amp;, |, ^ e ~, diversi da &amp;&amp;, || e !.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">Guarda i bit dei registri: AND tiene solo i 4 bit bassi, OR ne accende due, XOR e NOT invertono.</span></div></li>
+<li><h3>Carica AL</h3><div class="text">Il valore 182 (B6h) è scritto dentro l’istruzione e viene copiato in AL.<br><span class="sub">AL passa da 00h a B6h. MOV non modifica i flag.</span></div><pre><code>MOV AL, 10110110b</code></pre></li>
+<li><h3>AND bit per bit</h3><div class="text">AL = 10110110b AND 00001111b = 00000110b, cioè 6 (06h). AND tiene i bit che valgono 1 in entrambi.<br><span class="sub">Flag: ZF = 0, CF = 0, SF = 0. CF e OF vanno a 0.</span></div><pre><code>AND AL, 00001111b</code></pre></li>
+<li><h3>Carica BL</h3><div class="text">Il valore 160 (A0h) è scritto dentro l’istruzione e viene copiato in BL.<br><span class="sub">BL passa da 00h a A0h. MOV non modifica i flag.</span></div><pre><code>MOV BL, 10100000b</code></pre></li>
+<li><h3>OR bit per bit</h3><div class="text">BL = 10100000b OR 00000101b = 10100101b, cioè 165 (A5h). OR accende i bit che valgono 1 in almeno uno dei due.<br><span class="sub">Flag: ZF = 0, CF = 0, SF = 1. CF e OF vanno a 0.</span></div><pre><code>OR BL, 00000101b</code></pre></li>
+<li><h3>Carica CL</h3><div class="text">Il valore 240 (F0h) è scritto dentro l’istruzione e viene copiato in CL.<br><span class="sub">CL passa da 00h a F0h. MOV non modifica i flag.</span></div><pre><code>MOV CL, 11110000b</code></pre></li>
+<li><h3>XOR bit per bit</h3><div class="text">CL = 11110000b XOR 11111111b = 00001111b, cioè 15 (0Fh). XOR inverte i bit dove la maschera vale 1.<br><span class="sub">Flag: ZF = 0, CF = 0, SF = 0. CF e OF vanno a 0.</span></div><pre><code>XOR CL, 11111111b</code></pre></li>
+<li><h3>NOT bit per bit</h3><div class="text">NOT CL inverte tutti i bit: 00001111b diventa 11110000b, cioè 240 (F0h).<br><span class="sub">NOT non modifica i flag.</span></div><pre><code>NOT CL</code></pre></li>
+<li><h3>Fine del programma</h3><div class="text">RET conclude questo esempio in ambiente COM con lo stack predisposto dal DOS; è un ritorno, non un’istruzione di arresto.<br><span class="sub">Riguarda i registri finali qui accanto.</span></div><pre><code>RET</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 10110110b
+AND AL, 00001111b
+MOV BL, 10100000b
+OR BL, 00000101b
+MOV CL, 11110000b
+XOR CL, 11111111b
+NOT CL
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Metti 01011100b in AL e usa AND per tenere solo i 4 bit bassi: AL deve valere 0Ch.</li>
+<li><b>Sfida.</b> Metti in AL la lettera minuscola a e trasformala nella maiuscola A spegnendo il bit 5 con AND. Poi azzera BX con XOR.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=logici">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../leggere-un-numero-da-tastiera/index.html"><b>Leggere un numero da tastiera</b> · Dalle cifre al numero</a></li>
+<li><a href="../stampare-un-numero/index.html"><b>Stampare un numero</b> · Dal numero alle cifre</a></li>
+<li><a href="../numeri-negativi/index.html"><b>Numeri negativi</b> · Numeri con segno</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../numeri-negativi/index.html">← Numeri negativi</a><a href="../index.html">Tutte le lezioni</a><span></span></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

@@ -8,7 +8,7 @@ create table if not exists arcade_private.cards (
 
 insert into arcade_private.cards (id)
 values ('archivio-ombra'), ('programma-il-robot'), ('rete-zero'),
-       ('atelier-java'), ('java-missions'), ('sql'), ('exam-lab')
+       ('atelier-java'), ('java-missions'), ('sql'), ('assembly'), ('exam-lab')
 on conflict do nothing;
 
 create table if not exists arcade_private.likes (

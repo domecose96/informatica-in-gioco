@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from site_seo import LEGACY_REDIRECTS, ORIGIN, nonpublic_path, optimize
+from site_seo import LEGACY_REDIRECTS, ORIGIN, VERBATIM, nonpublic_path, optimize
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist"
@@ -65,6 +65,7 @@ def minify(output):
         if path.suffix in (".js", ".css") and path.is_file()
         and not {"vendor", "runtime"} & set(path.relative_to(output).parts)
         and ".min." not in path.name
+        and not path.relative_to(output).as_posix().startswith(VERBATIM)
     )
     if not files:
         return
@@ -130,7 +131,7 @@ def build():
     for page in OUTPUT.rglob("*.html"):
         html = page.read_text(encoding="utf-8")
         relative = page.relative_to(OUTPUT).as_posix()
-        if relative not in LEGACY_REDIRECTS:
+        if relative not in LEGACY_REDIRECTS and not relative.startswith(VERBATIM):
             if "data-goatcounter=\"https://domecose.goatcounter.com/count\"" not in html and "</head>" in html:
                 snippet = GOATCOUNTER_SNIPPET
                 if relative in counted_pages:

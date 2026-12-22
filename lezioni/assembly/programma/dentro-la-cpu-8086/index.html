@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dentro la CPU 8086 · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Le unità del processore e il compito di ciascuna. Lezione 1 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Dentro la CPU 8086</span></nav>
+<p class="kicker">Corso Assembly · 01 · La CPU 8086</p>
+<h1>Dentro la CPU 8086: costruisci la CPU</h1>
+<p class="lede">Le unità del processore e il compito di ciascuna.</p>
+<p class="meta">Lezione 1 di 45 · Modulo 01 · La CPU 8086 · 8 passi · solo spiegazione</p>
+<p class="cta"><a class="button" href="../../index.html?l=cpu">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Il processore legge, interpreta ed esegue le istruzioni. Al suo interno collaborano diverse unità. Costruiamo una mappa logica dell’8086, un componente alla volta.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>La base del processore</h3><div class="text">La CPU è l’unità che esegue le istruzioni. Partiamo dalla sua struttura di base e aggiungiamo progressivamente le unità che elaborano i dati e controllano l’esecuzione.<br><span class="sub">Inizia dalla struttura di base.</span></div></li>
+<li><h3>Registri generali</h3><div class="text">AX, BX, CX e DX sono piccoli spazi di memoria interni alla CPU. Contengono dati temporanei e risultati. Nell’8086 sono larghi 16 bit.<br><span class="sub">Il componente evidenziato è quello che stiamo studiando.</span></div></li>
+<li><h3>ALU · unità aritmetico-logica</h3><div class="text">L’ALU esegue somme, sottrazioni e operazioni logiche. Riceve i valori, li elabora e produce un risultato.<br><span class="sub">Il componente evidenziato è quello che stiamo studiando.</span></div></li>
+<li><h3>Unità di controllo</h3><div class="text">Coordina il lavoro della CPU: interpreta le istruzioni e attiva le unità necessarie. L’8086 distingue unità di esecuzione (EU) e unità di interfaccia al bus (BIU).<br><span class="sub">Il componente evidenziato è quello che stiamo studiando.</span></div></li>
+<li><h3>Registro FLAGS</h3><div class="text">I flag sono bit che descrivono lo stato di alcune operazioni. ZF, per esempio, segnala un risultato uguale a zero; CF segnala un riporto o prestito.<br><span class="sub">Il componente evidenziato è quello che stiamo studiando.</span></div></li>
+<li><h3>Registri di supporto</h3><div class="text">CS, DS, SS ed ES aiutano a individuare i segmenti; SP, BP, SI, DI sono puntatori e indici. IP indica l’offset della prossima istruzione nel codice.<br><span class="sub">Il componente evidenziato è quello che stiamo studiando.</span></div></li>
+<li><h3>Memoria e collegamenti</h3><div class="text">RAM, stack (una zona di memoria) e dispositivi di I/O sono esterni al nucleo della CPU. La BIU comunica attraverso i bus; i collegamenti mostrati sono una mappa logica.<br><span class="sub">Il componente evidenziato è quello che stiamo studiando.</span></div></li>
+<li><h3>Esplora il sistema completo</h3><div class="text">La CPU è completa. Seleziona un componente per ripassarne la funzione. Puoi ruotare il modello, ingrandirlo e osservare i rapporti tra le unità.<br><span class="sub">Seleziona un elemento del modello.</span></div></li>
+</ol>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../che-cos-e-l-assembly/index.html"><b>Che cos’è l’Assembly?</b> · Dal codice alla CPU</a></li>
+<li><a href="../i-quattro-registri-generali/index.html"><b>I quattro registri generali</b> · Esplora i registri generali</a></li>
+<li><a href="../registri-generali-e-sottoregistri/index.html"><b>Registri generali e sottoregistri</b> · Esplora una word e i suoi byte</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><span></span><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../che-cos-e-l-assembly/index.html">Che cos’è l’Assembly? →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

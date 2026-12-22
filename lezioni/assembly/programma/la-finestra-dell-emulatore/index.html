@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La finestra dell’emulatore · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Registri, memoria e codice, un’istruzione alla volta. Lezione 7 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">La finestra dell’emulatore</span></nav>
+<p class="kicker">Corso Assembly · 02 · L’emulatore 8086</p>
+<h1>La finestra dell’emulatore: la finestra dell’emulatore</h1>
+<p class="lede">Registri, memoria e codice, un’istruzione alla volta.</p>
+<p class="meta">Lezione 7 di 45 · Modulo 02 · L’emulatore 8086 · 9 passi · solo spiegazione</p>
+<p class="cta"><a class="button" href="../../index.html?l=emulatore">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Il debugger EMU8086 mostra registri, memoria e disassemblato reale; 8086 Studio fa lo stesso con le istruzioni supportate. I valori delle schermate di queste lezioni sono un esempio.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Panoramica della finestra</h3><div class="text">Osserva la finestra completa e individua le 7 zone numerate. Nei prossimi passi le esploreremo una alla volta.<br><span class="sub">Premi Continua per seguire il percorso, oppure seleziona un numero per approfondire direttamente quella zona.</span></div></li>
+<li><h3>Carica e Ricarica</h3><div class="text">Carica apre un programma già assemblato. Ricarica lo riporta all’inizio, con i registri e la memoria come al momento del caricamento.<br><span class="sub">Usa Ricarica per ripetere l’esecuzione da capo.</span></div></li>
+<li><h3>Passo singolo e Passo indietro</h3><div class="text">Passo singolo esegue una sola istruzione e si ferma, così puoi osservare cosa è cambiato. Passo indietro annulla l’ultimo passo.<br><span class="sub">Scorciatoia: F8. È il pulsante che userai di più.</span></div></li>
+<li><h3>Esegui e Ritardo</h3><div class="text">Esegui procede fino alla fine del programma. Il cursore Ritardo rallenta l’esecuzione, per vedere i valori cambiare uno alla volta.<br><span class="sub">Scorciatoia: F9.</span></div></li>
+<li><h3>Registri</h3><div class="text">AX, BX, CX e DX sono divisi in parte alta (H) e bassa (L). Sotto trovi CS, IP, SS, SP, BP, SI, DI, DS ed ES. CS:IP indica la prossima istruzione.<br><span class="sub">Dopo MOV AX, 10 vedi AL = 0A: i valori sono in esadecimale.</span></div></li>
+<li><h3>Memoria</h3><div class="text">Ogni riga mostra un indirizzo e il byte che contiene, in esadecimale, in decimale e come carattere ASCII. In blu i byte della prossima istruzione.<br><span class="sub">B8 0A 00 è la codifica di MOV AX, 10.</span></div></li>
+<li><h3>Disassemblato</h3><div class="text">Gli stessi byte della memoria, letti come istruzioni. La riga evidenziata è l’istruzione che la CPU eseguirà al prossimo passo.<br><span class="sub">I numeri sono riscritti in esadecimale: 5 diventa 00005h.</span></div></li>
+<li><h3>Le altre finestre</h3><div class="text">Questi pulsanti aprono le finestre Schermo, Sorgente, Variabili, Pila e Flag. Le vediamo una alla volta nelle prossime lezioni.<br><span class="sub">Ogni finestra si aggiorna a ogni passo.</span></div></li>
+<li><h3>La finestra completa</h3><div class="text">Ecco tutte le zone insieme. Seleziona un numero per ripassarne la funzione.<br><span class="sub">Per iniziare guarda soprattutto Passo singolo e Registri.</span></div></li>
+</ol>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../l-editor/index.html"><b>L’editor</b> · L’editor</a></li>
+<li><a href="../la-finestra-sorgente/index.html"><b>La finestra Sorgente</b> · Sorgente</a></li>
+<li><a href="../la-finestra-variabili/index.html"><b>La finestra Variabili</b> · Variabili</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../l-editor/index.html">← L’editor</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../la-finestra-sorgente/index.html">La finestra Sorgente →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

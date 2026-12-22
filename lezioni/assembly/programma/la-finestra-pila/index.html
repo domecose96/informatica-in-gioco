@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La finestra Pila · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="La memoria della pila a partire da SS:SP. Lezione 11 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">La finestra Pila</span></nav>
+<p class="kicker">Corso Assembly · 02 · L’emulatore 8086</p>
+<h1>La finestra Pila: pila</h1>
+<p class="lede">La memoria della pila a partire da SS:SP.</p>
+<p class="meta">Lezione 11 di 45 · Modulo 02 · L’emulatore 8086 · 4 passi · solo spiegazione</p>
+<p class="cta"><a class="button" href="../../index.html?l=pila">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>La finestra Pila mostra la memoria della pila a partire da SS:SP. Si aggiorna con PUSH, POP, CALL e RET.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Panoramica della finestra</h3><div class="text">Osserva la finestra completa e individua le 2 zone numerate. Nei prossimi passi le esploreremo una alla volta.<br><span class="sub">Premi Continua per seguire il percorso, oppure seleziona un numero per approfondire direttamente quella zona.</span></div></li>
+<li><h3>La memoria della pila</h3><div class="text">Ogni riga è una word della pila: indirizzo SS:offset e valore. La pila cresce verso offset inferiori. SS:FFFE è un possibile stato iniziale, tipico di molti esempi COM, non un valore obbligatorio.<br><span class="sub">Ogni elemento occupa 2 byte: gli indirizzi scendono di 2 in 2.</span></div></li>
+<li><h3>La cima della pila</h3><div class="text">La riga con la freccia è la cima, dove punta SP. PUSH scende di 2 e scrive il valore; POP lo rilegge e risale di 2.<br><span class="sub">PUSH AX ha salvato 0706h: SP è sceso da FFFE a FFFC.</span></div></li>
+<li><h3>La finestra Pila completa</h3><div class="text">Le due zone insieme. Seleziona un numero per ripassarne la funzione.<br><span class="sub">Segui SP mentre esegui PUSH e POP.</span></div></li>
+</ol>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../l-editor/index.html"><b>L’editor</b> · L’editor</a></li>
+<li><a href="../la-finestra-dell-emulatore/index.html"><b>La finestra dell’emulatore</b> · La finestra dell’emulatore</a></li>
+<li><a href="../la-finestra-sorgente/index.html"><b>La finestra Sorgente</b> · Sorgente</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../la-finestra-flag/index.html">← La finestra Flag</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../la-finestra-schermo/index.html">La finestra Schermo →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

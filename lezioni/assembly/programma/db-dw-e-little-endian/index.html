@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DB, DW e little-endian · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Byte e word: come vengono scritti in memoria. Lezione 19 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">DB, DW e little-endian</span></nav>
+<p class="kicker">Corso Assembly · 04 · Variabili e segmenti</p>
+<h1>DB, DW e little-endian: byte e word in memoria</h1>
+<p class="lede">Byte e word: come vengono scritti in memoria.</p>
+<p class="meta">Lezione 19 di 45 · Modulo 04 · Variabili e segmenti · 3 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=db-dw">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>DB riserva 8 bit; DW riserva 16 bit. Una variabile DW non può essere copiata direttamente in AL. I valori word sono memorizzati con il byte meno significativo all’indirizzo più basso.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Osserva la memoria</h3><div class="text">X occupa un byte FAh; Y occupa due byte 34h, 12h agli offset 1 e 2.</div></li>
+<li><h3>Leggi byte e word</h3><div class="text">Dopo aver preparato DS, <code>MOV BL, X</code> e <code>MOV CX, Y</code>: BL=FAh, CX=1234h.</div></li>
+<li><h3>Prova una dimensione diversa</h3><div class="text">Per leggere una word usa un registro a 16 bit. Esplora la rappresentazione little-endian cambiando il valore di Y.</div></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>DATA SEGMENT
+    X DB 250
+    Y DW 1234h
+DATA ENDS
+
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV BL, X
+    MOV CX, Y
+    MOV AX, 4C00h
+    INT 21h
+CODE ENDS
+END START</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Carica X=200 in BL e Y=1000 in CX.</li>
+<li><b>Sfida.</b> Definisci N DW 500 e salva N+100 nella variabile RIS DW.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=db-dw">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../dai-registri-alle-variabili/index.html"><b>Dai registri alle variabili</b> · Dove si trova il dato?</a></li>
+<li><a href="../data-segment-e-variabili/index.html"><b>DATA SEGMENT e variabili</b> · Dichiara e leggi le variabili</a></li>
+<li><a href="../segmento-offset/index.html"><b>Segmento + offset</b> · Segmento × 16 + offset</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../data-segment-e-variabili/index.html">← DATA SEGMENT e variabili</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../segmento-offset/index.html">Segmento + offset →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

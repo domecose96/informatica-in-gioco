@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corso Assembly in classe · Guida per i docenti | DomeCose</title>
+<meta name="description" content="Come usare il corso Assembly 8086 interattivo in classe: percorso per moduli, schema di una lezione, link diretti alle lezioni ed esercitazioni con l’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../index.html">Corso interattivo</a><a href="../programma/index.html">Programma</a><a href="../docenti/index.html" aria-current="page">Per i docenti</a></nav></header>
+<main class="page">
+<p class="kicker">Corso Assembly · Guida per i docenti</p>
+<h1>Il corso Assembly in classe</h1>
+<p class="lede">Il corso è gratuito, funziona nel browser e non richiede account né installazioni. Questa guida spiega come inserirlo nella programmazione di sistemi e reti o di architettura degli elaboratori, e come usare l’emulatore per esercitazioni e verifiche.</p>
+<p class="cta"><a class="button" href="../programma/index.html">Vedi il programma completo</a> <a href="../index.html">Apri il corso</a></p>
+
+<h2>Che cosa offre</h2>
+<ul>
+<li><b>45 lezioni in 9 moduli</b>, dalla struttura della CPU e dai registri fino a MUL e DIV, variabili e segmenti, INT 21h, confronti, salti e cicli.</li>
+<li><b>Tre modalità per lezione</b>: <i>Spiegazione</i> con il programma eseguito un’istruzione alla volta, <i>Esercitazione</i> guidata e <i>Sfida</i>, con verifica automatica su più serie di dati, suggerimenti graduali e una soluzione che si apre solo dopo il primo tentativo. I moduli 01 e 02 sono solo spiegazione.</li>
+<li><b>Un emulatore 8086 nel browser</b>, con le stesse finestre di EMU8086: editor, emulatore, Sorgente, Variabili, Flag, Pila e Schermo. Il modulo 02 le presenta una per una, così la classe è pronta anche per l’EMU8086 installato in laboratorio.</li>
+<li><b>Confronto con il C/C++</b>: IF, ELSE IF, WHILE, DO WHILE e FOR mostrati accanto al codice Assembly, con diagramma di flusso ed esecuzione passo per passo.</li>
+<li><b>Laboratorio finale facoltativo</b>, la <a href="../index.html?l=missione">Missione 8086</a>: un programma completo provato con sei casi.</li>
+<li><b>Medaglie</b> per ogni modulo completato, visibili nel pannello Progressi del corso.</li>
+</ul>
+
+<h2>Percorso consigliato</h2>
+<p>I tempi sono indicativi e comprendono spiegazione, esercitazione e sfida. Il modulo 02 sull’emulatore si può anche svolgere dopo il modulo 03, quando gli studenti hanno già scritto il primo programma.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Modulo</th><th>Lezioni</th><th>Ore</th></tr></thead>
+<tbody>
+<tr><td>01 · La CPU 8086</td><td><a href="../programma/dentro-la-cpu-8086/index.html">Dentro la CPU 8086</a>, <a href="../programma/che-cos-e-l-assembly/index.html">Che cos’è l’Assembly?</a>, <a href="../programma/i-quattro-registri-generali/index.html">I quattro registri generali</a>, <a href="../programma/registri-generali-e-sottoregistri/index.html">Registri generali e sottoregistri</a>, <a href="../programma/gli-altri-registri-dell-8086/index.html">Gli altri registri dell’8086</a></td><td>2</td></tr>
+<tr><td>02 · L’emulatore 8086</td><td><a href="../programma/l-editor/index.html">L’editor</a>, <a href="../programma/la-finestra-dell-emulatore/index.html">La finestra dell’emulatore</a>, <a href="../programma/la-finestra-sorgente/index.html">La finestra Sorgente</a>, <a href="../programma/la-finestra-variabili/index.html">La finestra Variabili</a>, <a href="../programma/la-finestra-flag/index.html">La finestra Flag</a>, <a href="../programma/la-finestra-pila/index.html">La finestra Pila</a>, <a href="../programma/la-finestra-schermo/index.html">La finestra Schermo</a></td><td>2</td></tr>
+<tr><td>03 · Prime istruzioni</td><td><a href="../programma/mov-copiare-un-dato/index.html">MOV: copiare un dato</a>, <a href="../programma/add-e-sub/index.html">ADD e SUB</a>, <a href="../programma/mul-e-div/index.html">MUL e DIV</a>, <a href="../programma/laboratorio-il-primo-programma/index.html">Laboratorio: il primo programma</a></td><td>3</td></tr>
+<tr><td>04 · Variabili e segmenti</td><td><a href="../programma/dai-registri-alle-variabili/index.html">Dai registri alle variabili</a>, <a href="../programma/data-segment-e-variabili/index.html">DATA SEGMENT e variabili</a>, <a href="../programma/db-dw-e-little-endian/index.html">DB, DW e little-endian</a>, <a href="../programma/segmento-offset/index.html">Segmento + offset</a>, <a href="../programma/code-segment-start-e-assume/index.html">CODE SEGMENT, START e ASSUME</a>, <a href="../programma/il-programma-completo-con-variabili/index.html">Il programma completo con variabili</a>, <a href="../programma/int-21h-uscita-e-caratteri/index.html">INT 21h: uscita e caratteri</a></td><td>4</td></tr>
+<tr><td>05 · Confronti e salti</td><td><a href="../programma/il-registro-flags/index.html">Il registro FLAGS</a>, <a href="../programma/flags-cmp-e-zf/index.html">FLAGS, CMP e ZF</a>, <a href="../programma/je-jz-jne-jnz-ed-etichette/index.html">JE/JZ, JNE/JNZ ed etichette</a>, <a href="../programma/jmp-e-dal-c-c-all-assembly-if-else/index.html">JMP e dal C/C++ all’Assembly: IF / ELSE</a></td><td>3</td></tr>
+<tr><td>06 · Confronti unsigned</td><td><a href="../programma/carry-flag-e-numeri-unsigned/index.html">Carry Flag e numeri unsigned</a>, <a href="../programma/ja-jb-jae-e-jbe/index.html">JA, JB, JAE e JBE</a>, <a href="../programma/dal-c-c-all-assembly-if-else-if-else/index.html">Dal C/C++ all’Assembly: IF / ELSE IF / ELSE</a>, <a href="../programma/trovare-il-maggiore-tra-due-variabili/index.html">Trovare il maggiore tra due variabili</a></td><td>4</td></tr>
+<tr><td>07 · Cicli e ripetizioni</td><td><a href="../programma/cx-inc-e-dec/index.html">CX, INC e DEC</a>, <a href="../programma/ciclo-manuale-dec-e-jnz/index.html">Ciclo manuale: DEC e JNZ</a>, <a href="../programma/loop-ripetere-usando-cx/index.html">LOOP: ripetere usando CX</a>, <a href="../programma/dal-c-c-all-assembly-while/index.html">Dal C/C++ all’Assembly: WHILE</a>, <a href="../programma/dal-c-c-all-assembly-do-while/index.html">Dal C/C++ all’Assembly: DO WHILE</a>, <a href="../programma/dal-c-c-all-assembly-for/index.html">Dal C/C++ all’Assembly: FOR</a>, <a href="../programma/laboratorio-confrontare-while-do-while-e-for/index.html">Laboratorio: confrontare WHILE, DO WHILE e FOR</a></td><td>6</td></tr>
+<tr><td>08 · Stringhe · stampa e input</td><td><a href="../programma/stampare-una-stringa/index.html">Stampare una stringa</a>, <a href="../programma/input-da-tastiera/index.html">Input da tastiera</a>, <a href="../programma/leggere-una-stringa-intera/index.html">Leggere una stringa intera</a></td><td>3</td></tr>
+<tr><td>09 · Numeri e bit</td><td><a href="../programma/leggere-un-numero-da-tastiera/index.html">Leggere un numero da tastiera</a>, <a href="../programma/stampare-un-numero/index.html">Stampare un numero</a>, <a href="../programma/numeri-negativi/index.html">Numeri negativi</a>, <a href="../programma/operatori-logici/index.html">Operatori logici</a></td><td>4</td></tr>
+</tbody></table></div>
+
+<h2>Una lezione tipo (50–60 minuti)</h2>
+<ol>
+<li><b>Apertura, 10 minuti.</b> Proietta la lezione in modalità <i>Spiegazione</i> a schermo intero (<code>Alt</code>+<code>F</code>). Avanza con <i>Continua</i> e commenta la riga evidenziata nel codice e i registri che cambiano. La barra in basso mostra a che punto della lezione siete.</li>
+<li><b>Esercitazione, 15–20 minuti.</b> Gli studenti aprono la stessa lezione sul proprio dispositivo e svolgono l’<i>Esercitazione</i>: scrivono il programma nell’editor, lo eseguono con Emula (<code>F5</code>) e Passo singolo, poi premono <i>Verifica il risultato</i>.</li>
+<li><b>Sfida, 15 minuti.</b> La <i>Sfida</i> chiede un risultato diverso con meno aiuti: è adatta al lavoro a coppie o come controllo rapido individuale.</li>
+<li><b>Chiusura, 10 minuti.</b> Confronto delle soluzioni alla lavagna, eseguendole passo per passo nell’emulatore per far vedere come cambiano registri e flag.</li>
+</ol>
+<div class="tip"><b>Link diretti.</b> Ogni pagina del <a href="../programma/index.html">programma</a> ha il pulsante <i>Apri la lezione interattiva</i>, che porta gli studenti direttamente alla lezione giusta (indirizzo <code>…/corso-assembly/?l=</code> seguito dal nome della lezione). Puoi condividerlo sul registro elettronico o in un QR code.</div>
+
+<h2>Esercitazioni e verifiche</h2>
+<p>Il corso serve per imparare ed esercitarsi: ogni Esercitazione e Sfida controlla da sola lo stato finale dei registri, delle variabili e dello schermo. Per una verifica scritta al computer puoi usare l’emulatore completo, che si apre dal pulsante <i>8086</i> in alto a destra: lo studente scrive il programma, lo prova e lo salva come file <code>.asm</code> da consegnare.</p>
+<div class="note"><b>Da sapere.</b> Exam Lab, l’ambiente per le verifiche dello stesso sito, oggi non esegue l’Assembly. Per valutare usa la Sfida in classe oppure fai consegnare il file <code>.asm</code> e controllalo eseguendolo passo per passo nell’emulatore.</div>
+
+<h2>Cose da sapere prima di usarlo</h2>
+<ul>
+<li><b>Nessun registro docente.</b> I progressi sono salvati solo nel browser del singolo dispositivo: cambiando computer, o cancellando i dati del browser, si riparte.</li>
+<li><b>È un emulatore didattico, non un PC completo.</b> Supporta la sintassi di EMU8086 per le istruzioni del corso e i servizi DOS di INT 21h usati nelle lezioni (01h, 02h, 09h, 0Ah e 4Ch). Programmi che usano periferiche o interruzioni non trattate potrebbero non funzionare come su un PC reale.</li>
+<li><b>Privacy.</b> Il corso non chiede dati personali. Per i dettagli su statistiche e archiviazione locale consulta l’<a href="https://www.domecose.it/legale/privacy.html">informativa privacy</a> e la pagina sui <a href="https://www.domecose.it/legale/cookie.html">cookie</a>.</li>
+</ul>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

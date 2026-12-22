@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CX, INC e DEC · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Il registro contatore e le istruzioni che lo cambiano. Lezione 32 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">CX, INC e DEC</span></nav>
+<p class="kicker">Corso Assembly · 07 · Cicli e ripetizioni</p>
+<h1>CX, INC e DEC: conta con CX</h1>
+<p class="lede">Il registro contatore e le istruzioni che lo cambiano.</p>
+<p class="meta">Lezione 32 di 45 · Modulo 07 · Cicli e ripetizioni · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=cx-inc-dec">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>CX è il registro contatore a 16 bit. INC incrementa e DEC decrementa di uno, aggiornando i flag eccetto CF. DEC può quindi essere seguito da JNZ.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">Osserva CX diminuire fino a zero e ZF diventare 1.</span></div></li>
+<li><h3>Carica CX</h3><div class="text">Il valore 3 (0003h) è scritto dentro l’istruzione e viene copiato in CX.<br><span class="sub">CX passa da 0000h a 0003h. MOV non modifica i flag.</span></div><pre><code>MOV CX, 3</code></pre></li>
+<li><h3>DEC CX</h3><div class="text">CX scende di 1: 3 → 2.<br><span class="sub">Il risultato non è zero, quindi ZF = 0.</span></div><pre><code>DEC CX</code></pre></li>
+<li><h3>DEC CX</h3><div class="text">CX scende di 1: 2 → 1.<br><span class="sub">Il risultato non è zero, quindi ZF = 0.</span></div><pre><code>DEC CX</code></pre></li>
+<li><h3>DEC CX</h3><div class="text">CX scende di 1: 1 → 0.<br><span class="sub">Il risultato è zero, quindi ZF = 1.</span></div><pre><code>DEC CX</code></pre></li>
+<li><h3>Fine del programma</h3><div class="text">RET conclude questo esempio in ambiente COM con lo stack predisposto dal DOS; è un ritorno, non un’istruzione di arresto.<br><span class="sub">Riguarda i registri finali qui accanto.</span></div><pre><code>RET</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV CX, 3
+DEC CX
+DEC CX
+DEC CX
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Carica 2 in CX e decrementalo due volte.</li>
+<li><b>Sfida.</b> Carica 10 in BX e incrementalo tre volte.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=cx-inc-dec">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../ciclo-manuale-dec-e-jnz/index.html"><b>Ciclo manuale: DEC e JNZ</b> · Ripeti con DEC e JNZ</a></li>
+<li><a href="../loop-ripetere-usando-cx/index.html"><b>LOOP: ripetere usando CX</b> · Ripeti con LOOP</a></li>
+<li><a href="../dal-c-c-all-assembly-while/index.html"><b>Dal C/C++ all’Assembly: WHILE</b> · Prima il controllo, poi il corpo</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../trovare-il-maggiore-tra-due-variabili/index.html">← Trovare il maggiore tra due variabili</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../ciclo-manuale-dec-e-jnz/index.html">Ciclo manuale: DEC e JNZ →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

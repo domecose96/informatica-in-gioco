@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MUL e DIV · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Moltiplicare e dividere con AL, AH e AX. Lezione 15 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">MUL e DIV</span></nav>
+<p class="kicker">Corso Assembly · 03 · Prime istruzioni</p>
+<h1>MUL e DIV: moltiplica e dividi</h1>
+<p class="lede">Moltiplicare e dividere con AL, AH e AX.</p>
+<p class="meta">Lezione 15 di 45 · Modulo 03 · Prime istruzioni · 7 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=mul-div">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>MUL e DIV operano su valori senza segno e hanno un solo operando: l’altro è implicito. Con un operando da 8 bit, MUL moltiplica AL per l’operando e scrive il prodotto in AX. DIV divide AX per l’operando e scrive il quoziente in AL e il resto in AH. L’operando deve essere un registro o una variabile, non un numero.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il primo fattore va in AL</h3><div class="text">MOV AL, 12 prepara il primo fattore. Con un operando da 8 bit, MUL usa sempre AL come primo fattore: non serve scriverlo nell’istruzione.<br><span class="sub">AL = 12 (0Ch).</span></div><pre><code>MOV AL, 12</code></pre></li>
+<li><h3>Il secondo fattore</h3><div class="text">MOV BL, 5 prepara il secondo fattore. Sarà l’unico operando scritto dopo MUL.<br><span class="sub">MUL non accetta un numero: MUL 5 non è valido, serve un registro o una variabile.</span></div><pre><code>MOV BL, 5</code></pre></li>
+<li><h3>MUL: un solo operando</h3><div class="text">MUL BL moltiplica AL per BL. L’operando AL è implicito: la CPU lo usa anche se non compare nell’istruzione.<br><span class="sub">Si legge: AX = AL × BL.</span></div><pre><code>MUL BL</code></pre></li>
+<li><h3>Il prodotto va in AX</h3><div class="text">12 × 5 = 60, cioè 003Ch. Il prodotto di due byte può arrivare a 65025, quindi la CPU lo scrive nei 16 bit di AX.<br><span class="sub">AH = 00h e AL = 3Ch. Il vecchio valore di AL viene sostituito.</span></div><pre><code>MUL BL</code></pre></li>
+<li><h3>Il divisore</h3><div class="text">MOV CL, 7 prepara il divisore. Anche DIV ha un solo operando: il dividendo è implicito.<br><span class="sub">Il dividendo è AX, che ora vale 60.</span></div><pre><code>MOV CL, 7</code></pre></li>
+<li><h3>DIV: dividi AX</h3><div class="text">DIV CL divide AX per CL, cioè 60 per 7. La divisione è intera: il risultato non ha virgola.<br><span class="sub">Si legge: AL = AX ÷ CL, AH = resto.</span></div><pre><code>DIV CL</code></pre></li>
+<li><h3>Quoziente in AL, resto in AH</h3><div class="text">60 ÷ 7 dà quoziente 8 e resto 4: AL = 8 e AH = 4. Prova: 8 × 7 + 4 = 60.<br><span class="sub">Se il divisore vale 0, o il quoziente non sta in AL, l’8086 genera un errore di divisione (interrupt di tipo 0); il simulatore lo segnala e si ferma.</span></div><pre><code>DIV CL</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 12
+MOV BL, 5
+MUL BL
+MOV CL, 7
+DIV CL
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Calcola 9 × 7 con MUL: il risultato deve essere in AX e BL deve valere 7.</li>
+<li><b>Sfida.</b> Dividi 100 per 8 usando CL come divisore: quoziente in AL, resto in AH.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=mul-div">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../mov-copiare-un-dato/index.html"><b>MOV: copiare un dato</b> · Segui il trasferimento</a></li>
+<li><a href="../add-e-sub/index.html"><b>ADD e SUB</b> · Calcola con i registri</a></li>
+<li><a href="../laboratorio-il-primo-programma/index.html"><b>Laboratorio: il primo programma</b> · Dal sorgente all’esecuzione</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../add-e-sub/index.html">← ADD e SUB</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../laboratorio-il-primo-programma/index.html">Laboratorio: il primo programma →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

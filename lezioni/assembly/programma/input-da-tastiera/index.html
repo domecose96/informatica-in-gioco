@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input da tastiera · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Leggere un carattere e trasformarlo in numero. Lezione 40 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Input da tastiera</span></nav>
+<p class="kicker">Corso Assembly · 08 · Stringhe · stampa e input</p>
+<h1>Input da tastiera: leggi un tasto</h1>
+<p class="lede">Leggere un carattere e trasformarlo in numero.</p>
+<p class="meta">Lezione 40 di 45 · Modulo 08 · Stringhe · stampa e input · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=input-tasto">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>AH=01h legge un carattere con eco e lo restituisce in AL. Per trasformare una cifra ASCII in un numero, sottrai il carattere 0 (30h). AH=08h legge senza eco.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">Inserisci 7 nella console, poi continua l’esecuzione.</span></div></li>
+<li><h3>Scegli la funzione DOS</h3><div class="text">AH = 01h sceglie il servizio &quot;leggi un tasto&quot;. INT 21h legge AH per sapere cosa fare.<br><span class="sub">Prima si prepara AH, poi si chiama INT 21h.</span></div><pre><code>MOV AH, 01h</code></pre></li>
+<li><h3>Leggi un tasto</h3><div class="text">Con AH = 01h il programma aspetta un tasto. Il suo codice ASCII finisce in AL e il carattere compare a schermo.<br><span class="sub">Nell’esempio si preme 7: AL = 37h (55).</span></div><pre><code>INT 21h</code></pre></li>
+<li><h3>Sottrai</h3><div class="text">AL = 55 − 48 = 7. Il carattere &#x27;0&#x27; vale 48 in ASCII: sottrarlo trasforma la cifra premuta nel suo valore.<br><span class="sub">Il risultato va in AL. Flag: ZF = 0, CF = 0, SF = 0.</span></div><pre><code>SUB AL, &#x27;0&#x27;</code></pre></li>
+<li><h3>Copia AL in BL</h3><div class="text">BL riceve 7 (07h). AL non cambia: MOV copia, non sposta.<br><span class="sub">MOV non modifica i flag.</span></div><pre><code>MOV BL, AL</code></pre></li>
+<li><h3>Fine del programma</h3><div class="text">RET conclude questo esempio in ambiente COM con lo stack predisposto dal DOS; è un ritorno, non un’istruzione di arresto.<br><span class="sub">Riguarda i registri finali qui accanto.</span></div><pre><code>RET</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AH, 01h
+INT 21h
+SUB AL, &#x27;0&#x27;
+MOV BL, AL
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Leggi la cifra 5, sottrai 30h e salva il risultato in BL. Inserisci 5 quando richiesto.</li>
+<li><b>Sfida.</b> Leggi la cifra 8 e salvala come numero in CL.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=input-tasto">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../stampare-una-stringa/index.html"><b>Stampare una stringa</b> · Stampa una stringa con il DOS</a></li>
+<li><a href="../leggere-una-stringa-intera/index.html"><b>Leggere una stringa intera</b> · Leggi una riga e ristampala</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../stampare-una-stringa/index.html">← Stampare una stringa</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../leggere-una-stringa-intera/index.html">Leggere una stringa intera →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

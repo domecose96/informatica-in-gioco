@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree as ET
 
 from site_seo import (
-    DUPLICATE_PAGES, LEGACY_REDIRECTS, ORIGIN, PAGES, VERIFICATION_FILE,
+    DUPLICATE_PAGES, LEGACY_REDIRECTS, ORIGIN, PAGES, VERBATIM, VERIFICATION_FILE,
     canonical, nonpublic_path,
 )
 
@@ -77,7 +77,7 @@ def verify(output):
     titles, descriptions, expected, excluded = set(), set(), set(), []
     for file in sorted(output.rglob("*.html")):
         path = file.relative_to(output).as_posix()
-        if VERIFICATION_FILE.fullmatch(path):
+        if VERIFICATION_FILE.fullmatch(path) or path.startswith(VERBATIM):
             continue
         html = file.read_text()
         page = Document(html)

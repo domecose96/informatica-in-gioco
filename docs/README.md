@@ -15,7 +15,7 @@ GIOCHI INFORMATICA/
 │   └── domecose-8086/          Progetto autonomo Assembly
 ├── lezioni/
 │   ├── sql/                    Corso SQL
-│   └── assembly/               Materiale Assembly
+│   └── assembly/               Corso Assembly ed emulatore (generati, non modificare a mano)
 ├── exam-lab/                   Editor e sessioni per verifiche
 └── scripts/                    Anteprima e pubblicazione
 ```
@@ -31,6 +31,16 @@ Apri http://127.0.0.1:8081/ e lascia il server in esecuzione.
 ## Corso SQL
 
 Dalla home apri **Lezioni interattive**, oppure visita `lezioni/sql/`. Usa lo stesso indirizzo HTTP per home e corso, così il pannello **Il tuo percorso** può leggere i progressi salvati dal corso.
+
+## Corso Assembly 8086
+
+I sorgenti stanno in `giochi/domecose-8086/`, solo in locale. Dopo ogni modifica rigenera i file del sito, che poi vanno salvati con commit:
+
+```bash
+python3 scripts/aggiorna-assembly.py
+```
+
+Il corso finisce in `lezioni/assembly/`, l’emulatore in `lezioni/assembly/8086/`.
 
 ## Giochi indipendenti
 

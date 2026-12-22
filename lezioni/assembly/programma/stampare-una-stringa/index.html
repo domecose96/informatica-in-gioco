@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stampare una stringa · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Stampare a schermo una stringa che termina con $. Lezione 39 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Stampare una stringa</span></nav>
+<p class="kicker">Corso Assembly · 08 · Stringhe · stampa e input</p>
+<h1>Stampare una stringa: stampa una stringa con il DOS</h1>
+<p class="lede">Stampare a schermo una stringa che termina con $.</p>
+<p class="meta">Lezione 39 di 45 · Modulo 08 · Stringhe · stampa e input · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=stampa-stringa">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Una stringa è una sequenza di caratteri in memoria, dichiarata con DB. Per stamparla con il servizio DOS AH=09h deve finire con il carattere $. Non è una regola generale delle stringhe Assembly. Metti l’indirizzo della stringa in DX con OFFSET, scegli AH=09h e chiama INT 21h: il DOS stampa da DS:DX fino al $, che non viene stampato.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">Guarda come DS:DX punta al primo carattere e lo schermo si riempie fino al $.</span></div></li>
+<li><h3>Inizializza DS</h3><div class="text">Esegui <code>MOV AX, DATA</code> e <code>MOV DS, AX</code>: prepara il segmento dati come nella lezione dedicata.</div></li>
+<li><h3>L’indirizzo di MSG</h3><div class="text">OFFSET MSG è la posizione di MSG dentro il segmento dati: 0000h. DX ora punta alla variabile, non contiene il suo valore.<br><span class="sub">Valore e indirizzo sono due cose diverse: guarda la RAM qui sotto.</span></div><pre><code>MOV DX, OFFSET MSG</code></pre></li>
+<li><h3>Scegli la funzione DOS</h3><div class="text">AH = 09h sceglie il servizio &quot;stampa una stringa&quot;. INT 21h legge AH per sapere cosa fare.<br><span class="sub">Prima si prepara AH, poi si chiama INT 21h.</span></div><pre><code>MOV AH, 09h</code></pre></li>
+<li><h3>Stampa la stringa</h3><div class="text">Con AH = 09h, INT 21h stampa i caratteri che partono da DS:DX fino al simbolo $.<br><span class="sub">Sullo schermo compare: CIAO!</span></div><pre><code>INT 21h</code></pre></li>
+<li><h3>Salva e termina</h3><div class="text">Controlla il risultato prima di <code>MOV AX, 4C00h</code> e <code>INT 21h</code>: AX viene sovrascritto; le variabili invece restano visibili in RAM.</div></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>DATA SEGMENT
+    MSG DB &quot;CIAO!$&quot;
+DATA ENDS
+
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV DX, OFFSET MSG
+    MOV AH, 09h
+    INT 21h
+    MOV AX, 4C00h
+    INT 21h
+CODE ENDS
+END START</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Stampa la stringa CIAO usando AH=09h.</li>
+<li><b>Sfida.</b> Dichiara PAROLA DB &quot;CPU $&quot; e NUMERO DB &quot;8086$&quot;. Stampa le due stringhe una dopo l’altra con AH=09h, poi stampa il carattere ! con AH=02h. Sullo schermo deve comparire CPU 8086!</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=stampa-stringa">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../input-da-tastiera/index.html"><b>Input da tastiera</b> · Leggi un tasto</a></li>
+<li><a href="../leggere-una-stringa-intera/index.html"><b>Leggere una stringa intera</b> · Leggi una riga e ristampala</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../laboratorio-confrontare-while-do-while-e-for/index.html">← Laboratorio: confrontare WHILE, DO WHILE e FOR</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../input-da-tastiera/index.html">Input da tastiera →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

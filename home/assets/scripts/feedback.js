@@ -6,6 +6,7 @@
     ['giochi/atelier-java/index.html', 'atelier-java'],
     ['giochi/java-missions/index.html', 'java-missions'],
     ['lezioni/sql/index.html', 'sql'],
+    ['lezioni/assembly/index.html', 'assembly'],
     ['exam-lab/index.html', 'exam-lab']
   ]);
   const config = window.DOMECOSE_FEEDBACK || {};

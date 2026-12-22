@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JE/JZ, JNE/JNZ ed etichette · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Saltare a un’etichetta in base al flag ZF. Lezione 26 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">JE/JZ, JNE/JNZ ed etichette</span></nav>
+<p class="kicker">Corso Assembly · 05 · Confronti e salti</p>
+<h1>JE/JZ, JNE/JNZ ed etichette: salta se i valori sono uguali</h1>
+<p class="lede">Saltare a un’etichetta in base al flag ZF.</p>
+<p class="meta">Lezione 26 di 45 · Modulo 05 · Confronti e salti · 5 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=je-jne">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>JE e JZ sono equivalenti: saltano se ZF=1. JNE e JNZ saltano se ZF=0. L’etichetta identifica la destinazione del salto.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">AL=5: JE salta a FINE e ADD non viene eseguita. Con AL=4 il salto non avviene e AL diventa 5.</span></div></li>
+<li><h3>Carica AL</h3><div class="text">Il valore 5 (05h) è scritto dentro l’istruzione e viene copiato in AL.<br><span class="sub">AL passa da 00h a 05h. MOV non modifica i flag.</span></div><pre><code>MOV AL, 5</code></pre></li>
+<li><h3>Confronta 5 e 5</h3><div class="text">CMP calcola AL − 5 = 5 − 5 ma non salva il risultato: aggiorna solo i flag.<br><span class="sub">I valori sono uguali: ZF = 1.</span></div><pre><code>CMP AL, 5</code></pre></li>
+<li><h3>JE: salta a FINE</h3><div class="text">JE salta se ZF = 1. Ora ZF = 1, quindi il programma continua da FINE.<br><span class="sub">Jump if Equal: salta se i valori confrontati sono uguali.</span></div><pre><code>JE FINE</code></pre></li>
+<li><h3>Fine del programma</h3><div class="text">RET conclude questo esempio in ambiente COM con lo stack predisposto dal DOS; è un ritorno, non un’istruzione di arresto.<br><span class="sub">Riguarda i registri finali qui accanto.</span></div><pre><code>RET</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 5
+CMP AL, 5
+JE FINE
+ADD AL, 1
+FINE:
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Se AL=7, imposta BL=1; altrimenti lascia BL=0.</li>
+<li><b>Sfida.</b> Imposta CL=1 se AL=12, altrimenti CL=0. Usa AL=12.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=je-jne">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../il-registro-flags/index.html"><b>Il registro FLAGS</b> · Confronta due valori</a></li>
+<li><a href="../flags-cmp-e-zf/index.html"><b>FLAGS, CMP e ZF</b> · Confronta e leggi ZF</a></li>
+<li><a href="../jmp-e-dal-c-c-all-assembly-if-else/index.html"><b>JMP e dal C/C++ all’Assembly: IF / ELSE</b> · Un IF diventa CMP e un salto</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../flags-cmp-e-zf/index.html">← FLAGS, CMP e ZF</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../jmp-e-dal-c-c-all-assembly-if-else/index.html">JMP e dal C/C++ all’Assembly: IF / ELSE →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

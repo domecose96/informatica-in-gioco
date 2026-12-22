@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JA, JB, JAE e JBE · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="I salti condizionati per i numeri senza segno. Lezione 29 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">JA, JB, JAE e JBE</span></nav>
+<p class="kicker">Corso Assembly · 06 · Confronti unsigned</p>
+<h1>JA, JB, JAE e JBE: scegli la fascia giusta</h1>
+<p class="lede">I salti condizionati per i numeri senza segno.</p>
+<p class="meta">Lezione 29 di 45 · Modulo 06 · Confronti unsigned · 6 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=ja-jb">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>JA: maggiore (CF=0 e ZF=0); JB: minore (CF=1). JAE: maggiore o uguale (CF=0); JBE: minore o uguale (CF=1 o ZF=1). Sono salti per valori unsigned.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">9 è maggiore di 6: CF=0 e ZF=0, quindi JA salta e CL vale 1.</span></div></li>
+<li><h3>Carica AL</h3><div class="text">Il valore 9 (09h) è scritto dentro l’istruzione e viene copiato in AL.<br><span class="sub">AL passa da 00h a 09h. MOV non modifica i flag.</span></div><pre><code>MOV AL, 9</code></pre></li>
+<li><h3>Confronta 9 e 6</h3><div class="text">CMP calcola AL − 6 = 9 − 6 ma non salva il risultato: aggiorna solo i flag.<br><span class="sub">Il primo è maggiore: ZF = 0 e CF = 0.</span></div><pre><code>CMP AL, 6</code></pre></li>
+<li><h3>JA: salta a MAGGIORE</h3><div class="text">JA salta se CF = 0 e ZF = 0. Ora CF = 0 e ZF = 0, quindi il programma continua da MAGGIORE.<br><span class="sub">Jump if Above: salta se il primo è maggiore (senza segno).</span></div><pre><code>JA MAGGIORE</code></pre></li>
+<li><h3>Carica CL</h3><div class="text">Il valore 1 (01h) è scritto dentro l’istruzione e viene copiato in CL.<br><span class="sub">CL passa da 00h a 01h. MOV non modifica i flag.</span></div><pre><code>MOV CL, 1</code></pre></li>
+<li><h3>Fine del programma</h3><div class="text">RET conclude questo esempio in ambiente COM con lo stack predisposto dal DOS; è un ritorno, non un’istruzione di arresto.<br><span class="sub">Riguarda i registri finali qui accanto.</span></div><pre><code>RET</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 9
+CMP AL, 6
+JA MAGGIORE
+MOV CL, 0
+JMP FINE
+MAGGIORE:
+MOV CL, 1
+FINE:
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Classifica AL=50 nelle fasce &lt;40: 1; &lt;80: 2; altrimenti: 3. Salva in BL.</li>
+<li><b>Sfida.</b> Classifica AL nelle stesse tre fasce e, soltanto nella fascia alta, imposta CL=1; nelle altre CL=0. Prova AL=80 e verifica anche i confini 39, 40, 79, 80.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=ja-jb">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../carry-flag-e-numeri-unsigned/index.html"><b>Carry Flag e numeri unsigned</b> · Leggi il Carry Flag</a></li>
+<li><a href="../dal-c-c-all-assembly-if-else-if-else/index.html"><b>Dal C/C++ all’Assembly: IF / ELSE IF / ELSE</b> · Tre rami, un solo percorso</a></li>
+<li><a href="../trovare-il-maggiore-tra-due-variabili/index.html"><b>Trovare il maggiore tra due variabili</b> · Trova il valore più grande</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../carry-flag-e-numeri-unsigned/index.html">← Carry Flag e numeri unsigned</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../dal-c-c-all-assembly-if-else-if-else/index.html">Dal C/C++ all’Assembly: IF / ELSE IF / ELSE →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

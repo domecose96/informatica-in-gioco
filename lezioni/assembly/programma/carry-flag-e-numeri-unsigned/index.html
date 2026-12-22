@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carry Flag e numeri unsigned · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Il prestito nei confronti senza segno. Lezione 28 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Carry Flag e numeri unsigned</span></nav>
+<p class="kicker">Corso Assembly · 06 · Confronti unsigned</p>
+<h1>Carry Flag e numeri unsigned: leggi il Carry Flag</h1>
+<p class="lede">Il prestito nei confronti senza segno.</p>
+<p class="meta">Lezione 28 di 45 · Modulo 06 · Confronti unsigned · 4 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=carry">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Nei confronti senza segno, CF=1 se la sottrazione richiede un prestito, cioè se il primo operando è minore del secondo: 4 − 10 dà CF=1, 9 − 6 dà CF=0. ZF=1 indica uguaglianza. Non confondere CF con OF: OF riguarda l’overflow con segno.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">4 − 10 richiede un prestito: CF=1 e ZF=0.</span></div></li>
+<li><h3>Carica AL</h3><div class="text">Il valore 4 (04h) è scritto dentro l’istruzione e viene copiato in AL.<br><span class="sub">AL passa da 00h a 04h. MOV non modifica i flag.</span></div><pre><code>MOV AL, 4</code></pre></li>
+<li><h3>Confronta 4 e 10</h3><div class="text">CMP calcola AL − 10 = 4 − 10 ma non salva il risultato: aggiorna solo i flag.<br><span class="sub">Il primo è minore (senza segno): serve un prestito, quindi CF = 1.</span></div><pre><code>CMP AL, 10</code></pre></li>
+<li><h3>Fine del programma</h3><div class="text">RET conclude questo esempio in ambiente COM con lo stack predisposto dal DOS; è un ritorno, non un’istruzione di arresto.<br><span class="sub">Riguarda i registri finali qui accanto.</span></div><pre><code>RET</code></pre></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 4
+CMP AL, 10
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Confronta 200 e 250: verifica CF=1 e ZF=0.</li>
+<li><b>Sfida.</b> Confronta 250 e 200: CF e ZF devono essere entrambi zero.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=carry">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../ja-jb-jae-e-jbe/index.html"><b>JA, JB, JAE e JBE</b> · Scegli la fascia giusta</a></li>
+<li><a href="../dal-c-c-all-assembly-if-else-if-else/index.html"><b>Dal C/C++ all’Assembly: IF / ELSE IF / ELSE</b> · Tre rami, un solo percorso</a></li>
+<li><a href="../trovare-il-maggiore-tra-due-variabili/index.html"><b>Trovare il maggiore tra due variabili</b> · Trova il valore più grande</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../jmp-e-dal-c-c-all-assembly-if-else/index.html">← JMP e dal C/C++ all’Assembly: IF / ELSE</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../ja-jb-jae-e-jbe/index.html">JA, JB, JAE e JBE →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

@@ -44,7 +44,8 @@ jobs:
           test -f dist/giochi/java-missions/index.html
           test -f dist/giochi/java-missions/missione-01/index.html
           test -f dist/giochi/java-missions/missione-02/index.html
-          test ! -f dist/lezioni/assembly/index.html
+          test -f dist/lezioni/assembly/index.html
+          test -f dist/lezioni/assembly/8086/index.html
           test ! -d dist/il-calendario-del-codice
           grep -qx 'www.domecose.it' dist/CNAME
           echo "Build verificata correttamente"

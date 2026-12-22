@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dal C/C++ all’Assembly: IF / ELSE IF / ELSE · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Tre rami, una sola scelta. Lezione 30 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Dal C/C++ all’Assembly: IF / ELSE IF / ELSE</span></nav>
+<p class="kicker">Corso Assembly · 06 · Confronti unsigned</p>
+<h1>Dal C/C++ all’Assembly: IF / ELSE IF / ELSE: tre rami, un solo percorso</h1>
+<p class="lede">Tre rami, una sola scelta.</p>
+<p class="meta">Lezione 30 di 45 · Modulo 06 · Confronti unsigned · 4 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=else-if">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Ogni confronto decide se entrare in un ramo o proseguire al successivo. I salti a FINE impediscono di eseguire più rami. AL è unsigned; JB legge CF.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Primo confronto</h3><div class="text">50 &lt; 40 è falso: JB non salta.</div></li>
+<li><h3>Secondo confronto</h3><div class="text">50 &lt; 80 è vero: JB salta a MEDIA.</div></li>
+<li><h3>Ramo e uscita</h3><div class="text">BL=2; nessun altro ramo è eseguito.</div></li>
+<li><h3>Esplora</h3><div class="text">Cambia il valore di a da 0 a 255 e guarda quali confronti vengono eseguiti, quali rami restano fuori e come cambiano i flag.</div></li>
+</ol>
+<h2>Il programma in C/C++</h2>
+<pre><code>unsigned char a = 50, fascia;
+if (a &lt; 40) fascia = 1;
+else if (a &lt; 80) fascia = 2;
+else fascia = 3;</code></pre>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 50
+CMP AL, 40
+JB BASSA
+CMP AL, 80
+JB MEDIA
+MOV BL, 3
+JMP FINE
+BASSA:
+MOV BL, 1
+JMP FINE
+MEDIA:
+MOV BL, 2
+FINE:
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Classifica AL con soglie 10 e 20: BL=1 sotto 10, BL=2 sotto 20, altrimenti BL=3. Prova AL=15.</li>
+<li><b>Sfida.</b> Classifica con le stesse soglie; CL=1 soltanto per AL uguale a 10 o 20, altrimenti CL=0. Prova AL=20.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=else-if">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../carry-flag-e-numeri-unsigned/index.html"><b>Carry Flag e numeri unsigned</b> · Leggi il Carry Flag</a></li>
+<li><a href="../ja-jb-jae-e-jbe/index.html"><b>JA, JB, JAE e JBE</b> · Scegli la fascia giusta</a></li>
+<li><a href="../trovare-il-maggiore-tra-due-variabili/index.html"><b>Trovare il maggiore tra due variabili</b> · Trova il valore più grande</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../ja-jb-jae-e-jbe/index.html">← JA, JB, JAE e JBE</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../trovare-il-maggiore-tra-due-variabili/index.html">Trovare il maggiore tra due variabili →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

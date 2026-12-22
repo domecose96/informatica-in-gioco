@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trovare il maggiore tra due variabili · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Un confronto, un salto e una variabile per il massimo. Lezione 31 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Trovare il maggiore tra due variabili</span></nav>
+<p class="kicker">Corso Assembly · 06 · Confronti unsigned</p>
+<h1>Trovare il maggiore tra due variabili: trova il valore più grande</h1>
+<p class="lede">Un confronto, un salto e una variabile per il massimo.</p>
+<p class="meta">Lezione 31 di 45 · Modulo 06 · Confronti unsigned · 8 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=maggiore">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>Confronta due valori con CMP; un salto unsigned consente di scegliere il maggiore e salvarlo in una terza variabile. In caso di uguaglianza, entrambi sono il massimo.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">25 è minore di 40: JAE non salta e in MAX viene salvato B, cioè 40.</span></div></li>
+<li><h3>Inizializza DS</h3><div class="text">Esegui <code>MOV AX, DATA</code> e <code>MOV DS, AX</code>: prepara il segmento dati come nella lezione dedicata.</div></li>
+<li><h3>Leggi A dalla RAM</h3><div class="text">La CPU legge A all’indirizzo DS:0000h e copia 25 (19h) in BL.<br><span class="sub">La variabile in RAM non cambia. MOV non modifica i flag.</span></div><pre><code>MOV BL, A</code></pre></li>
+<li><h3>Confronta 25 e 40</h3><div class="text">CMP calcola BL − B = 25 − 40 ma non salva il risultato: aggiorna solo i flag.<br><span class="sub">Il primo è minore (senza segno): serve un prestito, quindi CF = 1.</span></div><pre><code>CMP BL, B</code></pre></li>
+<li><h3>JAE: non salta</h3><div class="text">JAE salta se CF = 0. Ora CF = 1, quindi la condizione è falsa e si prosegue con la riga successiva.<br><span class="sub">Jump if Above or Equal: salta se il primo è maggiore o uguale (senza segno).</span></div><pre><code>JAE SALVA</code></pre></li>
+<li><h3>Leggi B dalla RAM</h3><div class="text">La CPU legge B all’indirizzo DS:0001h e copia 40 (28h) in BL.<br><span class="sub">La variabile in RAM non cambia. MOV non modifica i flag.</span></div><pre><code>MOV BL, B</code></pre></li>
+<li><h3>Salva in MAX</h3><div class="text">Il valore di BL (40) viene scritto in RAM, in MAX. Prima valeva 0.<br><span class="sub">Ora il risultato resta in memoria anche se il registro cambia.</span></div><pre><code>MOV MAX, BL</code></pre></li>
+<li><h3>Salva e termina</h3><div class="text">Controlla il risultato prima di <code>MOV AX, 4C00h</code> e <code>INT 21h</code>: AX viene sovrascritto; le variabili invece restano visibili in RAM.</div></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>DATA SEGMENT
+    A DB 25
+    B DB 40
+    MAX DB 0
+DATA ENDS
+
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV BL, A
+    CMP BL, B
+    JAE SALVA
+    MOV BL, B
+SALVA:
+    MOV MAX, BL
+    MOV AX, 4C00h
+    INT 21h
+CODE ENDS
+END START</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Trova il maggiore fra A=75 e B=20 e salvalo in MAX.</li>
+<li><b>Sfida.</b> Trova il maggiore fra A=16 e B=28.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=maggiore">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../carry-flag-e-numeri-unsigned/index.html"><b>Carry Flag e numeri unsigned</b> · Leggi il Carry Flag</a></li>
+<li><a href="../ja-jb-jae-e-jbe/index.html"><b>JA, JB, JAE e JBE</b> · Scegli la fascia giusta</a></li>
+<li><a href="../dal-c-c-all-assembly-if-else-if-else/index.html"><b>Dal C/C++ all’Assembly: IF / ELSE IF / ELSE</b> · Tre rami, un solo percorso</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../dal-c-c-all-assembly-if-else-if-else/index.html">← Dal C/C++ all’Assembly: IF / ELSE IF / ELSE</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../cx-inc-e-dec/index.html">CX, INC e DEC →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

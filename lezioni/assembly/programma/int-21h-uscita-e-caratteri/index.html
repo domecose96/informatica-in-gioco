@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INT 21h: uscita e caratteri · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Stampare un carattere e terminare il programma con il DOS. Lezione 23 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">INT 21h: uscita e caratteri</span></nav>
+<p class="kicker">Corso Assembly · 04 · Variabili e segmenti</p>
+<h1>INT 21h: uscita e caratteri: stampa un carattere e termina</h1>
+<p class="lede">Stampare un carattere e terminare il programma con il DOS.</p>
+<p class="meta">Lezione 23 di 45 · Modulo 04 · Variabili e segmenti · 8 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=int21h">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>INT 21h chiama i servizi del DOS: il numero in AH dice quale servizio vuoi. AH=02h stampa a schermo il carattere che si trova in DL. AH=4Ch termina il programma e restituisce il controllo al DOS: è l’uscita che hai già usato alla fine di ogni programma.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il programma</h3><div class="text">Leggi il programma nel riquadro e la spiegazione qui sotto.<br><span class="sub">Guarda lo schermo: ogni INT 21h con AH=02h stampa un carattere.</span></div></li>
+<li><h3>Inizializza DS</h3><div class="text">Esegui <code>MOV AX, DATA</code> e <code>MOV DS, AX</code>: prepara il segmento dati come nella lezione dedicata.</div></li>
+<li><h3>Prepara il carattere in DL</h3><div class="text">DL riceve il codice ASCII del carattere O: 4Fh (79). Il servizio 02h del DOS stampa proprio il carattere che trova in DL.<br><span class="sub">Un carattere a schermo è solo un numero: il suo codice ASCII.</span></div><pre><code>MOV DL, &#x27;O&#x27;</code></pre></li>
+<li><h3>Scegli la funzione DOS</h3><div class="text">AH = 02h sceglie il servizio &quot;stampa un carattere&quot;. INT 21h legge AH per sapere cosa fare.<br><span class="sub">Prima si prepara AH, poi si chiama INT 21h.</span></div><pre><code>MOV AH, 02h</code></pre></li>
+<li><h3>Stampa il carattere</h3><div class="text">Con AH = 02h, INT 21h stampa a schermo il carattere che si trova in DL: 4Fh, cioè O.<br><span class="sub">Sullo schermo ora c’è: O</span></div><pre><code>INT 21h</code></pre></li>
+<li><h3>Prepara il carattere in DL</h3><div class="text">DL riceve il codice ASCII del carattere K: 4Bh (75). Il servizio 02h del DOS stampa proprio il carattere che trova in DL.<br><span class="sub">Un carattere a schermo è solo un numero: il suo codice ASCII.</span></div><pre><code>MOV DL, &#x27;K&#x27;</code></pre></li>
+<li><h3>Stampa il carattere</h3><div class="text">Con AH = 02h, INT 21h stampa a schermo il carattere che si trova in DL: 4Bh, cioè K.<br><span class="sub">Sullo schermo ora c’è: OK</span></div><pre><code>INT 21h</code></pre></li>
+<li><h3>Salva e termina</h3><div class="text">Controlla il risultato prima di <code>MOV AX, 4C00h</code> e <code>INT 21h</code>: AX viene sovrascritto; le variabili invece restano visibili in RAM.</div></li>
+</ol>
+<h2>Il programma dell’esempio</h2>
+<pre><code>DATA SEGMENT
+    ; nessuna variabile
+DATA ENDS
+
+CODE SEGMENT
+    ASSUME CS:CODE, DS:DATA
+START:
+    MOV AX, DATA
+    MOV DS, AX
+    MOV DL, &#x27;O&#x27;
+    MOV AH, 02h
+    INT 21h
+    MOV DL, &#x27;K&#x27;
+    INT 21h
+    MOV AX, 4C00h
+    INT 21h
+CODE ENDS
+END START</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Stampa il carattere A usando AH=02h e DL.</li>
+<li><b>Sfida.</b> Stampa SI, un carattere alla volta, usando AH=02h.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=int21h">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../dai-registri-alle-variabili/index.html"><b>Dai registri alle variabili</b> · Dove si trova il dato?</a></li>
+<li><a href="../data-segment-e-variabili/index.html"><b>DATA SEGMENT e variabili</b> · Dichiara e leggi le variabili</a></li>
+<li><a href="../db-dw-e-little-endian/index.html"><b>DB, DW e little-endian</b> · Byte e word in memoria</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../il-programma-completo-con-variabili/index.html">← Il programma completo con variabili</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../il-registro-flags/index.html">Il registro FLAGS →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

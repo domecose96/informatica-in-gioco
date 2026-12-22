@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dai registri alle variabili · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Dove si trova un dato: nella CPU, in RAM o nel codice. Lezione 17 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Dai registri alle variabili</span></nav>
+<p class="kicker">Corso Assembly · 04 · Variabili e segmenti</p>
+<h1>Dai registri alle variabili: dove si trova il dato?</h1>
+<p class="lede">Dove si trova un dato: nella CPU, in RAM o nel codice.</p>
+<p class="meta">Lezione 17 di 45 · Modulo 04 · Variabili e segmenti · 3 passi · solo spiegazione</p>
+<p class="cta"><a class="button" href="../../index.html?l=dai-registri">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>I registri sono interni alla CPU. Una variabile è un nome associato a una posizione in memoria. I valori immediati sono invece scritti direttamente nelle istruzioni.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Il valore immediato</h3><div class="text">In MOV AL, 10 il numero 10 è scritto dentro l’istruzione. La CPU non deve cercarlo da nessuna parte: lo copia subito in AL.<br><span class="sub">È comodo per valori fissi, che non cambiano mai.</span></div></li>
+<li><h3>La variabile in RAM</h3><div class="text">NUM1 DB 10 riserva una cella di memoria e le dà un nome. MOV AL, NUM1 va a leggere quella cella e copia il contenuto in AL.<br><span class="sub">Il nome NUM1 indica un indirizzo: qui è l’offset 0000h.</span></div></li>
+<li><h3>Stesso valore, origine diversa</h3><div class="text">In entrambi i casi AL riceve 10 (0Ah). Cambia da dove arriva il dato: dall’istruzione oppure dalla memoria.<br><span class="sub">Una variabile può essere modificata mentre il programma è in esecuzione.</span></div></li>
+</ol>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../data-segment-e-variabili/index.html"><b>DATA SEGMENT e variabili</b> · Dichiara e leggi le variabili</a></li>
+<li><a href="../db-dw-e-little-endian/index.html"><b>DB, DW e little-endian</b> · Byte e word in memoria</a></li>
+<li><a href="../segmento-offset/index.html"><b>Segmento + offset</b> · Segmento × 16 + offset</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../laboratorio-il-primo-programma/index.html">← Laboratorio: il primo programma</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../data-segment-e-variabili/index.html">DATA SEGMENT e variabili →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>

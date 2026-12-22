@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dal C/C++ all’Assembly: WHILE · Corso Assembly 8086 | DomeCose</title>
+<meta name="description" content="Controllo prima del corpo. Lezione 35 di 45 del corso Assembly 8086 gratuito, con esempi passo per passo ed esercizi verificati nell’emulatore.">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../pagine.css?v=1">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('dc-assembly-theme'))==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<header class="site-head ac-course-header"><div class="ac-brand-group"><a class="brand" href="https://www.domecose.it/"><img src="../../domecose.svg" alt="" width="30" height="30"><span><em>D</em>OME<em>C</em>OSE</span></a><span class="ac-brand-course">Corso Assembly</span></div>
+<nav aria-label="Corso Assembly"><a href="../../index.html">Corso interattivo</a><a href="../../programma/index.html" aria-current="page">Programma</a><a href="../../docenti/index.html">Per i docenti</a></nav></header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../index.html">Corso Assembly</a> › <a href="../index.html">Programma</a> › <span aria-current="page">Dal C/C++ all’Assembly: WHILE</span></nav>
+<p class="kicker">Corso Assembly · 07 · Cicli e ripetizioni</p>
+<h1>Dal C/C++ all’Assembly: WHILE: prima il controllo, poi il corpo</h1>
+<p class="lede">Controllo prima del corpo.</p>
+<p class="meta">Lezione 35 di 45 · Modulo 07 · Cicli e ripetizioni · 4 passi · 2 attività</p>
+<p class="cta"><a class="button" href="../../index.html?l=while">Apri la lezione interattiva</a> <span>Segui l’esempio nell’emulatore 8086, senza registrazione.</span></p>
+<p>WHILE verifica la condizione prima del corpo. JAE salta a FINE quando AL è maggiore o uguale al limite unsigned. Il corpo può non essere eseguito.</p>
+<h2>Cosa impari</h2>
+<ol class="steps">
+<li><h3>Inizializza</h3><div class="text">AL rappresenta i. Parte da 0.</div></li>
+<li><h3>Controlla</h3><div class="text">CMP AL, 5; JAE esce quando i &gt;= 5.</div></li>
+<li><h3>Ripeti</h3><div class="text">INC AL e JMP CICLO riportano al controllo.</div></li>
+<li><h3>Esci</h3><div class="text">AL=5. Prova AL iniziale 5 e 6: zero iterazioni.</div></li>
+</ol>
+<h2>Il programma in C/C++</h2>
+<pre><code>unsigned char i = 0;
+while (i &lt; 5) {
+    i++;
+}</code></pre>
+<h2>Il programma dell’esempio</h2>
+<pre><code>org 100h
+MOV AL, 0
+CICLO:
+CMP AL, 5
+JAE FINE
+INC AL
+JMP CICLO
+FINE:
+RET</code></pre>
+<h2>Attività da svolgere</h2>
+<ul class="tasks">
+<li><b>Esercitazione.</b> Parti da AL=2; incrementa finché AL&lt;6, contando i giri in BL.</li>
+<li><b>Sfida.</b> Parti da AL=12, sottrai 3 finché AL&gt;=3 e conta i giri in BL. Il risultato è il resto della divisione per 3.</li>
+</ul>
+<p>Scrivi il programma nell’editor 8086, eseguilo con Emula e premi Verifica: il corso lo prova con più serie di dati nel <a href="../../index.html?l=while">laboratorio interattivo</a>.</p>
+<h2>Lezioni collegate</h2>
+<ul class="related">
+<li><a href="../cx-inc-e-dec/index.html"><b>CX, INC e DEC</b> · Conta con CX</a></li>
+<li><a href="../ciclo-manuale-dec-e-jnz/index.html"><b>Ciclo manuale: DEC e JNZ</b> · Ripeti con DEC e JNZ</a></li>
+<li><a href="../loop-ripetere-usando-cx/index.html"><b>LOOP: ripetere usando CX</b> · Ripeti con LOOP</a></li>
+</ul>
+<nav class="pager" aria-label="Altre lezioni"><a rel="prev" href="../loop-ripetere-usando-cx/index.html">← LOOP: ripetere usando CX</a><a href="../index.html">Tutte le lezioni</a><a rel="next" href="../dal-c-c-all-assembly-do-while/index.html">Dal C/C++ all’Assembly: DO WHILE →</a></nav>
+</main>
+<footer class="site-foot"><a href="https://www.domecose.it/">Informatica in Gioco</a> · <a href="https://www.domecose.it/legale/privacy.html">Privacy</a> · <a href="https://www.domecose.it/legale/cookie.html">Cookie</a> · <a href="https://www.domecose.it/legale/termini.html">Termini d’uso</a></footer>
+</body>
+</html>
