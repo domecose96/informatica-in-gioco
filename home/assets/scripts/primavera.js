@@ -303,7 +303,7 @@ const faiClic = e => { if (giro && e.pointerType === 'mouse') { topo.x = e.clien
 let manto = Math.floor(Math.random() * MANTI.length);
 const farfalla = (x, y) => ({ x, y, vx: 0, vy: 0, r: caso(12, 17), manto: manto++ % MANTI.length, fase: caso(0, TAU), passo: caso(.8, 1.25), giro: caso(0, TAU), ang: 0, posto: null, posata: 0, libera: 0, meta: null, cambia: 0 });
 function vetta(p) { // dove sta adesso la corolla su cui è posata una farfalla
-  if (p.orecchio) return [coniX - coniA * .135, A + 10 - 10 + calata - coniA * .9];
+  if (p.orecchio) return [coniX - coniA * .30, A + calata - coniA * .87];
   const f = p.f;
   if (!visibile(p.t) || !p.t.fiori.includes(f)) return null;
   const [x, y] = punta(f); return [p.t.x + f.x + x, bordo(p.t) + curva(p.t, f.x) + y - f.r * .5];
@@ -356,14 +356,18 @@ float unisci(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return 
 float cono(vec3 p,vec3 a,vec3 b,float r,float q){vec3 u=p-a,v=b-a;float h=clamp(dot(u,v)/dot(v,v),0.,1.);return length(u-v*h)-mix(r,q,h);}
 vec2 meno(vec2 a,vec2 b){return a.x<b.x?a:b;}
 vec3 capo(vec3 p){p-=vec3(0,.80,0);p.xz=gira(-sguardo.x*.62)*p.xz;p.yz=gira(sguardo.y*.36)*p.yz;return p;}
-// un orecchio dritto e uno piegato; sottili davanti, larghi di lato
-float sx(vec3 t,float g){t.z=(t.z+.05)*1.7;float b=.05*balla;return unisci(cono(t,vec3(-.19,.32,0),vec3(-.27+b,.70,0),.105-g,.135-g),cono(t,vec3(-.27+b,.70,0),vec3(-.30+b*2.4,1.07,0),.135-g,.075-g),.09);}
-float dx(vec3 t,float g){t.z=(t.z+.05)*1.7;float b=.05*balla;return unisci(cono(t,vec3(.19,.32,0),vec3(.33,.72+b,0),.105-g,.130-g),cono(t,vec3(.33,.72+b,0),vec3(.63,.62+b*2.4,.16),.130-g,.080-g),.12);}
+// orecchie larghe e tonde, aperte a V, con la conca rosa davanti: la sinistra dritta, la destra ripiegata in avanti con la punta che pende verso l'esterno
+vec3 orecchio(vec3 t,float l){vec3 q=vec3(t.x*l-.20,t.y-.30,t.z+.06);q.xy=gira(-(l>0.?.42:.46)+.06*balla*l)*q.xy;
+  if(l>0.){float a=2.65+.15*balla,g=.12;q.y-=.49;q.xy=gira(.40)*q.xy;vec2 k=vec2(q.y,q.z-g);float u=atan(k.x,-k.y);if(u<a*.5-3.1416)u+=6.2832;u=clamp(u,0.,a);q.y=g*u+k.x*cos(u)+k.y*sin(u);q.z=g-k.x*sin(u)+k.y*cos(u);q.xy=gira(-.40)*q.xy;q.y+=.49;q.y*=.78;}
+  q.z+=.08*q.y*q.y;q.y-=.44;q.x/=1.+.42*q.y;return q;}
+float foglia(vec3 q,vec3 r){float k=length(q/r);return k*(k-1.)/length(q/(r*r));}
+float orecchie(vec3 t){vec3 q=orecchio(t,-1.),p=orecchio(t,1.);float c=foglia(q-vec3(0.,.01,.115),vec3(.140,.40,.066));
+  return min(-unisci(-foglia(q,vec3(.195,.50,.085)),max(c,-.035),.03),foglia(p,vec3(.200,.50,.070)));}
 vec2 scena(vec3 w){
   vec3 t=capo(w),m=vec3(abs(t.x),t.yz);
   float testa=length(t*vec3(.95,1.04,1.))-.46;
   testa=unisci(testa,length(m-vec3(.19,-.15,.22))-.24,.12);
-  testa=unisci(testa,min(sx(t,0.),dx(t,0.))*.72,.05);
+  testa=unisci(testa,orecchie(t)*.5,.04);
   float muso=length(m-vec3(.082,-.135,.445))-.105;
   vec2 r=vec2(unisci(testa,muso,.025),1.);
   r=meno(r,vec2(length((t-vec3(0,-.045,.545))*vec3(.8,1.15,1.))-.043,2.));
@@ -386,8 +390,8 @@ void main(){
   float occ=clamp(1.-1.5*((.08-scena(w+n*.08).x)+.6*(.2-scena(w+n*.2).x)),.35,1.);
   vec3 h=capo(w),c=vec3(1.,.965,.94);float m=q.y,lucido=.04;
   if(m<1.2){
-    vec3 piatto=vec3(h.xy,-.05);float dentro=min(sx(piatto,.058),dx(piatto,.058));
-    c=mix(c,vec3(1.,.60,.70),smoothstep(.02,-.02,dentro)*smoothstep(.40,.50,h.y)*smoothstep(.2,.5,n.z));
+    vec3 qo=orecchio(h,-1.),qd=orecchio(h,1.);if(foglia(qd,vec3(.200,.50,.070))<foglia(qo,vec3(.195,.50,.085)))qo=qd;
+    c=mix(c,vec3(1.,.62,.70),smoothstep(1.02,.80,length((qo.xy-vec2(0.,.03))/vec2(.128,.37)))*smoothstep(.46,.56,h.y)*step(.0,qo.z));
     if(h.z>0.){
       vec2 f=h.xy;float x=abs(f.x);
       c=mix(c,vec3(1.,.58,.66),.72*smoothstep(.13,.02,length(vec2(x-.32,(f.y+.11)*1.2))));
@@ -431,7 +435,7 @@ function programma(sorgente) {
   gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); return p;
 }
 function accendi() {
-  const q = Math.min(devicePixelRatio || 1, 2) * 2, W = Math.round(coniL * q), H = Math.round(coniA * q);
+  const q = Math.min(devicePixelRatio || 1, 2) * 2, W = Math.round(coniA * 1.2 * q), H = Math.round(coniA * q);
   if (forno.width !== W || forno.height !== H) { forno.width = W; forno.height = H; }
   gl.viewport(0, 0, W, H); gl.useProgram(disegno); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   const u = (nome, ...v) => gl[`uniform${v.length}f`](gl.getUniformLocation(disegno, nome), ...v);
@@ -443,8 +447,8 @@ function allestisci() {
   const stretto = L <= 900, w = radice.clientWidth, h = 124, q = Math.min(devicePixelRatio || 1, 2), qm = Math.min(q, 4096 / w), scala = stretto ? .8 : 1;
   scenaL = w; coniA = stretto ? 106 : 152; coniL = Math.round(coniA * .86); coniX = stretto ? 58 : stringi((w - 1190) / 4 + 50, 78, 130);
   for (const c of [tappeto, davanti]) { c.width = Math.round(w * qm); c.height = Math.round(h * qm); c.style.width = w + 'px'; c.style.height = h + 'px'; }
-  coni.width = Math.round(coniL * q); coni.height = Math.round(coniA * q);
-  coni.style.cssText = `width:${coniL}px;height:${coniA}px;left:${coniX - coniL / 2}px;bottom:10px`;
+  coni.width = Math.round(coniA * 1.2 * q); coni.height = Math.round(coniA * q);
+  coni.style.cssText = `width:${coniA * 1.2}px;height:${coniA}px;left:${coniX - coniA * .6}px;bottom:10px`;
   const seme = caso(0, 200), alto = x => (28 + 9 * onda(seme + x / 150) + 5 * onda(seme + 60 + x / 47) + 13 * Math.exp(-(((x - coniX) / (coniL * .8)) ** 2)) + 15 * Math.exp(-(w - x) / 90)) * scala + 8;
   const g = tappeto.getContext('2d'), v = davanti.getContext('2d');
   // Fondo verde sotto l'erba, così non restano buchi.
