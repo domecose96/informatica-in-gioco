@@ -12,7 +12,7 @@ window.UNIVERSE_DATI = {
       descrizione: 'Il centro della città. Qui si scrive codice vero in cinque linguaggi, da soli o durante le verifiche del docente.',
       contenuti: [
         { id: 'exam-lab', tipo: 'strumento', titolo: 'Exam Lab', testo: 'Scrivi, compila ed esegui nel browser in C, C++, Python, Java e SQL.',
-          link: 'exam-lab/index.html', immagine: 'home/assets/previews/exam-lab-preview-multilang.webp', azione: 'Apri' }
+          link: 'exam-lab/index.html', immagine: 'universe/immagini/exam-lab.webp', azione: 'Apri' }
       ]
     },
     {
@@ -21,7 +21,7 @@ window.UNIVERSE_DATI = {
       descrizione: 'L’officina dove le istruzioni diventano movimento. Si forgiano funzioni, cicli e sensori, un livello alla volta.',
       contenuti: [
         { id: 'robot', tipo: 'gioco', titolo: 'Programma il robot', testo: 'Guida il robot nei labirinti con funzioni C++ scritte da te.',
-          link: 'giochi/programma-il-robot/index.html', immagine: 'home/assets/previews/robot-officina-480.webp', progresso: 'robot',
+          link: 'giochi/programma-il-robot/index.html', immagine: 'universe/immagini/robot.webp', progresso: 'robot',
           competenze: ['Funzioni', 'Cicli', 'Sensori ed energia'] }
       ],
       inArrivo: [
@@ -36,9 +36,9 @@ window.UNIVERSE_DATI = {
       contenuti: [
         /* una voce sola: le missioni stanno nel suo catalogo, da cui arrivano anche competenze e prossima apertura */
         { id: 'java-missions', tipo: 'gioco', titolo: 'Java Missions', testo: 'Avventure in cui è il tuo codice Java a far avanzare la storia.',
-          link: 'giochi/java-missions/index.html', immagine: 'giochi/java-missions/shared/assets/archivio-operativo.webp', progresso: 'java-missions', catalogo: true },
+          link: 'giochi/java-missions/index.html', immagine: 'universe/immagini/java-missions.webp', progresso: 'java-missions', catalogo: true },
         { id: 'atelier', tipo: 'gioco', titolo: 'Atelier Java', testo: '{Numero} quadri da ricostruire disegnando con il codice.',
-          link: 'giochi/atelier-java/index.html', immagine: 'home/assets/previews/atelier-vincent-480.webp', progresso: 'atelier',
+          link: 'giochi/atelier-java/index.html', immagine: 'universe/immagini/atelier.webp', progresso: 'atelier',
           competenze: ['Grafica con Java', 'Interfacce Swing'] }
       ],
       inArrivo: [{ titolo: 'Corso di Java e OOP', quando: 'In preparazione' }]
