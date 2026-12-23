@@ -104,7 +104,7 @@
 
     function scrollOutput(){output.scrollTop=output.scrollHeight;}
     function updatePrompt(){
-      const label=device>=2?'C:\\>':lab.switchNames[device]+({user:'>',exec:'#',config:'(config)#',port:'(config-if)#'}[terminals[device].mode]);
+      const label=device>=2?'C:\\>':lab.switchNames[device]+({user:'>',exec:'#',config:'(config)#',port:terminals[device].range?'(config-if-range)#':'(config-if)#'}[terminals[device].mode]);
       prompt.textContent=label;
       input.setAttribute('aria-label',`Comando su ${lab.switchNames[device]??names[device]}`);
     }
@@ -158,6 +158,7 @@
         if(configMode&&command.startsWith('do show ')){command=command.slice(3);mode='exec';}
         const hostname=/^hostname ([a-z0-9][a-z0-9-]{0,62})$/i.exec(typed);
         const port=/^interface gi0\/([12])$/.exec(command);
+        const range=source===1&&configMode?ReteZeroCli.portRange(command,[1,2]):null;
         if(command==='enable'&&mode==='user')terminal.mode='exec';
         else if(command==='disable'&&mode==='exec')terminal.mode='user';
         else if(command==='configure terminal'&&mode==='exec'){
@@ -174,11 +175,17 @@
           }
         }else if(source===1&&port&&(mode==='config'||mode==='port')){
           terminal.port=Number(port[1])-1;
+          terminal.range=null;
           terminal.mode='port';
+        }else if(range){
+          if(range.length){
+            terminal.range=range.map(number=>number-1);
+            terminal.mode='port';
+          }else append(ReteZeroCli.invalidRange);
         }else if(mode==='port'&&(command==='shutdown'||command==='no shutdown')){
           if(locked)append('% Prova già superata. Puoi consultare la configurazione.');
           else{
-            setLink(lab,terminal.port,command==='no shutdown');
+            for(const link of terminal.range??[terminal.port])setLink(lab,link,command==='no shutdown');
             renderLinks();
             changed();
           }

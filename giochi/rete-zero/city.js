@@ -1379,6 +1379,186 @@ root.RZCity = function(host, markers, onEnter, onLocate){
     canvas.addEventListener('pointerup',e=>{if(!pressed||e.pointerId!==pressed.id)return;const dragged=dragging,rotateMode=pressed.rotate;pressed=null;dragging=false;if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);if(dragged||rotateMode)return;const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(city.children.filter(object=>object.visible),true)[0];if(hit?.object.userData.siteId&&discovered.has(hit.object.userData.siteId)){travel(hit.object.userData.siteId);onEnter(hit.object.userData.siteId);}});
     canvas.addEventListener('pointercancel',()=>{pressed=null;dragging=false;});canvas.addEventListener('pointerleave',()=>{hovered=null;});
     canvas.addEventListener('wheel',e=>{e.preventDefault();desiredZoom=T.MathUtils.clamp(desiredZoom*Math.exp(-e.deltaY*.001),minZoom(),cameraLimits.maxZoom);},{passive:false});
+    // Gocce e schizzi seguono la visuale; stanno fuori da «city», così non intralciano i clic sugli edifici.
+    function createRain(){
+      const group=new T.Group();group.visible=false;scene.add(group);
+      const height=64,slant=.16,layers=[];
+      const viewDistance={value:105};
+      const dropMaterial=opacity=>{
+        const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,toneMapped:false,fog:false});
+        // Le gocce troppo vicine all'obiettivo svaniscono, altrimenti coprirebbero la città.
+        material.onBeforeCompile=shader=>{
+          shader.uniforms.viewDistance=viewDistance;
+          shader.vertexShader='uniform float viewDistance;\n'+shader.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nvColor.a*=smoothstep(.4,.65,-mvPosition.z/viewDistance);');
+        };
+        return material;
+      };
+      for(const {count,width,length,speed,opacity} of [
+        {count:2600,width:.075,length:3.6,speed:66,opacity:.8},
+        {count:2400,width:.05,length:2.2,speed:50,opacity:.55}
+      ]){
+        const positions=[],colors=[],index=[];
+        for(let i=0;i<count;i++){
+          const x=(Math.random()-.5)*230,z=(Math.random()-.5)*170,y=Math.random()*height;
+          // La seconda copia, più in alto, rende continuo il ciclo di caduta.
+          for(const top of [y,y+height]){
+            const at=x+top*slant,first=positions.length/3;
+            positions.push(at-width,top,z,at+width,top,z,at+length*slant,top+length,z);
+            colors.push(1,1,1,1,1,1,1,1,1,1,1,0);
+            index.push(first,first+1,first+2);
+          }
+        }
+        const geometry=new T.BufferGeometry();
+        geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+        geometry.setAttribute('color',new T.Float32BufferAttribute(colors,4));
+        geometry.setIndex(index);
+        const mesh=new T.Mesh(geometry,dropMaterial(opacity));
+        mesh.frustumCulled=false;mesh.renderOrder=3;group.add(mesh);layers.push({mesh,speed});
+      }
+      const splashMaterial=new T.MeshBasicMaterial({color:'#f2f8fb',transparent:true,opacity:.5,depthWrite:false,toneMapped:false,fog:false});
+      const splashes=new T.InstancedMesh(new T.RingGeometry(.7,1,14).rotateX(-Math.PI/2),splashMaterial,420);
+      splashes.frustumCulled=false;splashes.renderOrder=2;scene.add(splashes);splashes.visible=false;
+      const spots=Array.from({length:splashes.count},()=>({x:0,z:0,phase:Math.random(),turn:-1}));
+      const matrix=new T.Matrix4();
+      function fall(time){
+        if(!group.visible)return;
+        for(const {mesh,speed} of layers){
+          const drop=time*speed%height;
+          mesh.position.set(-drop*slant,-drop,0);
+        }
+        spots.forEach((spot,i)=>{
+          const cycle=time/.55+spot.phase,turn=Math.floor(cycle),age=cycle-turn;
+          if(turn!==spot.turn){
+            spot.turn=turn;
+            spot.x=target.x+(Math.random()-.5)*150;
+            spot.z=target.z+(Math.random()-.5)*120;
+          }
+          const size=.1+age*.38;
+          // L'anello si allarga e nell'ultima parte si richiude, senza una trasparenza per goccia.
+          const scale=age>.75?size*(1-age)*4:size;
+          matrix.makeScale(scale,1,scale).setPosition(spot.x,.32,spot.z);
+          splashes.setMatrixAt(i,matrix);
+        });
+        splashes.instanceMatrix.needsUpdate=true;
+      }
+      return {
+        fall,
+        follow(){
+          if(!group.visible)return;
+          viewDistance.value=fitRadius/zoom;
+          group.position.set(target.x,0,target.z);
+          group.rotation.y=angle;
+          // Da vicino e da lontano le gocce mantengono la stessa grandezza sullo schermo.
+          group.scale.setScalar(viewDistance.value/105);
+        },
+        show(visible,night){
+          group.visible=visible;
+          splashes.visible=visible&&!reducedMotion;
+          const color=night?'#a9c6da':'#f4f9fc';
+          for(const {mesh} of layers)mesh.material.color.set(color);
+          splashMaterial.color.set(color);
+          splashMaterial.opacity=night?.3:.5;
+        }
+      };
+    }
+    // I fulmini della sera del temporale: una saetta con rami, il bagliore a terra e il lampo sulla città.
+    function createLightning(){
+      const boltMaterial=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,fog:false});
+      const bolt=new T.Mesh(new T.BufferGeometry(),boltMaterial);
+      bolt.frustumCulled=false;bolt.renderOrder=4;bolt.visible=false;scene.add(bolt);
+      const haloGeometry=new T.CircleGeometry(1,40).rotateX(-Math.PI/2),haloColors=[];
+      for(let i=0;i<haloGeometry.attributes.position.count;i++)haloColors.push(.6,.78,1,i?0:.6);
+      haloGeometry.setAttribute('color',new T.Float32BufferAttribute(haloColors,4));
+      const halo=new T.Mesh(haloGeometry,boltMaterial);
+      halo.frustumCulled=false;halo.renderOrder=4;halo.visible=false;scene.add(halo);
+      const calmFill={intensity:fill.intensity,position:fill.position.clone()};
+      const flashSky=new T.Color('#5f7f97'),calmSky=new T.Color();
+      const jitter=size=>(Math.random()-.5)*size;
+      let active=false,flashing=false,started=0,next=null,calmExposure=1;
+      // Una striscia luminosa al centro e trasparente ai bordi.
+      function ribbon(points,width,alpha,color,data){
+        points.forEach(([x,y],i)=>{
+          const thin=width*(1-.55*i/points.length),first=data.positions.length/3;
+          data.positions.push(x-thin,y,0,x,y,0,x+thin,y,0);
+          for(const a of [0,alpha,0])data.colors.push(...color,a);
+          if(i)for(const side of [0,1]){
+            const a=first-3+side,b=first+side;
+            data.index.push(a,a+1,b,b,a+1,b+1);
+          }
+        });
+      }
+      function path(x,y,endX,endY,steps,wobble){
+        return Array.from({length:steps+1},(_,i)=>{
+          const part=i/steps,edge=i===0||i===steps?0:1;
+          return [x+(endX-x)*part+jitter(wobble)*edge,y+(endY-y)*part+jitter(1.6)*edge];
+        });
+      }
+      function strike(time){
+        const trunk=path(jitter(26),84,0,0,22,5.5),data={positions:[],colors:[],index:[]};
+        const branches=[5,9,13,16].map(i=>{
+          const [x,y]=trunk[i+Math.floor(Math.random()*2)],side=Math.random()<.5?-1:1;
+          return path(x,y,x+side*(9+Math.random()*11),y-10-Math.random()*13,7,2.6);
+        });
+        const lines=[[trunk,1],...branches.map(points=>[points,.5])];
+        for(const [points,size] of lines)ribbon(points,3.4*size,.34*size,[.45,.66,1],data);
+        for(const [points,size] of lines)ribbon(points,.62*size,1,[.94,.98,1],data);
+        const geometry=new T.BufferGeometry();
+        geometry.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));
+        geometry.setAttribute('color',new T.Float32BufferAttribute(data.colors,4));
+        geometry.setIndex(data.index);
+        bolt.geometry.dispose();bolt.geometry=geometry;
+        // Cade nella parte alta della visuale, dove si vede tutta la saetta.
+        const scale=fitRadius/zoom/105,across=(-22+Math.random()*38)*scale,away=(-16+Math.random()*28)*scale;
+        const x=target.x+Math.cos(angle)*across+Math.sin(angle)*away,z=target.z-Math.sin(angle)*across+Math.cos(angle)*away;
+        bolt.position.set(x,0,z);bolt.rotation.y=angle;bolt.scale.setScalar(scale);
+        halo.position.set(x,.4,z);halo.scale.setScalar(15*scale);
+        fill.position.set(x-target.x,38,z-target.z);
+        started=time;flashing=true;
+      }
+      function light(power){
+        bolt.visible=halo.visible=power>0;
+        boltMaterial.opacity=Math.min(1,power*1.3);
+        fill.intensity=calmFill.intensity+power*3;
+        renderer.toneMappingExposure=calmExposure+power*.15;
+        scene.background.lerpColors(calmSky,flashSky,power);
+        scene.fog.color.copy(scene.background);
+      }
+      function calm(){
+        flashing=false;
+        light(0);
+        fill.position.copy(calmFill.position);
+      }
+      // Due soli bagliori per fulmine e almeno due secondi tra l'uno e l'altro, per non dare fastidio alla vista.
+      const pulses=[[0,1],[.07,.95],[.13,.3],[.2,.75],[.34,.4],[.7,0]];
+      function powerAt(age){
+        const i=pulses.findIndex(([at])=>at>age);
+        if(i<0)return 0;
+        const [from,a]=pulses[i-1],[to,b]=pulses[i];
+        return a+(b-a)*(age-from)/(to-from);
+      }
+      return {
+        show(visible){
+          // setLighting ha appena rimesso i valori normali: diventano la base del lampo.
+          calmExposure=renderer.toneMappingExposure;calmSky.copy(scene.background);
+          if(visible!==active)next=null;
+          active=visible;
+          if(!active&&flashing)calm();
+        },
+        update(time,paused){
+          if(flashing){
+            const age=time-started;
+            if(age>=.7)calm();
+            else light(powerAt(age));
+          }
+          if(!active||paused||flashing)return;
+          next??=time+1;
+          if(time<next)return;
+          strike(time);
+          light(powerAt(0));
+          next=time+2.4+Math.random()*1.8;
+        }
+      };
+    }
     function travel(id){
       selected=id;
       const dest=buildings.find(site=>site.id===id);
@@ -1416,6 +1596,7 @@ root.RZCity = function(host, markers, onEnter, onLocate){
     document.getElementById('compass-reset').addEventListener('click',()=>{desiredAngle=angle+Math.atan2(-Math.sin(angle),Math.cos(angle));});
     host.addEventListener('keydown',event=>{const keys={ArrowUp:[0,85],ArrowDown:[0,-85],ArrowLeft:[85,0],ArrowRight:[-85,0]};if(keys[event.key]){event.preventDefault();pan(...keys[event.key]);}else if(event.key==='+'||event.key==='='){event.preventDefault();desiredZoom=Math.min(cameraLimits.maxZoom,desiredZoom*1.2);}else if(event.key==='-'){event.preventDefault();desiredZoom=Math.max(minZoom(),desiredZoom/1.2);}});
     for(const button of buttons.values())button.addEventListener('dblclick',()=>focusSite(button.dataset.building));
+    const rain=createRain(),lightning=createLightning();
     const anchor=new T.Vector3(),phoneDialog=document.getElementById('phone-dialog');
     let elapsed=0,westTrainElapsed=0;
     function frame(time){if(disposed)return;requestAnimationFrame(frame);if(document.hidden||time-last<33)return;const dt=Math.min((time-last)/1000,.08);last=time;elapsed+=dt;
@@ -1441,12 +1622,15 @@ root.RZCity = function(host, markers, onEnter, onLocate){
       if(!reducedMotion){
         placeTraffic(elapsed);
         moveBoat(elapsed,true);
+        rain.fall(elapsed);
         // La prima sosta resta visibile dopo la lettura del messaggio di Elena.
         if(westOpen&&!phoneDialog.open&&(westTrainElapsed>0||target.x<westRoadsX[1])){
           westTrainElapsed+=dt;
           placeWestTrains(westTrainElapsed,true,dt);
         }
       }
+      rain.follow();
+      if(!reducedMotion)lightning.update(elapsed,phoneDialog.open);
       const width=host.clientWidth,height=host.clientHeight;
       // The marker follows the camera zoom with a smaller range than the buildings.
       const pinUnit=T.MathUtils.clamp(1+(zoom-1.15)*.27,.85,1.25);
@@ -1474,13 +1658,16 @@ root.RZCity = function(host, markers, onEnter, onLocate){
     }
     resize();requestAnimationFrame(frame);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();disposed=true;observer.disconnect();fallback();});
-    function setLighting(mode){
+    function setLighting(mode,raining=false){
       const night = mode === 'night';
       const cloudy = mode === 'cloudy';
-      scene.background.set(night ? '#263c4d' : cloudy ? '#bcc9d2' : '#d7e9ef');
+      scene.background.set(night ? '#263c4d' : raining ? '#8fa1ac' : cloudy ? '#bcc9d2' : '#d7e9ef');
       scene.fog.color.copy(scene.background);
-      sun.intensity = cloudy ? 1.15 : 2.8;
-      renderer.toneMappingExposure = night ? .42 : cloudy ? 1.05 : 1.15;
+      sun.intensity = raining && !night ? .7 : cloudy ? 1.15 : 2.8;
+      renderer.toneMappingExposure = night ? (raining ? .27 : .42) : raining ? .86 : cloudy ? 1.05 : 1.15;
+      scene.fog.density = raining ? .0026 : .0038;
+      rain.show(raining,night);
+      lightning.show(raining&&night);
     }
     setLighting('day');
     engine={travel,locate:focusSite,locateBorgoEst,locateBorgoOvest,setLighting,update(completed,dayThreeMarkers,chapterComplete,municipalComplete,servicesComplete,servicesBuilt,eastUnlocked,dhcp,appField,westUnlocked,activityProgress){
@@ -1522,7 +1709,7 @@ root.RZCity = function(host, markers, onEnter, onLocate){
       rings.get(site.id).material.color.set(currentColor??(mission?(done?'#72bb9a':'#e2ac76'):site.color));
       if(!mission)return;beacons.get(site.id).visible=discovered.has(site.id);cables.get(site.id).visible=discovered.has(site.id);const color=currentColor??(done?'#72bb9a':'#e2ac76');beacons.get(site.id).material=mat(color,{emissive:color,emissiveIntensity:.4});cables.get(site.id).material.color.set(color);cables.get(site.id).material.dashSize=(dayThreeMarkers?site.id!=='school'&&siteComplete:done)?100:.3;for(const pane of windows.get(site.id)||[])pane.material=mat(done?'#bfdfc6':'#66898e',{emissive:done?'#83946a':'#25424a',emissiveIntensity:done?.5:.1});});}};
   }catch(error){console.warn('Rete Zero: vista alternativa attiva.',error.message);fallback();}
-  return {setLighting(mode){engine?.setLighting(mode);},focus(id){engine?.travel(id);},locate(id){if(engine&&!host.hidden)engine.locate(id);else if(discovered.has(id))buttons.get(id).focus();},locateBorgoEst(){
+  return {setLighting(mode,raining){engine?.setLighting(mode,raining);},focus(id){engine?.travel(id);},locate(id){if(engine&&!host.hidden)engine.locate(id);else if(discovered.has(id))buttons.get(id).focus();},locateBorgoEst(){
     if(engine)engine.locateBorgoEst();
     else if(discovered.has('library'))buttons.get('library').focus();
   },locateBorgoOvest(){

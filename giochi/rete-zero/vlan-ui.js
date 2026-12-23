@@ -530,6 +530,13 @@
         session.mode='range';
         return '';
       }
+      const uplinks=kind==='core'&&['config','port','range'].includes(mode)?ReteZeroCli.portRange(command,[1,2,3,4]):null;
+      if(uplinks){
+        if(!uplinks.length)return '% Intervallo di porte non valido per questo switch.';
+        session.range=uplinks.map(number=>number-1);
+        session.mode='range';
+        return '';
+      }
       if(mode==='config'||mode==='port'||mode==='range'){
         if((match=/^interface (\S+)$/.exec(command))){
           const value=match[1];
@@ -609,22 +616,23 @@
           return '';
         }
       }
-      if(mode==='port'){
-        if((field||index>=2)&&kind!=='router'&&port.startsWith('gi')){
-          const link=net.trunks[kind==='core'?Number(port.split('/')[1])-1:number];
+      if(mode==='port'||(mode==='range'&&kind==='core')){
+        if((field||index>=2)&&kind!=='router'&&(mode==='range'||port.startsWith('gi'))){
+          const links=(mode==='range'?session.range:[kind==='core'?Number(port.split('/')[1])-1:number]).map(i=>net.trunks[i]);
           const side=kind==='core'?'core':'local';
           if(command==='switchport mode trunk'){
-            if(kind==='core'&&link.coreTrunk===false)updateNetwork(()=>{link.coreTrunk=true;});
+            const closed=links.filter(link=>kind==='core'&&link.coreTrunk===false);
+            if(closed.length)updateNetwork(()=>{for(const link of closed)link.coreTrunk=true;});
             return '';
           }
           if((match=/^switchport trunk allowed vlan (add )?([\d,]+)$/.exec(command))){
             const vlans=match[2].split(',').map(Number);
             if(vlans.some(vlan=>!vlanOptions.includes(vlan)))return '% VLAN assente nel laboratorio.';
-            updateNetwork(()=>{link[side]=[...new Set(match[1]?[...link[side],...vlans]:vlans)];});
+            updateNetwork(()=>{for(const link of links)link[side]=[...new Set(match[1]?[...link[side],...vlans]:vlans)];});
             return '';
           }
           if((match=/^switchport trunk native vlan (1|10|20|30|40)$/.exec(command))){
-            updateNetwork(()=>{link[side==='core'?'nativeCore':'nativeLocal']=Number(match[1]);});
+            updateNetwork(()=>{for(const link of links)link[side==='core'?'nativeCore':'nativeLocal']=Number(match[1]);});
             return '';
           }
         }

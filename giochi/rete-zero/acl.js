@@ -2,9 +2,10 @@
 (function(root){
   'use strict';
   const title='Chi può passare';
-  const intro=[title,'Prima di andare a Borgo Ovest, esercitati al Galilei con le liste di controllo degli accessi.','Giorno 08 · 08:00'];
-  const completion=['Accessi verificati','Il sito del Centro civico è aperto agli ospiti, l’archivio è riservato al personale e la posta del Centro sportivo funziona di nuovo.','Giorno 08 · 17:00'];
+  const intro=[title,'Prima di andare a Borgo Ovest, esercitati al Galilei con le liste di controllo degli accessi.','Giorno 08 · 08:15'];
+  const completion=['Accessi verificati','Il sito del Centro civico è aperto agli ospiti, l’archivio è riservato al personale e la posta del Centro sportivo funziona di nuovo.','Giorno 08 · 16:52'];
   const servicePorts={http:80,ftp:21,smtp:25,pop3:110};
+  const rulePorts={...servicePorts,www:80,ssh:22,telnet:23};
   const pcCommands=new Map([['curl','http'],['ftp','ftp'],['ping','icmp']]);
   const devices=(subnets,labels,host)=>{
     const names=['ospiti','personale','server'];
@@ -129,12 +130,12 @@
       configurationGoal:'Configura sul router R-ACL una ACL estesa per il server. Consenti HTTP a Ospiti e Personale. Per FTP, consenti l’accesso al Personale e blocca gli Ospiti.',
       configurationInstruction:'Sul router R-ACL, crea e applica la ACL estesa per il server.',
       story:'Il Centro civico ospita un sito informativo e un archivio FTP. Chi visita Borgo Ovest deve poter consultare gli avvisi. L’archivio è riservato alla rete del personale.',
-      notice:['L’archivio riservato','Borgo Ovest è aperto. Al Centro civico rendi il sito accessibile agli ospiti e riserva l’archivio FTP alla rete del personale.','Giorno 08 · 12:00']},
+      notice:['L’archivio riservato','Borgo Ovest è aperto. Al Centro civico rendi il sito accessibile agli ospiti e riserva l’archivio FTP alla rete del personale.','Giorno 08 · 11:57']},
     {site:'sports-centre',title:'La posta bloccata',devices:mailDevices,type:'extended',checks:mail,seed:'wrong',repair:true,inspectConfiguration:true,
       question:'Sul router R-ACL, correggi la ACL. Consenti SMTP e POP3 al Centro sportivo e mantieni il blocco SMTP per gli Ospiti.',
       configurationInstruction:'Sul router R-ACL, correggi la regola che blocca SMTP al Centro sportivo.',
       story:'Il Centro sportivo risolve i nomi del server del Municipio e riceve la posta, ma l’invio si blocca. Verifica le ACL sul router.',
-      notice:['La posta bloccata','Al Centro sportivo la posta in arrivo funziona. Ripristina SMTP per il Centro sportivo e mantieni il blocco per gli ospiti.','Giorno 08 · 15:00']}
+      notice:['La posta bloccata','Al Centro sportivo la posta in arrivo funziona. Ripristina SMTP per il Centro sportivo e mantieni il blocco per gli ospiti.','Giorno 08 · 14:36']}
   ];
   const ipNumber=ReteZero.ipv4;
   const network=address=>address.replace(/\.\d+$/,'.0');
@@ -167,7 +168,7 @@
     if(tokens[0]==='eq'&&['tcp','udp'].includes(protocol)){
       tokens.shift();
       const value=tokens.shift();
-      port=servicePorts[value]??Number(value);
+      port=rulePorts[value]??Number(value);
       if(!Number.isInteger(port)||port<1||port>65535)return null;
     }
     if(tokens.length)return null;
@@ -205,14 +206,15 @@
     return {lists:{[movedAcl]:rules},bindings:{[port]:{[direction]:movedAcl}},observed:{},movedAcl};
   }
   const matches=(ip,address)=>((ip^address.ip)&~address.wildcard)===0;
+  const findRule=(list,packet)=>list.find(rule=>(rule.protocol==='ip'||rule.protocol===packet.protocol)&&
+    matches(packet.source,rule.source)&&(!rule.destination||matches(packet.destination,rule.destination))&&
+    (rule.port===undefined||rule.port===packet.port));
   function filter(lab,port,direction,packet,types){
     const id=lab.bindings[port]?.[direction];
     const list=lab.lists[id];
     if(!list?.length)return true;
     types?.add(listType(id));
-    const rule=list.find(rule=>(rule.protocol==='ip'||rule.protocol===packet.protocol)&&
-      matches(packet.source,rule.source)&&(!rule.destination||matches(packet.destination,rule.destination))&&
-      (rule.port===undefined||rule.port===packet.port));
+    const rule=findRule(list,packet);
     if(rule&&packet.count)rule.hits=(rule.hits??0)+packet.count;
     return rule?.action==='permit';
   }
@@ -289,19 +291,40 @@
     }).join('\n');
   }
   const ftpGreeting=target=>'Servizio FTP di '+(target.host??target.name??target.ip);
-  function routerPrompt(session){
-    return 'R-ACL'+({user:'>',exec:'#',global:'(config)#',interface:'(config-if)#'}[session.mode]??'>');
+  function routerPrompt(session,name='R-ACL'){
+    return name+({user:'>',exec:'#',global:'(config)#',interface:session.range?'(config-if-range)#':'(config-if)#',line:'(config-line)#'}[session.mode]??'>');
+  }
+  // Passa da una modalità del router all’altra. Restituisce la risposta del router, o null se il comando è un altro.
+  function navigate(session,text){
+    const configuring=['global','interface'].includes(session.mode);
+    const range=configuring?root.ReteZeroCli.portRange(text,[0,1,2]):null;
+    if(range){
+      if(!range.length)return root.ReteZeroCli.invalidRange;
+      session.mode='interface';
+      session.range=range.map(port=>'gi0/'+port);
+      return '';
+    }
+    if(text==='enable'&&session.mode==='user')session.mode='exec';
+    else if(text==='disable'&&session.mode==='exec')session.mode='user';
+    else if(text==='configure terminal'&&session.mode==='exec')session.mode='global';
+    else if(text==='end'&&configuring)session.mode='exec';
+    else if(text==='exit')session.mode=({interface:'global',global:'exec',exec:'user'})[session.mode]??'user';
+    else{
+      const iface=text.match(/^int(?:erface)? (?:gi|gigabitethernet)(0\/[0-2])$/);
+      if(!iface||!configuring)return null;
+      session.mode='interface';
+      session.port='gi'+iface[1];
+    }
+    delete session.range;
+    return '';
   }
   function runRouter(lab,scenario,session,input,readOnly=false){
     // Stesse abbreviazioni Cisco degli altri capitoli (cli.js)
     const configMode=['global','interface'].includes(session.mode);
     const text=root.ReteZeroCli.normalize(input,configMode).toLowerCase();
     const command=configMode?text.replace(/^do /,''):text;
-    if(text==='enable'&&session.mode==='user'){session.mode='exec';return '';}
-    if(text==='disable'&&session.mode==='exec'){session.mode='user';return '';}
-    if(text==='configure terminal'&&session.mode==='exec'){session.mode='global';return '';}
-    if(text==='end'&&['global','interface'].includes(session.mode)){session.mode='exec';return '';}
-    if(text==='exit'){session.mode=({interface:'global',global:'exec',exec:'user'})[session.mode]??'user';return '';}
+    const moved=navigate(session,text);
+    if(moved!==null)return moved;
     if(/^show (?:ip )?access-lists?$/.test(command)){
       if(scenario.inspect&&!readOnly){
         const [port,direction]=scenario.placement;
@@ -329,8 +352,6 @@
       }
       return interfaces.length?interfaces.map(device=>`GigabitEthernet${device.port.slice(2)} è UP\n  Indirizzo: ${device.gateway}/24\n  ACL in: ${lab.bindings[device.port]?.in??'—'} · ACL out: ${lab.bindings[device.port]?.out??'—'}`).join('\n'):'Interfaccia sconosciuta.';
     }
-    const iface=text.match(/^int(?:erface)? (?:gi|gigabitethernet)(0\/[0-2])$/);
-    if(iface&&['global','interface'].includes(session.mode)){session.mode='interface';session.port='gi'+iface[1];return '';}
     if(readOnly)return scenario.site?'% Intervento completato. Puoi consultare la configurazione con show.'
       :'% Prova già superata. Puoi consultare la configurazione con show.';
     const rule=text.match(/^access-list (\d+) (.+)$/);
@@ -358,14 +379,15 @@
     if(apply&&session.mode==='interface'){
       const id=Number(apply[2]),direction=apply[3];
       if(!listType(id))return '% Numero ACL non valido.';
-      const bound=lab.bindings[session.port]??={};
+      const bindings=(session.range??[session.port]).map(port=>lab.bindings[port]??={});
+      const applied=bindings.filter(bound=>bound[direction]===id);
       if(apply[1]){
-        if(bound[direction]!==id)return '% La lista non è applicata in questa direzione.';
-        delete bound[direction];
+        if(!applied.length)return '% La lista non è applicata in questa direzione.';
+        for(const bound of applied)delete bound[direction];
       }else{
         if(!lab.lists[id]?.length)return '% Crea prima la lista sul router.';
-        if(bound[direction]===id)return '';
-        bound[direction]=id;
+        if(applied.length===bindings.length)return '';
+        for(const bound of bindings)bound[direction]=id;
       }
       lab.observed={};
       return '';
@@ -377,39 +399,20 @@
     if(record)lab.observed[observationKey(device.id,service,target.id)]=allowed;
     return allowed;
   }
-  function runPc(lab,scenario,device,input){
+  function readPcCommand(input){
     const [command,address,port,extra]=input.trim().toLowerCase().split(/\s+/);
-    const server=scenario.devices[2];
-    if(command==='ipconfig'&&(!address||address==='/all')&&!port){
-      const dnsServer=address==='/all'?server.ip:undefined;
-      return RZAppServices.formatIpconfig(device.ip,'255.255.255.0',device.gateway,dnsServer);
-    }
     const host=address?.replace(/^http:\/\//,'').replace(/\/$/,'');
-    if(command==='nslookup'&&host&&!port){
-      const mailNames=['smtp.','pop3.'].map(prefix=>prefix+server.host);
-      const answer={address:[server.host,...mailNames].includes(host)?server.ip:undefined};
-      return RZAppServices.formatNslookup(host,answer,server.ip);
-    }
     const service=extra?null:command==='telnet'?Object.keys(servicePorts).find(key=>servicePorts[key]===Number(port))
       :(!port?pcCommands.get(command):null);
-    if(!service||!host)return 'Comandi disponibili: ipconfig, ping, curl, ftp, telnet, nslookup.';
-    const aliases=[server.ip,server.host,'smtp.'+server.host,'pop3.'+server.host];
-    const target=aliases.includes(host)?server:service==='icmp'?scenario.devices.find(node=>node.ip===host):undefined;
-    if(service==='icmp'){
-      if(!target)return `Ping request could not find host ${host}. Please check the name and try again.`;
-      const allowed=target===device||exchange(lab,device,target,service,undefined,0,4);
-      const observed=lab.observed;
-      return {destination:target.ip,ttl:allowed?(target===device?128:127):null,record(){
-        if(lab.observed===observed)observed[observationKey(device.id,service,target.id)]=allowed;
-      }};
-    }
-    if(!target)return 'Destinazione sconosciuta. Consulta la scheda tecnica.';
-    const allowed=probeService(lab,device,target,service);
+    return {command,address,port,host,service};
+  }
+  const pcHelp='Comandi disponibili: ipconfig, ping, curl, ftp, telnet, nslookup.';
+  function serviceReply({command,service,host},target,allowed,blocked){
     if(command==='ftp'){
       // Stessi messaggi del client FTP del capitolo 6
       return allowed
         ? `Connesso a ${target.ip}.\n220 ${ftpGreeting(target)}.`
-        : `Impossibile connettersi al server FTP ${target.ip}: nessuna risposta (traffico bloccato).`;
+        : `Impossibile connettersi al server FTP ${target.ip}: nessuna risposta${blocked?' (traffico bloccato)':''}.`;
     }
     if(command==='telnet'){
       const attempt=`Trying ${target.ip}...`;
@@ -422,7 +425,36 @@
       return [attempt,`Connected to ${target.ip}.`,greetings[service]].filter(Boolean).join('\n');
     }
     const label=service.toUpperCase();
-    return allowed?`${label} · ${host} · Connessione riuscita.`:`${label} · ${host} · Traffico bloccato dalla ACL.`;
+    return allowed?`${label} · ${host} · Connessione riuscita.`:`${label} · ${host} · ${blocked||'Nessuna risposta.'}`;
   }
-  root.RZAcl={title,intro,completion,lessons,missions,servicePorts,seedRules,createLab,prepareLab,results,routerPrompt,runRouter,runPc,probeService};
+  function runPc(lab,scenario,device,input){
+    const request=readPcCommand(input);
+    const {command,address,port,host,service}=request;
+    const server=scenario.devices[2];
+    if(command==='ipconfig'&&(!address||address==='/all')&&!port){
+      const dnsServer=address==='/all'?server.ip:undefined;
+      return RZAppServices.formatIpconfig(device.ip,'255.255.255.0',device.gateway,dnsServer);
+    }
+    if(command==='nslookup'&&host&&!port){
+      const mailNames=['smtp.','pop3.'].map(prefix=>prefix+server.host);
+      const answer={address:[server.host,...mailNames].includes(host)?server.ip:undefined};
+      return RZAppServices.formatNslookup(host,answer,server.ip);
+    }
+    if(!service||!host)return pcHelp;
+    const aliases=[server.ip,server.host,'smtp.'+server.host,'pop3.'+server.host];
+    const target=aliases.includes(host)?server:service==='icmp'?scenario.devices.find(node=>node.ip===host):undefined;
+    if(service==='icmp'){
+      if(!target)return `Ping request could not find host ${host}. Please check the name and try again.`;
+      const allowed=target===device||exchange(lab,device,target,service,undefined,0,4);
+      const observed=lab.observed;
+      return {destination:target.ip,ttl:allowed?(target===device?128:127):null,record(){
+        if(lab.observed===observed)observed[observationKey(device.id,service,target.id)]=allowed;
+      }};
+    }
+    if(!target)return 'Destinazione sconosciuta. Consulta la scheda tecnica.';
+    const allowed=probeService(lab,device,target,service);
+    return serviceReply(request,target,allowed,'Traffico bloccato dalla ACL.');
+  }
+  root.RZAcl={title,intro,completion,lessons,missions,servicePorts,seedRules,createLab,prepareLab,results,routerPrompt,runRouter,runPc,probeService,
+    ipNumber,parseRule,findRule,listType,showLists,navigate,readPcCommand,serviceReply,pcHelp};
 })(globalThis);

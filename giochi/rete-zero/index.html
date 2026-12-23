@@ -5,8 +5,8 @@
 <meta name="description" content="Una città 3D da riconnettere. Studia reti e subnetting alla scuola Galilei e diventa tecnico sul campo.">
 <title>Rete Zero · La città isolata</title>
     <link rel="preload" as="image" href="assets/telefono.webp">
-<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=122"><link rel="stylesheet" href="school-v2.css?v=303">
-<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="cli.js?v=1" defer></script><script src="data.js?v=71" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=67" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=59" defer></script><script src="stp.js?v=13" defer></script><script src="dhcp.js?v=36" defer></script><script src="app-services.js?v=42" defer></script><script src="transfer-services.js?v=39" defer></script><script src="acl.js?v=37" defer></script><script src="game.js?v=526" defer></script><script src="ui.js?v=14" defer></script>
+<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=122"><link rel="stylesheet" href="school-v2.css?v=312">
+<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="cli.js?v=4" defer></script><script src="data.js?v=71" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=69" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=60" defer></script><script src="stp.js?v=14" defer></script><script src="dhcp.js?v=37" defer></script><script src="app-services.js?v=42" defer></script><script src="transfer-services.js?v=40" defer></script><script src="acl.js?v=42" defer></script><script src="nat.js?v=12" defer></script><script src="sicurezza.js?v=4" defer></script><script src="game.js?v=543" defer></script><script src="ui.js?v=14" defer></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -14,7 +14,8 @@
 <symbol id="weather-moon" viewBox="0 0 32 32"><path d="M28 19A12 12 0 0 1 13 4a12 12 0 1 0 15 15Z"/></symbol>
 <symbol id="weather-cloud" viewBox="0 0 32 32"><path d="M9 24a6 6 0 1 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1-1 9Z"/></symbol>
 <symbol id="weather-clearing" viewBox="0 0 32 32"><circle cx="11" cy="11" r="5"/><path d="M11 1v3M1 11h3m.5-6.5 2 2M18 4l-2 2M8 27a5.5 5.5 0 1 1 1-11 7 7 0 0 1 13 2 4.5 4.5 0 0 1 0 9Z"/></symbol>
-<symbol id="weather-rain" viewBox="0 0 32 32"><path d="M8 20a5 5 0 1 1 1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8ZM10 24l-2 5m10-5-2 5m10-5-2 5"/></symbol>
+<symbol id="weather-rain" viewBox="0 0 32 32"><path d="M8 20a5 5 0 1 1 1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8ZM7 24l-2 5m9-5-2 5m9-5-2 5"/></symbol>
+<symbol id="weather-storm" viewBox="0 0 32 32"><path d="M8 20a5 5 0 1 1 1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8M16 15l-4 7h5l-3 7M7 24l-1.6 4m17-4-1.6 4"/></symbol>
 <symbol id="weather-wind" viewBox="0 0 32 32"><path d="M3 11h18a4 4 0 1 0-4-4M3 17h22a3 3 0 1 1-3 3M3 23h10a3 3 0 1 1-3 3"/></symbol>
 <symbol id="icon-service-dhcp" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></symbol>
 <symbol id="icon-service-dns" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
@@ -139,6 +140,8 @@
         <button id="cli-router-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-router-panel" tabindex="-1">Router</button>
         <button id="cli-switch-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-switch-panel" tabindex="-1">Switch</button>
         <button id="cli-acl-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-acl-panel" tabindex="-1" hidden>ACL</button>
+        <button id="cli-nat-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-nat-panel" tabindex="-1" hidden>NAT</button>
+        <button id="cli-security-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-security-panel" tabindex="-1" hidden>Sicurezza</button>
       </div>
       <div class="cli-reference-panels">
         <div id="cli-pc-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-pc-tab" tabindex="0">
@@ -240,6 +243,7 @@
                     Esempi <code>interface Gi0/0</code> e <code>interface Fa0/0</code>.
                   </dd>
                 </div>
+                <div><dt><code>interface range &lt;prima porta&gt; - &lt;ultima porta&gt;</code></dt><dd>Seleziona più porte consecutive dello stesso router. Esempio <code>interface range Gi0/0 - 1</code>.</dd></div>
                 <div><dt><code>interface &lt;porta&gt;.&lt;numero&gt;</code></dt><dd>Seleziona una sottointerfaccia per il routing tra VLAN. Esempio <code>interface Gi0/0.10</code>.</dd></div>
               </dl>
             </section>
@@ -324,6 +328,112 @@
               <h3>Collaudo dai PC</h3>
               <dl>
                 <div><dt><button id="cli-acl-open-pc" class="text-button" type="button" aria-controls="cli-pc-panel">Apri i comandi del PC</button></dt><dd>Consulta i comandi per verificare la connettività e l’accesso ai servizi.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div id="cli-nat-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-nat-tab" tabindex="0" inert>
+          <div class="cli-mode-picker" role="group" aria-label="Filtra i comandi NAT">
+            <button type="button" aria-controls="cli-nat-commands" aria-pressed="true">Tutti i comandi</button>
+            <button type="button" aria-controls="cli-nat-interface" aria-pressed="false">Interfaccia</button>
+            <button type="button" aria-controls="cli-nat-rules" aria-pressed="false">Traduzioni</button>
+            <button type="button" aria-controls="cli-nat-show cli-nat-clients" aria-pressed="false">Verifica</button>
+          </div>
+          <div id="cli-nat-commands" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi NAT">
+            <section id="cli-nat-interface" class="cli-mode">
+              <h3><span>Ruolo delle porte</span><code>R-NAT(config-if)#</code></h3>
+              <dl>
+                <div><dt><code>ip nat inside</code></dt><dd>Indica che la porta selezionata è rivolta alla rete locale.</dd></div>
+                <div><dt><code>ip nat outside</code></dt><dd>Indica che la porta selezionata è rivolta a Internet.</dd></div>
+                <div><dt><code>no ip nat inside|outside</code></dt><dd>Toglie il ruolo NAT alla porta.</dd></div>
+                <div><dt><code>interface range &lt;prima porta&gt; - &lt;ultima porta&gt;</code></dt><dd>Seleziona più porte consecutive per assegnare a tutte lo stesso ruolo.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-nat-rules" class="cli-mode">
+              <h3><span>Regole di traduzione</span><code>R-NAT(config)#</code></h3>
+              <dl>
+                <div><dt><code>ip nat inside source static &lt;IP-privato&gt; &lt;IP-pubblico&gt;</code></dt><dd>NAT statico. Associa in modo fisso un dispositivo interno a un indirizzo pubblico, per tutte le porte.</dd></div>
+                <div><dt><code>ip nat inside source list &lt;numero&gt; interface &lt;porta&gt; overload</code></dt><dd>PAT. Traduce gli indirizzi compresi nella ACL con quello della porta esterna, condiviso tra più dispositivi.</dd></div>
+                <div><dt><code>access-list &lt;numero&gt; permit &lt;rete&gt; &lt;wildcard&gt;</code></dt><dd>Nel PAT la lista sceglie le sorgenti da tradurre. Scrivi una regola per ogni rete interna.</dd></div>
+                <div><dt><code>ip nat inside source static tcp &lt;IP-privato&gt; &lt;porta&gt; &lt;IP-pubblico&gt; &lt;porta&gt;</code></dt><dd>Port forwarding. Inoltra al dispositivo interno le connessioni che arrivano su quella porta dell’indirizzo pubblico.</dd></div>
+                <div><dt><code>no ip nat inside source …</code></dt><dd>Rimuove la regola. Ripeti gli stessi argomenti usati per crearla.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-nat-show" class="cli-mode">
+              <h3><span>Verifica sul router</span><code>R-NAT#</code></h3>
+              <dl>
+                <div><dt><code>show ip nat translations</code></dt><dd>Mostra la tabella delle traduzioni. Inside local è l’indirizzo privato, inside global quello pubblico.</dd></div>
+                <div><dt><code>show ip nat statistics</code></dt><dd>Mostra il numero di traduzioni e il ruolo delle porte.</dd></div>
+                <div><dt><code>clear ip nat translation *</code></dt><dd>Svuota le traduzioni dinamiche. Le regole statiche restano.</dd></div>
+                <div><dt><code>show running-config</code></dt><dd>Mostra la configurazione in uso, comprese le regole NAT.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-nat-clients" class="cli-mode">
+              <h3>Collaudo dai PC</h3>
+              <dl>
+                <div><dt><button id="cli-nat-open-pc" class="text-button" type="button" aria-controls="cli-pc-panel">Apri i comandi del PC</button></dt><dd>Consulta i comandi per verificare la connettività e l’accesso ai servizi.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div id="cli-security-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-security-tab" tabindex="0" inert>
+          <div class="cli-mode-picker" role="group" aria-label="Filtra i comandi di sicurezza">
+            <button type="button" aria-controls="cli-security-commands" aria-pressed="true">Tutti i comandi</button>
+            <button type="button" aria-controls="cli-security-access cli-security-lines" aria-pressed="false">Accessi</button>
+            <button type="button" aria-controls="cli-security-firewall cli-security-port" aria-pressed="false">Firewall</button>
+            <button type="button" aria-controls="cli-security-show cli-security-clients" aria-pressed="false">Verifica</button>
+          </div>
+          <div id="cli-security-commands" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi di sicurezza">
+            <section id="cli-security-access" class="cli-mode">
+              <h3><span>Password, utenti e SSH</span><code>R-SIC(config)#</code></h3>
+              <dl>
+                <div><dt><code>enable secret &lt;password&gt;</code></dt><dd>Imposta la password della modalità privilegiata.</dd></div>
+                <div><dt><code>username &lt;nome&gt; secret &lt;password&gt;</code></dt><dd>Crea un utente del router.</dd></div>
+                <div><dt><code>ip domain-name &lt;dominio&gt;</code></dt><dd>Imposta il dominio, necessario per creare le chiavi.</dd></div>
+                <div><dt><code>crypto key generate rsa modulus &lt;bit&gt;</code></dt><dd>Crea le chiavi RSA usate da SSH.</dd></div>
+                <div><dt><code>ip ssh version 2</code></dt><dd>Accetta solo la versione 2 di SSH.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-security-lines" class="cli-mode">
+              <h3><span>Console e linee remote</span><code>R-SIC(config-line)#</code></h3>
+              <dl>
+                <div><dt><code>line console 0</code></dt><dd>Da <code>R-SIC(config)#</code> seleziona l’accesso diretto con il cavo.</dd></div>
+                <div><dt><code>line vty 0 4</code></dt><dd>Da <code>R-SIC(config)#</code> seleziona le linee degli accessi remoti.</dd></div>
+                <div><dt><code>login local</code></dt><dd>Chiede nome e password di un utente del router.</dd></div>
+                <div><dt><code>transport input ssh</code></dt><dd>Accetta solo SSH. Puoi indicare anche <code>telnet</code>, <code>all</code> o <code>none</code>.</dd></div>
+                <div><dt><code>access-class &lt;numero&gt; in</code></dt><dd>Limita gli accessi remoti alle sorgenti consentite dalla ACL standard.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-security-firewall" class="cli-mode">
+              <h3><span>Regole del firewall</span><code>R-SIC(config)#</code></h3>
+              <dl>
+                <div><dt><code>access-list &lt;numero&gt; deny ip any any</code></dt><dd>Blocca tutto il traffico IP. Scrivi prima le eventuali regole permit.</dd></div>
+                <div><dt><code>ip inspect name &lt;nome&gt; &lt;protocollo&gt;</code></dt><dd>Aggiunge <code>tcp</code>, <code>udp</code> o <code>icmp</code> ai protocolli da controllare.</dd></div>
+                <div><dt><code>no access-list &lt;numero&gt;</code></dt><dd>Elimina l’intera lista. Per correggere una regola ricrea la lista.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-security-port" class="cli-mode">
+              <h3><span>Porta verso Internet</span><code>R-SIC(config-if)#</code></h3>
+              <dl>
+                <div><dt><code>ip access-group &lt;numero&gt; in</code></dt><dd>Applica la ACL al traffico che entra dalla porta.</dd></div>
+                <div><dt><code>ip inspect &lt;nome&gt; out</code></dt><dd>Segue le connessioni che escono dalla porta e lascia rientrare le risposte.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-security-show" class="cli-mode">
+              <h3><span>Verifica sul router</span><code>R-SIC#</code></h3>
+              <dl>
+                <div><dt><code>show running-config</code></dt><dd>Mostra la configurazione in uso, comprese liste, porte e linee.</dd></div>
+                <div><dt><code>show access-lists</code></dt><dd>Mostra le regole e quante volte sono state usate.</dd></div>
+                <div><dt><code>show ip inspect sessions</code></dt><dd>Mostra le connessioni seguite dal firewall.</dd></div>
+                <div><dt><code>show ip ssh</code></dt><dd>Indica se SSH è attivo e quale versione usa.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-security-clients" class="cli-mode">
+              <h3><span>Accesso remoto dal PC</span><code>C:\&gt;</code></h3>
+              <dl>
+                <div><dt><code>ssh -l &lt;utente&gt; &lt;IP-del-router&gt;</code></dt><dd>Apre una sessione cifrata. Con <code>exit</code> la chiudi.</dd></div>
+                <div><dt><code>telnet &lt;IP-del-router&gt;</code></dt><dd>Prova l’accesso con Telnet, che non è cifrato.</dd></div>
+                <div><dt><button id="cli-security-open-pc" class="text-button" type="button" aria-controls="cli-pc-panel">Apri i comandi del PC</button></dt><dd>Consulta gli altri comandi per verificare la connettività e i servizi.</dd></div>
               </dl>
             </section>
           </div>
@@ -428,6 +538,12 @@
       </label>
       <label hidden><input type="radio" name="chapter" value="7" disabled>
         <span class="restart-chapter">Cap. 07</span><span><strong>Chi può passare</strong><small>Azzera la formazione sulle ACL e gli interventi del Capitolo 7.</small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="8" disabled>
+        <span class="restart-chapter">Cap. 08</span><span><strong>Un indirizzo per uscire</strong><small>Azzera la formazione su NAT e PAT e l’intervento del Capitolo 8.</small></span>
+      </label>
+      <label hidden><input type="radio" name="chapter" value="9" disabled>
+        <span class="restart-chapter">Cap. 09</span><span><strong>Le chiavi della rete</strong><small>Azzera la formazione sulla sicurezza e l’intervento del Capitolo 9.</small></span>
       </label>
     </fieldset>
     <p>Il tesserino e l’accesso ai capitoli già raggiunti restano salvati.</p>

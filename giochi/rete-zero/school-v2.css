@@ -1928,8 +1928,10 @@
 #mission-phone {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 42px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border-radius: 5px;
 }
 #mission-phone:hover { background: #254840; }
@@ -2018,19 +2020,25 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   line-height: 1.5;
 }
 
-#map-stage.storm::after {
+/* La città 3D ha la sua pioggia: queste righe servono solo alla mappa alternativa. */
+/* L’altezza della fascia è il passo verticale delle gocce: così le linee non si spezzano. */
+#map-stage.storm:has(#city-canvas[hidden])::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(112deg, transparent 0 28px, #a5c8dd33 29px 30px, transparent 31px 48px) 0 0 / 100% 180px, #102f4a30;
-  animation: city-rain .65s linear infinite;
+  background: repeating-linear-gradient(112deg, transparent 0 28px, #a5c8dd33 29px 30px, transparent 31px 48px) 0 0 / 100% 128.134px, #102f4a30;
+  animation: city-rain .46s linear infinite;
+}
+/* Di giorno la città è chiara: gocce più scure e un velo leggero. */
+#map-stage.storm:not(.night):has(#city-canvas[hidden])::after {
+  background: repeating-linear-gradient(112deg, transparent 0 28px, #4d72893d 29px 30px, transparent 31px 48px) 0 0 / 100% 128.134px, #4a667a26;
 }
 @keyframes city-rain {
-  to { background-position: 0 180px, 0 0; }
+  to { background-position: 0 128.134px, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #map-stage.storm::after { animation: none; }
+  #map-stage.storm:has(#city-canvas[hidden])::after { animation: none; }
 }
 
 .radio-title #phone-open { margin-left: auto; border-radius: 5px; }
@@ -2934,23 +2942,23 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   filter: saturate(.75) brightness(.88);
 }
 
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .theory-card { overflow-y: auto; }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .theory-card > #concept-text {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .theory-card { overflow-y: auto; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .theory-card > #concept-text {
   flex: 0 0 auto;
   min-height: 0;
 }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) #concept-commands {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) #concept-commands {
   flex: 0 0 auto;
   margin-bottom: 0;
 }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) #concept-text:not([hidden]) + #concept-commands:not([hidden]) {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) #concept-text:not([hidden]) + #concept-commands:not([hidden]) {
   margin-top: 10px;
 }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .worked-example { flex: 0 0 auto; }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .worked-example strong { overflow-wrap: anywhere; }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .example-result > span { min-width: 0; }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .elena-tip { display: block; }
-.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"]) .worked-example[hidden] + .elena-tip {
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .worked-example { flex: 0 0 auto; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .worked-example strong { overflow-wrap: anywhere; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .example-result > span { min-width: 0; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .elena-tip { display: block; }
+.school-workspace:is([data-school-chapter="6"], [data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .worked-example[hidden] + .elena-tip {
   margin-top: auto;
   padding-top: 12px;
 }
@@ -3014,6 +3022,7 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 
 :is(.transfer-field-topology, .acl-topology) .routing-node { overflow-wrap: anywhere; }
 :is(.transfer-field-topology, .acl-topology) ol { --lan-endpoint-height: 84px; }
+.routing-intervention .acl-topology:has(+ .packet-translation) li:last-child > .routing-node .routing-router-diagram img { max-width: 56px; }
 .mission-screen :is(.transfer-field-mission, .acl-field-mission) .mission-steps { padding-bottom: 8px; }
 .routing-intervention :is(.transfer-field-topology, .acl-topology) .routing-node:is([aria-pressed="true"], [aria-expanded="true"]) {
   border-color: var(--mint);
@@ -3483,11 +3492,11 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 
 /* Controllo degli accessi */
 @media (min-width: 901px) and (min-height: 591px) {
-  .school-workspace[data-school-chapter="7"] .worked-example .example-result {
+  .school-workspace:is([data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .worked-example .example-result {
     flex-wrap: nowrap;
   }
 }
-.school-workspace[data-school-chapter="7"] .concept-reference-table :is(th, td) {
+.school-workspace:is([data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .concept-reference-table :is(th, td) {
   padding-block: 3px;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -3495,7 +3504,7 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
   .acl-topology .ports-hovered .routing-router-ports > span:nth-child(-n+2) { translate: 1px 0; }
   .acl-topology .ports-hovered .routing-router-ports > span:nth-child(3) { translate: -1px 0; }
 }
-#cli-acl-commands code { white-space: normal; overflow-wrap: anywhere; }
+:is(#cli-acl-commands, #cli-nat-commands, #cli-security-commands) code { white-space: normal; overflow-wrap: anywhere; }
 .acl-original-rules {
   margin: 4px 0 0;
   padding-inline-start: 25px;
@@ -3504,9 +3513,34 @@ body:has(#map-stage:not(.night)) #phone-dialog::backdrop {
 .acl-original-rules code { white-space: normal; }
 #acl-cli-output p { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 900px), (max-height: 590px) {
-  .school-screen [data-school-chapter="7"] .practice { overflow-y: auto; }
-  [data-school-chapter="7"] .routing-school-practice { flex: 1 0 auto; }
+  .school-screen :is([data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .practice { overflow-y: auto; }
+  :is([data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) .routing-school-practice { flex: 1 0 auto; }
 }
+/* Due righe sempre riservate alla consegna: schema e terminale restano fermi quando cambia passaggio. */
+@media (min-width: 901px) and (min-height: 591px) {
+  .school-screen :is([data-school-chapter="7"], [data-school-chapter="8"], [data-school-chapter="9"]) #practice-question { min-height: 2lh; }
+}
+
+/* NAT: l’indirizzo cambia quando il pacchetto attraversa il router. */
+.packet-translation {
+  flex: 0 0 auto;
+  min-height: 16px;
+  margin: 6px 0 !important;
+  color: var(--muted) !important;
+  font: 11px/16px ui-monospace, monospace !important;
+}
+.packet-translation strong { color: var(--mint); }
+@media (prefers-reduced-motion: no-preference) {
+  .packet-translation strong { display: inline-block; white-space: pre; animation: packet-translated .5s ease-out .3s backwards; }
+  @keyframes packet-translated { from { opacity: 0; translate: -8px 0; } }
+}
+/* Sul telefono le schede dei comandi vanno a capo, così restano tutte visibili. */
+@media (max-width: 700px) {
+  .cli-reference-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: auto; }
+  .cli-reference-tabs button { min-width: 0; }
+}
+#acl-cli-command.is-password { -webkit-text-security: disc; }
+#acl-cli-output .dhcp-terminal-table { white-space: pre; overflow-wrap: normal; }
 
 /* Telefono e tablet: almeno 16px nei campi, così iOS non ingrandisce la pagina a ogni tocco. */
 @media (pointer: coarse) {

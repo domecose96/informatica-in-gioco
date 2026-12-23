@@ -410,6 +410,14 @@
       if(port){
         if(!['global','port'].includes(session.mode))return '% Entra in configurazione globale con configure terminal prima di selezionare l’interfaccia.';
         session.port='Gi0/'+port[1];
+        delete session.range;
+        session.mode='port';
+        return '';
+      }
+      const range=['global','port'].includes(session.mode)?root.ReteZeroCli.portRange(command,[0,1]):null;
+      if(range){
+        if(!range.length)return root.ReteZeroCli.invalidRange;
+        session.range=range.map(number=>'Gi0/'+number);
         session.mode='port';
         return '';
       }
@@ -420,12 +428,15 @@
         if(session.mode!=='port')return '% Esegui ip helper-address nella modalità interfaccia (config-if)#.';
         const relays=device==='router'?(lab.relay??={}):(lab.relayTransit??={});
         const destination=ReteZero.address(address);
-        if(helper[1]&&relays[session.port]!==destination)return '% Destinazione relay assente su questa porta.';
-        if(device==='router'&&session.port===relay.routerPort&&(helper[1]||relays[session.port]!==destination)){
+        const ports=session.range??[session.port];
+        if(helper[1]&&!ports.some(port=>relays[port]===destination))return '% Destinazione relay assente su questa porta.';
+        if(device==='router'&&ports.includes(relay.routerPort)&&(helper[1]?relays[relay.routerPort]===destination:relays[relay.routerPort]!==destination)){
           for(const client of active)invalidateLease(lab,client.id);
         }
-        if(helper[1])delete relays[session.port];
-        else relays[session.port]=destination;
+        for(const port of ports){
+          if(!helper[1])relays[port]=destination;
+          else if(relays[port]===destination)delete relays[port];
+        }
         return '';
       }
       return '% Comando non riconosciuto.';

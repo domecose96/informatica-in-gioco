@@ -10,10 +10,12 @@
   const startChapterFive=localParams?.get('capitolo')==='5';
   const startChapterSix=localParams?.get('capitolo')==='6';
   const aclPreview=localParams?.get('capitolo')==='7'||localParams?.get('anteprima')==='acl';
-  const acl=RZAcl;
+  const natPreview=localParams?.get('capitolo')==='8'||localParams?.get('anteprima')==='nat';
+  const securityPreview=localParams?.get('capitolo')==='9'||localParams?.get('anteprima')==='sicurezza';
+  const acl=RZAcl,nat=RZNat,security=RZSecurity;
   const transferPreview=startChapterSix||localParams?.get('anteprima')==='posta-ftp';
   const appPreview=!dhcpPreview&&(startChapterFive||localParams?.get('anteprima')==='applicativi');
-  const storageKey=aclPreview?'rete-zero-acl-preview-v1':transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
+  const storageKey=securityPreview?'rete-zero-security-preview-v1':natPreview?'rete-zero-nat-preview-v1':aclPreview?'rete-zero-acl-preview-v1':transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
   const avatars={
     uomo:{file:'avatar-tecnico.webp',role:'Tecnico'},
     donna:{file:'avatar-tecnica.webp',role:'Tecnica'},
@@ -54,11 +56,13 @@
       }
       if(raw.transferSchool)state.transferSchool=RZTransferServices.restoreCourse(raw.transferSchool);
       if(Array.isArray(raw.acl?.passed)&&Array.isArray(raw.acl?.labs)&&Array.isArray(raw.acl?.field))state.acl=raw.acl;
+      if(Array.isArray(raw.nat?.passed)&&Array.isArray(raw.nat?.labs)&&Array.isArray(raw.nat?.field))state.nat=raw.nat;
+      if(Array.isArray(raw.security?.passed)&&Array.isArray(raw.security?.labs)&&Array.isArray(raw.security?.field))state.security=raw.security;
       if(Array.isArray(raw.transferField))state.transferField=raw.transferField.map((field,index)=>
         (index===0?field?.mail&&Array.isArray(field.dns?.records):index===1&&field?.ftp?.users&&Array.isArray(field.ftp.localFiles))&&field.verified
           ?(index===1?RZTransferServices.restoreFieldFtpPasswords(field):field):null).slice(0,2);
       if(raw.routing&&typeof raw.routing==='object')state.routing=raw.routing;
-      state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=7
+      state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=9
         ?raw.highestChapter:raw.chapterSelectionUnlocked===true?2:1;
       if(raw.restartCheckpoint&&typeof raw.restartCheckpoint==='object')state.restartCheckpoint=raw.restartCheckpoint;
       if(raw.lessonDrafts&&typeof raw.lessonDrafts==='object'&&!Array.isArray(raw.lessonDrafts))state.lessonDrafts=raw.lessonDrafts;
@@ -121,7 +125,7 @@
     history.replaceState(null,'',restoredUrl);
   }
   function highestChapter(){
-    const reached=state.transferField?.[1]?.complete?7:state.appField?.sportsComplete?6:state.dhcp?.marketComplete?5:state.vlan?.complete?4:state.routing?.municipalComplete?3
+    const reached=state.nat?.field?.[0]?.complete?9:state.acl?.field?.[1]?.complete?8:state.transferField?.[1]?.complete?7:state.appField?.sportsComplete?6:state.dhcp?.marketComplete?5:state.vlan?.complete?4:state.routing?.municipalComplete?3
       :state.completed===missions.length&&state.studied.length===lessons.length?2:1;
     return Math.max(state.highestChapter??1,reached);
   }
@@ -137,6 +141,8 @@
       checkpoint.transferField=structuredClone(state.transferField);
       checkpoint.transferSchool=structuredClone(state.transferSchool);
     }
+    if(state.acl?.field?.[1]?.complete)checkpoint.acl=structuredClone(state.acl);
+    if(state.nat?.field?.[0]?.complete)checkpoint.nat=structuredClone(state.nat);
     if(state.appField?.sportsComplete){
       checkpoint.appField=structuredClone(state.appField);
       if(state.appSchool)checkpoint.appSchool=structuredClone(state.appSchool);
@@ -194,9 +200,31 @@
         delete state.transferField[index].medalPending;
       }
     }
+    if(chapter>=8){
+      state.acl=structuredClone(checkpoint?.acl??state.acl??{passed:[],labs:[],field:[]});
+      state.acl.passed=acl.lessons.map((_,index)=>index);
+      acl.missions.forEach((mission,index)=>{
+        const field=state.acl.field[index]??=acl.createLab(mission);
+        field.complete=true;
+        delete field.medalPending;
+      });
+      delete state.acl.westBriefing;
+      state.acl.westLocated=true;
+    }
+    if(chapter>=9){
+      state.nat=structuredClone(checkpoint?.nat??state.nat??{passed:[],labs:[],field:[]});
+      state.nat.passed=nat.lessons.map((_,index)=>index);
+      nat.missions.forEach((mission,index)=>{
+        const field=state.nat.field[index]??=nat.createLab(mission);
+        field.complete=true;
+        delete field.medalPending;
+      });
+    }
   }
   const restoreChapterFour=dhcpPreview&&!hasSavedCampaign;
-  if(aclPreview&&!hasSavedCampaign)restoreChapterPrerequisites(7);
+  if(securityPreview&&!hasSavedCampaign)restoreChapterPrerequisites(9);
+  else if(natPreview&&!hasSavedCampaign)restoreChapterPrerequisites(8);
+  else if(aclPreview&&!hasSavedCampaign)restoreChapterPrerequisites(7);
   else if(startChapterSix||(transferPreview&&!hasSavedCampaign))restoreChapterPrerequisites(6);
   else if(startChapterFive||(appPreview&&!hasSavedCampaign))restoreChapterPrerequisites(5);
   else if(startChapterFour||restoreChapterFour)restoreChapterPrerequisites(4);
@@ -292,7 +320,7 @@
   const portLabel=port=>port.replace(/^gi/i,'Gi').replace(/^fa/i,'Fa');
   const ciscoCommand=(raw,configMode)=>ReteZeroCli.normalize(raw,configMode).toLowerCase();
   const terminalCommand=(raw,prompt)=>/^C:/i.test(prompt)?raw.trim().toLowerCase().replace(/\s+/g,' '):ciscoCommand(raw,prompt.includes('(config'));
-  const xp=()=>aclPassed()*25+chapterMissionCounts(7)[0]*100+transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
+  const xp=()=>securityPassed()*25+chapterMissionCounts(9)[0]*100+natPassed()*25+chapterMissionCounts(8)[0]*100+aclPassed()*25+chapterMissionCounts(7)[0]*100+transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
   function save(){
     if(previewSchoolEnding||previewVlsmEnding||previewRoutingEnding)return;
     state.highestChapter=highestChapter();
@@ -312,8 +340,8 @@
   ];
   const badgeReminder = 'Congratulazioni! Hai superato tutte le prove della scuola. Apri il tesserino e configura nome, età e avatar prima di poter intervenire sul campo.';
   const welcomeMessage=['Benvenuto a Valle Nord','Sono Elena Riva, la coordinatrice. Per iniziare, vai all’Istituto Galilei. Seleziona il segnaposto 01 sulla mappa oppure scegli «Scuola di reti» nel pannello Il tuo incarico. Lì ti aspettano le prime prove.','Giorno 01 · 07:40'];
-  const graduationMessage=['Formazione completata',badgeReminder,'Giorno 01 · 18:30'];
-  const stormAlert = ['Temporale a Valle Nord', 'Buongiorno. Il temporale di ieri sera ha causato un blackout. Dobbiamo ripristinare le comunicazioni tra ospedale, Protezione civile e Municipio.', 'Giorno 02 · 09:00'];
+  const graduationMessage=['Formazione completata',badgeReminder,'Giorno 01 · 18:24'];
+  const stormAlert = ['Temporale a Valle Nord', 'Buongiorno. Il temporale di ieri sera ha causato un blackout. Dobbiamo ripristinare le comunicazioni tra ospedale, Protezione civile e Municipio.', 'Giorno 02 · 08:52'];
   const awaitingDispatch=()=>graduated()&&hasBadgeProfile()&&state.completed===0&&(state.stormStage??0)<2;
   let dispatchTimer, phoneHasGraduation=false;
   function scheduleDispatch(){
@@ -334,7 +362,7 @@
       renderShell();
       if(morningAfterStorm)openPhone(stormAlert,{withHistory:true});
       else notifyMessages(phoneMessages());
-    },graduation?1200:(state.stormStage??0)===0?3000:0);
+    },graduation?1200:(state.stormStage??0)===0?9000:0);
   }
   document.addEventListener('close',scheduleDispatch,true);
   $('phone-dialog').addEventListener('close',()=>{
@@ -354,13 +382,13 @@
   const districtRestored=()=>graduated()&&state.completed===missions.length;
   const nextDayStarted=()=>districtRestored()&&state.nextDayStage===2;
   const schoolUpdateTitle='Aggiornamento alla scuola';
-  const schoolUpdate=[schoolUpdateTitle,'Buongiorno. Torna al Galilei per l’aggiornamento sul routing. Oggi collegheremo due reti con rotte statiche, cercheremo un guasto e vedremo come i router imparano le rotte con RIP.', 'Giorno 03 · 08:00'];
-  const schoolUpdateComplete=['Aggiornamento completato','Congratulazioni! Hai completato l’aggiornamento al Galilei. Hai collegato due reti, individuato un guasto e verificato il collegamento con RIPv2.', 'Giorno 03 · 13:45'];
-  const routingRequest=['Richiesta di assistenza','L’ospedale deve inviare una richiesta alla Protezione civile passando dalla Centrale. Le reti locali funzionano. Controlla il percorso tra le sedi e ripristina la comunicazione in entrambe le direzioni.', 'Giorno 03 · 14:00'];
-  const routingComplete=['Collegamento tra le sedi ripristinato','La richiesta è arrivata alla Protezione civile e la risposta è tornata all’ospedale.', 'Giorno 03 · 15:15'];
+  const schoolUpdate=[schoolUpdateTitle,'Buongiorno. Torna al Galilei per l’aggiornamento sul routing. Oggi collegheremo due reti con rotte statiche, cercheremo un guasto e vedremo come i router imparano le rotte con RIP.', 'Giorno 03 · 08:05'];
+  const schoolUpdateComplete=['Aggiornamento completato','Congratulazioni! Hai completato l’aggiornamento al Galilei. Hai collegato due reti, individuato un guasto e verificato il collegamento con RIPv2.', 'Giorno 03 · 13:42'];
+  const routingRequest=['Richiesta di assistenza','L’ospedale deve inviare una richiesta alla Protezione civile passando dalla Centrale. Le reti locali funzionano. Controlla il percorso tra le sedi e ripristina la comunicazione in entrambe le direzioni.', 'Giorno 03 · 13:51'];
+  const routingComplete=['Collegamento tra le sedi ripristinato','La richiesta è arrivata alla Protezione civile e la risposta è tornata all’ospedale.', 'Giorno 03 · 15:17'];
   const municipalTitle='Municipio in rete';
-  const municipalRequest=[municipalTitle,'Il Municipio ha due sottoreti, una per il Sindaco e una per il Vicesindaco. Configura RIPv2 perché la Centrale impari a raggiungerle e il Municipio impari le rotte verso le altre sedi. Poi verifica il collegamento dal PC del Sindaco verso l’Ospedale e dal PC del Vicesindaco verso la Protezione civile.', 'Giorno 03 · 15:20'];
-  const municipalReport=['Municipio collegato','Il Municipio comunica con Ospedale e Protezione civile attraverso la Centrale. Le rotte verso le due sedi sono state apprese tramite RIP. Hai ottenuto la medaglia Tecnico specialista.', 'Giorno 03 · 16:00'];
+  const municipalRequest=[municipalTitle,'Il Municipio ha due sottoreti, una per il Sindaco e una per il Vicesindaco. Configura RIPv2 perché la Centrale impari a raggiungerle e il Municipio impari le rotte verso le altre sedi. Poi verifica il collegamento dal PC del Sindaco verso l’Ospedale e dal PC del Vicesindaco verso la Protezione civile.', 'Giorno 03 · 15:23'];
+  const municipalReport=['Municipio collegato','Il Municipio comunica con Ospedale e Protezione civile attraverso la Centrale. Le rotte verso le due sedi sono state apprese tramite RIP. Hai ottenuto la medaglia Tecnico specialista.', 'Giorno 03 · 16:34'];
   const municipalDispatchPending=()=>state.routing?.municipalDispatchPending===true;
   function showRoutingCompletion(chapter){
     openPhone(routingComplete,{withHistory:true});
@@ -421,10 +449,10 @@
     }
     scheduleNextDay();
   });
-  const vlanSchoolMessage=['Formazione VLAN','Torna al Galilei. Impara a separare i quattro reparti del Palazzo dei servizi con le VLAN e a collegarli con trunk e routing.','Giorno 04 · 08:00'];
-  const vlanSchoolComplete=['Formazione VLAN completata','Hai completato la formazione al Galilei. Hai configurato VLAN, trunk e gateway e verificato il percorso di riserva con STP.','Giorno 04 · 10:15'];
-  const vlanMissionMessage=['Palazzo dei servizi','Dopo la manutenzione alcune postazioni del Palazzo sono rimaste isolate. Individua i guasti su porte access e trunk, attiva i gateway e collauda i collegamenti della scheda tecnica.','Giorno 04 · 14:00'];
-  const vlanDoneMessage=['Collaudo completato','Il Palazzo dei servizi è operativo. I collegamenti tra i piani e il routing tra VLAN sono stati verificati. Hai ottenuto la medaglia Tecnico di distretto.','Giorno 04 · 15:30'];
+  const vlanSchoolMessage=['Formazione VLAN','Torna al Galilei. Impara a separare i quattro reparti del Palazzo dei servizi con le VLAN e a collegarli con trunk e routing.','Giorno 04 · 08:10'];
+  const vlanSchoolComplete=['Formazione VLAN completata','Hai completato la formazione al Galilei. Hai configurato VLAN, trunk e gateway e verificato il percorso di riserva con STP.','Giorno 04 · 10:22'];
+  const vlanMissionMessage=['Palazzo dei servizi','Dopo la manutenzione alcune postazioni del Palazzo sono rimaste isolate. Individua i guasti su porte access e trunk, attiva i gateway e collauda i collegamenti della scheda tecnica.','Giorno 04 · 13:56'];
+  const vlanDoneMessage=['Collaudo completato','Il Palazzo dei servizi è operativo. I collegamenti tra i piani e il routing tra VLAN sono stati verificati. Hai ottenuto la medaglia Tecnico di distretto.','Giorno 04 · 15:41'];
   const vlanLessons=RZVlanUI.lessons;
   const vlanSchoolCount=vlanLessons.length+1;
   const vlanPassed=()=> (state.vlan?.passed.length??0)+Number(Boolean(state.vlan?.stpComplete));
@@ -474,29 +502,29 @@
     if(!dhcpMapOpen())return 'Torna al Galilei per la formazione DHCP.';
     return 'Vai alla Biblioteca di Borgo Est per configurare e collaudare il DHCP.';
   }
-  const dhcpSchoolMessage=['Formazione DHCP','Torna al Galilei per la formazione DHCP. Ti servirà per collegare le postazioni della Biblioteca di Borgo Est.','Giorno 05 · 08:00'];
-  const dhcpMissionMessage=['Biblioteca di Borgo Est','Hai completato la formazione DHCP e Borgo Est è ora accessibile dalla mappa. Inizia sul router con show ip dhcp pool per controllare la configurazione di BIBLIOTECA. Usa la scheda tecnica per configurare AMMINISTRAZIONE e verificare le esclusioni. Poi chiedi un indirizzo da ciascun PC, controlla i parametri con ipconfig /all, verifica il collegamento da PC Biblioteca a PC Amministrazione e verifica le assegnazioni sul router.','Giorno 05 · 14:00'];
-  const dhcpDoneMessage=['Biblioteca online','I PC della Biblioteca e dell’Amministrazione ricevono un indirizzo dai rispettivi pool DHCP e comunicano tra loro. Il collaudo è concluso e la Biblioteca può aprire.','Giorno 05 · 15:30'];
+  const dhcpSchoolMessage=['Formazione DHCP','Torna al Galilei per la formazione DHCP. Ti servirà per collegare le postazioni della Biblioteca di Borgo Est.','Giorno 05 · 07:55'];
+  const dhcpMissionMessage=['Biblioteca di Borgo Est','Hai completato la formazione DHCP e Borgo Est è ora accessibile dalla mappa. Inizia sul router con show ip dhcp pool per controllare la configurazione di BIBLIOTECA. Usa la scheda tecnica per configurare AMMINISTRAZIONE e verificare le esclusioni. Poi chiedi un indirizzo da ciascun PC, controlla i parametri con ipconfig /all, verifica il collegamento da PC Biblioteca a PC Amministrazione e verifica le assegnazioni sul router.','Giorno 05 · 13:38'];
+  const dhcpDoneMessage=['Biblioteca online','I PC della Biblioteca e dell’Amministrazione ricevono un indirizzo dai rispettivi pool DHCP e comunicano tra loro. Il collaudo è concluso e la Biblioteca può aprire.','Giorno 05 · 15:12'];
   const marketServerName=RZDhcp.marketNetwork.serverName;
-  const marketRequest=['Mercato di Borgo Est',`Le postazioni del Mercato non riescono a ottenere la configurazione corretta. Al Centro reti, apri il servizio DHCP di ${marketServerName} e confronta il pool MERCATO con la scheda tecnica. Uno dei parametri è errato. Correggilo prima di andare al Mercato.`,'Giorno 05 · 16:00'];
-  const marketDoneMessage=['Mercato online','Il server del Centro reti assegna indirizzi distinti a entrambe le postazioni del Mercato attraverso il relay di R-MER. Collaudo completato.','Giorno 05 · 17:00'];
+  const marketRequest=['Mercato di Borgo Est',`Le postazioni del Mercato non riescono a ottenere la configurazione corretta. Al Centro reti, apri il servizio DHCP di ${marketServerName} e confronta il pool MERCATO con la scheda tecnica. Uno dei parametri è errato. Correggilo prima di andare al Mercato.`,'Giorno 05 · 15:26'];
+  const marketDoneMessage=['Mercato online','Il server del Centro reti assegna indirizzi distinti a entrambe le postazioni del Mercato attraverso il relay di R-MER. Collaudo completato.','Giorno 05 · 16:48'];
   const dhcpMedalPending=()=>Boolean(state.dhcp?.marketComplete&&state.dhcp.marketMedalPending);
   const appSchoolAvailable=()=>Boolean(state.dhcp?.marketComplete&&!dhcpMedalPending());
   const appSchoolPassed=()=>state.appSchool?.passed.length??0;
   const appSchoolTrained=()=>appSchoolPassed()===RZAppServices.lessons.length;
   const appSchoolTitle='Dal nome alla pagina';
-  const appSchoolMessage=['Formazione DNS e HTTP','Stamattina il cielo è coperto su Valle Nord. Al Galilei ti aspetta un nuovo laboratorio. Imparerai a configurare il DNS e a pubblicare una pagina web dai servizi del server.','Giorno 06 · 08:00'];
-  const appSchoolDoneMessage=['Prove superate','Hai risolto nomi e alias, seguito le deleghe DNS e pubblicato una pagina che si apre per nome. Ti scriverò quando ci sarà un nuovo intervento sul campo.','Giorno 06 · 11:30'];
-  const marketWebRequest=['Mercato sul web','Il Mercato di Borgo Est vuole un sito per pubblicare gli orari e dare informazioni ai visitatori. Crea la pagina, pubblicala sul server web e rendila raggiungibile per nome.','Giorno 06 · 13:00'];
-  const sportsRequest=['Siti irraggiungibili','La segreteria del Centro sportivo raggiunge i server tramite IP, ma i siti per nome non si aprono. Controlla il DNS locale e prova dal PC Segreteria sia il portale di Valle Nord sia il nuovo sito del Mercato.','Giorno 06 · 15:00'];
-  const appFieldDoneMessage=['Collaudo riuscito','Dal Centro sportivo si aprono sia il portale di Valle Nord sia il nuovo sito del Mercato. Hai ottenuto la medaglia Tecnico dei servizi applicativi.','Giorno 06 · 16:30'];
+  const appSchoolMessage=['Formazione DNS e HTTP','Stamattina il cielo è coperto su Valle Nord. Al Galilei ti aspetta un nuovo laboratorio. Imparerai a configurare il DNS e a pubblicare una pagina web dai servizi del server.','Giorno 06 · 08:20'];
+  const appSchoolDoneMessage=['Prove superate','Hai risolto nomi e alias, seguito le deleghe DNS e pubblicato una pagina che si apre per nome. Ti scriverò quando ci sarà un nuovo intervento sul campo.','Giorno 06 · 11:34'];
+  const marketWebRequest=['Mercato sul web','Il Mercato di Borgo Est vuole un sito per pubblicare gli orari e dare informazioni ai visitatori. Crea la pagina, pubblicala sul server web e rendila raggiungibile per nome.','Giorno 06 · 13:07'];
+  const sportsRequest=['Siti irraggiungibili','La segreteria del Centro sportivo raggiunge i server tramite IP, ma i siti per nome non si aprono. Controlla il DNS locale e prova dal PC Segreteria sia il portale di Valle Nord sia il nuovo sito del Mercato.','Giorno 06 · 14:49'];
+  const appFieldDoneMessage=['Collaudo riuscito','Dal Centro sportivo si aprono sia il portale di Valle Nord sia il nuovo sito del Mercato. Hai ottenuto la medaglia Tecnico dei servizi applicativi.','Giorno 06 · 16:23'];
   const appFieldAvailable=()=>appSchoolAvailable()&&appSchoolTrained();
   const appMedalPending=()=>Boolean(state.appField?.sportsComplete&&state.appField.medalPending);
   const transferSchoolAvailable=()=>Boolean(state.appField?.sportsComplete&&!appMedalPending());
   const transferSchoolPassed=()=>state.transferSchool?.passed.length??0;
   const transferSchoolTrained=()=>transferSchoolPassed()===RZTransferServices.lessons.length;
-  const transferSchoolMessage=['Formazione Posta e FTP','Al Galilei ti aspettano due postazioni. Configura la posta del laboratorio, collegala al DNS e usa FTP per trasferire file con i permessi giusti.','Giorno 07 · 08:00'];
-  const transferSchoolDoneMessage=['Formazione Posta e FTP completata','Hai superato tutte e quattro le prove del Galilei. Ora sai configurare la posta, usare il DNS per raggiungere il server e gestire i file via FTP in base ai permessi dell’utente.','Giorno 07 · 11:30'];
+  const transferSchoolMessage=['Formazione Posta e FTP','Al Galilei ti aspettano due postazioni. Configura la posta del laboratorio, collegala al DNS e usa FTP per trasferire file con i permessi giusti.','Giorno 07 · 07:50'];
+  const transferSchoolDoneMessage=['Formazione Posta e FTP completata','Hai superato tutte e quattro le prove del Galilei. Ora sai configurare la posta, usare il DNS per raggiungere il server e gestire i file via FTP in base ai permessi dell’utente.','Giorno 07 · 11:28'];
   const transferFieldComplete=index=>Boolean(state.transferField?.[index]?.complete);
   const nextTransferField=()=>!transferFieldComplete(0)?0:!transferFieldComplete(1)?1:-1;
   const transferNextMessage=()=>nextTransferField()<0?RZTransferServices.fieldDoneMessage:RZTransferServices.fieldMissions[nextTransferField()].notice;
@@ -515,6 +543,23 @@
     :!aclDone(0)?'Raggiungi il Centro civico di Borgo Ovest e collauda gli accessi.'
     :!aclDone(1)?'Raggiungi il Centro sportivo e ripristina l’invio della posta.'
     :'I collaudi delle ACL sono conclusi.';
+  const natAvailable=()=>aclDone(1)&&!state.acl.field[1].medalPending;
+  const natPassed=()=>state.nat?.passed.length??0;
+  const natTrained=()=>natPassed()===nat.lessons.length;
+  const natDone=index=>Boolean(state.nat?.field[index]?.complete);
+  const nextNatMission=()=>nat.missions.find((_,index)=>!natDone(index))??null;
+  const natInstruction=()=>!natTrained()?'Vai al Galilei per la formazione su NAT e PAT.'
+    :nextNatMission()?'Raggiungi la Biblioteca di Borgo Est e apri il catalogo a chi si collega da casa.'
+    :'Il catalogo della Biblioteca è online.';
+  const securityAvailable=()=>natDone(0)&&!state.nat.field[0].medalPending;
+  const securityPassed=()=>state.security?.passed.length??0;
+  const securityTrained=()=>securityPassed()===security.lessons.length;
+  const securityDone=index=>Boolean(state.security?.field[index]?.complete);
+  const securityComplete=()=>securityDone(security.missions.length-1);
+  const securityOpen=index=>securityTrained()&&(index===0||securityDone(index-1));
+  const nextSecurityMission=()=>security.missions.find((_,index)=>!securityDone(index))??null;
+  const securityInstruction=()=>!securityTrained()?'Vai al Galilei per la formazione sulla sicurezza del router.'
+    :nextSecurityMission()?.instruction??'Il Centro reti e l’Ospedale sono protetti.';
   function appAssignmentInstruction(){
     if(!appSchoolTrained())return 'Vai al Galilei per la formazione DNS e HTTP.';
     if(!state.appField?.published)return 'Vai al Mercato di Borgo Est e pubblica il suo sito.';
@@ -522,6 +567,14 @@
     return 'Il sito del Mercato è online e il Centro sportivo naviga di nuovo.';
   }
   function pendingAppBriefing(){
+    if(securityAvailable()){
+      const message=!securityTrained()?security.intro:nextSecurityMission()?.notice;
+      return message&&!readMessages.has(messageKey(message))?message:null;
+    }
+    if(natAvailable()){
+      const message=!natTrained()?nat.intro:nextNatMission()?.notice;
+      return message&&!readMessages.has(messageKey(message))?message:null;
+    }
     if(aclAvailable()){
       const message=!aclTrained()?acl.intro:nextAclMission()?.notice;
       return message&&(state.acl?.westBriefing||!readMessages.has(messageKey(message)))?message:null;
@@ -645,8 +698,8 @@
     messages.push(graduationMessage);
     if (hasBadgeProfile() && state.stormStage >= 1) messages.push(stormAlert);
     if (hasBadgeProfile() && !awaitingDispatch()) {
-      const dispatchTimes=['09:01','10:16','11:31','13:01'];
-      const restoreTimes=['10:15','11:30','13:00','15:00'];
+      const dispatchTimes=['08:54','10:14','11:43','13:06'];
+      const restoreTimes=['10:12','11:41','13:04','14:38'];
       const destinations=['all’ospedale San Luca','alla sede della protezione civile','al Municipio','di nuovo alla Protezione civile'];
       for(let index=0;index<=state.completed;index++){
         const stage=index===state.completed?(state.fieldStage??2):2;
@@ -685,6 +738,16 @@
             if(aclTrained())messages.push(acl.missions[0].notice);
             if(aclDone(0))messages.push(acl.missions[1].notice);
             if(aclDone(1))messages.push(acl.completion);
+            if(natAvailable()){
+              messages.push(nat.intro);
+              if(natTrained())messages.push(nat.missions[0].notice);
+              if(natDone(0))messages.push(nat.completion);
+            }
+            if(securityAvailable()){
+              messages.push(security.intro);
+              security.missions.forEach((mission,index)=>{if(securityOpen(index))messages.push(mission.notice);});
+              if(securityComplete())messages.push(security.completion);
+            }
           }
         }
       }
@@ -806,6 +869,8 @@
   $('phone-open').addEventListener('click', ()=>openPhone());
   const missionBuildings=['hospital','rescue','townhall','rescue'];
   function chapterSchoolCounts(chapter){
+    if(chapter===9)return [securityPassed(),security.lessons.length];
+    if(chapter===8)return [natPassed(),nat.lessons.length];
     if(chapter===7)return [aclPassed(),acl.lessons.length];
     if(chapter===6)return [transferSchoolPassed(),RZTransferServices.lessons.length];
     if(chapter===5)return [appSchoolPassed(),RZAppServices.lessons.length];
@@ -816,7 +881,7 @@
   }
   function totalChapterCounts(counts){
     const total=[0,0];
-    for(const chapter of [1,2,3,4,5,6,7]){
+    for(const chapter of [1,2,3,4,5,6,7,8,9]){
       const [passed,available]=counts(chapter);
       total[0]+=passed;
       total[1]+=available;
@@ -824,6 +889,8 @@
     return total;
   }
   function chapterMissionCounts(chapter){
+    if(chapter===9)return [security.missions.filter((_,index)=>securityDone(index)).length,security.missions.length];
+    if(chapter===8)return [nat.missions.filter((_,index)=>natDone(index)).length,nat.missions.length];
     if(chapter===7)return [acl.missions.filter((_,index)=>aclDone(index)).length,acl.missions.length];
     if(chapter===6)return [RZTransferServices.fieldMissions.filter((_,index)=>transferFieldComplete(index)).length,RZTransferServices.fieldMissions.length];
     if(chapter===5)return [Number(Boolean(state.appField?.published))+Number(Boolean(state.appField?.sportsComplete)),2];
@@ -835,26 +902,43 @@
     }
     return [state.completed,missions.length];
   }
+  // Il tempo cambia durante la giornata, in base all’ora dell’ultimo messaggio.
+  const skies={sun:['Sereno','sun'],partly:['Poco nuvoloso','clearing'],clearing:['Schiarite','clearing'],
+    cloud:['Nuvoloso','cloud'],rain:['Pioggia','rain'],wind:['Ventoso','wind']};
+  const dailySky={
+    'Giorno 03':{'00:00':'cloud','16:00':'clearing'},
+    'Giorno 04':{'00:00':'sun','15:00':'partly'},
+    'Giorno 05':{'00:00':'partly','15:00':'sun'},
+    'Giorno 06':{'00:00':'cloud','16:00':'clearing'},
+    'Giorno 07':{'00:00':'rain','14:00':'cloud','17:00':'clearing'},
+    'Giorno 08':{'00:00':'sun','14:00':'wind'},
+    'Giorno 09':{'00:00':'cloud','12:00':'rain','15:00':'clearing'},
+    'Giorno 10':{'00:00':'wind','11:00':'cloud','14:00':'partly','17:00':'sun'}
+  };
+  // Solo in locale: ?meteo=pioggia mostra un tempo a scelta; ?meteo=temporale la sera dei fulmini.
+  const previewStorm=localParams?.get('meteo')==='temporale';
+  const previewSky={sereno:'sun',nuvoloso:'cloud',pioggia:'rain',vento:'wind'}[localParams?.get('meteo')];
   function renderShell(){
     const [day, messageTime]=phoneMessages().at(-1)[2].split(' · ');
-    const schoolEvening=awaitingDispatch()&&!state.graduationPending&&(state.stormStage??0)===0;
+    const schoolEvening=previewStorm||(awaitingDispatch()&&!state.graduationPending&&(state.stormStage??0)===0);
     const afterMunicipioNight=districtRestored()&&(state.nextDayStage===1||awaitingVlanMorning());
     const dayThree=nextDayStarted();
     const vlanAvailable=dayThree&&state.routing?.municipalComplete&&!state.vlanMorningPending;
     const map=$('map-stage');
-    map.classList.toggle('storm',schoolEvening);
-    const night=schoolEvening||afterMunicipioNight;
+    const night=Boolean(schoolEvening||afterMunicipioNight);
+    const sky=night?undefined:previewSky??Object.entries(dailySky[day]??{}).filter(([from])=>from<=messageTime).at(-1)?.[1];
+    map.classList.toggle('storm',schoolEvening||sky==='rain');
     map.classList.toggle('night',night);
-    const cloudy = ['Giorno 03','Giorno 06'].includes(day) && !night;
-    map.classList.toggle('cloudy',day==='Giorno 06'&&cloudy);
-    city.setLighting(night ? 'night' : cloudy ? 'cloudy' : 'day');
+    const cloudy=sky==='cloud'||sky==='rain';
+    map.classList.toggle('cloudy',cloudy);
+    city.setLighting(night ? 'night' : cloudy ? 'cloudy' : 'day',schoolEvening||sky==='rain');
     let weather={label:'Schiarite',icon:'clearing'};
-    if(cloudy)weather={label:'Nuvoloso',icon:'cloud'};
+    if(sky)weather={label:skies[sky][0],icon:skies[sky][1]};
     else if(dayThree||state.completed>=2)weather={label:'Sereno',icon:'sun'};
     else if(state.completed===1)weather={label:'Poco nuvoloso',icon:'clearing'};
-    if(schoolEvening)weather={label:'Pioggia',icon:'rain'};
+    if(schoolEvening)weather={label:'Temporale',icon:'storm'};
     if(afterMunicipioNight)weather={label:'Notte serena',icon:'moon'};
-    const time=afterMunicipioNight||schoolEvening?'21:00':messageTime;
+    const time=afterMunicipioNight||schoolEvening?'21:20':messageTime;
     const weatherPanel = document.querySelector('.weather');
     weatherPanel.setAttribute('aria-label', `Meteo della simulazione: ${weather.label.toLowerCase()}, ${day.toLowerCase()}, ore ${time}`);
     weatherPanel.querySelector('use').setAttribute('href', `#weather-${weather.icon}`);
@@ -867,8 +951,8 @@
     document.querySelector('.profile-chip').hidden=!graduated();
     $('profile-rank').replaceChildren(document.createTextNode('Il tuo tesserino'),Object.assign(document.createElement('small'),{textContent:graduated()?(hasBadgeProfile()?`${rank} · ${xp()} XP`:'Da configurare'):`Da ottenere · ${state.studied.length}/${lessons.length} prove`}));
     document.querySelector('.profile-chip').setAttribute('aria-label',graduated()?'Apri il tuo tesserino da tecnico':`Il tuo tesserino: completa le ${lessons.length} prove della scuola`);
-    $('progress-label').textContent=aclAvailable()?(aclTrained()?'INTERVENTI':'PROVE SCUOLA'):transferSchoolAvailable()?(transferSchoolTrained()?'INTERVENTI':'PROVE SCUOLA'):appFieldAvailable()?'INTERVENTI':appSchoolAvailable()?'PROVE SCUOLA':'PERCORSO';
-    $('progress-count').textContent=(aclAvailable()?(aclTrained()?chapterMissionCounts(7):chapterSchoolCounts(7)):transferSchoolAvailable()?(transferSchoolTrained()?chapterMissionCounts(6):chapterSchoolCounts(6)):appFieldAvailable()?chapterMissionCounts(5):appSchoolAvailable()?chapterSchoolCounts(5)
+    $('progress-label').textContent=securityAvailable()?(securityTrained()?'INTERVENTI':'PROVE SCUOLA'):natAvailable()?(natTrained()?'INTERVENTI':'PROVE SCUOLA'):aclAvailable()?(aclTrained()?'INTERVENTI':'PROVE SCUOLA'):transferSchoolAvailable()?(transferSchoolTrained()?'INTERVENTI':'PROVE SCUOLA'):appFieldAvailable()?'INTERVENTI':appSchoolAvailable()?'PROVE SCUOLA':'PERCORSO';
+    $('progress-count').textContent=(securityAvailable()?(securityTrained()?chapterMissionCounts(9):chapterSchoolCounts(9)):natAvailable()?(natTrained()?chapterMissionCounts(8):chapterSchoolCounts(8)):aclAvailable()?(aclTrained()?chapterMissionCounts(7):chapterSchoolCounts(7)):transferSchoolAvailable()?(transferSchoolTrained()?chapterMissionCounts(6):chapterSchoolCounts(6)):appFieldAvailable()?chapterMissionCounts(5):appSchoolAvailable()?chapterSchoolCounts(5)
       :chapterMissionCounts(dhcpAvailable()?4:vlanAvailable?3:dayThree?2:1)).join('/');
     $('journey').replaceChildren();
     const stages=[{id:'school',title:'Scuola di reti',info:`${chapterSchoolCounts(1).join('/')} prove`,done:graduated(),active:!graduated()},...missions.map((mission,index)=>({id:missionBuildings[index],missionIndex:index,title:index===3?mission.title:mission.site,info:!graduated()?'Richiede tesserino':index===state.completed?(index===3?'Protezione civile · VLSM':mission.title):'In attesa',done:index<state.completed,active:graduated()&&index===state.completed}))];
@@ -932,6 +1016,22 @@
           locked:!aclFieldOpen()||(index>0&&!aclDone(index-1))
         })));
     }
+    if(natAvailable()){
+      stages.splice(0,stages.length,
+        {id:'school',title:nat.title,info:`${chapterSchoolCounts(8).join('/')} prove`,active:!natTrained(),done:natTrained()},
+        ...nat.missions.map((mission,index)=>({
+          id:mission.site,title:mission.title,info:'Biblioteca · PAT e port forwarding',
+          active:natTrained()&&nextNatMission()===mission,done:natDone(index),locked:!natTrained()
+        })));
+    }
+    if(securityAvailable()){
+      stages.splice(0,stages.length,
+        {id:'school',title:security.title,info:`${chapterSchoolCounts(9).join('/')} prove`,active:!securityTrained(),done:securityTrained()},
+        ...security.missions.map((mission,index)=>({
+          id:mission.site,title:mission.title,info:mission.info,
+          active:securityTrained()&&nextSecurityMission()===mission,done:securityDone(index),locked:!securityOpen(index)
+        })));
+    }
     stages.filter(stage=>(!awaitingDispatch()||stage.id==='school')&&!(stage.active&&awaitingFieldDispatch())&&
       (stage.missionIndex!==3||state.completed>=3)&&(['services','library','network-centre','market','sports-centre','civic-centre'].includes(stage.id)||
         isBuildingDiscovered(stage.id,state.completed,state.studied))).forEach((stage,i)=>{
@@ -968,7 +1068,7 @@
       $('brief-instruction').textContent=instruction;
     }
     if(dhcpAvailable()){
-      const instruction=aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()
+      const instruction=securityAvailable()?securityInstruction():natAvailable()?natInstruction():aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()
         ?appAssignmentInstruction()
         :dhcpAssignmentInstruction();
       $('world-status').textContent=instruction;
@@ -1035,22 +1135,46 @@
         activityProgress.set(mission.site,aclDone(index)?100:started?50:0);
       });
     }
+    if(natAvailable()){
+      schoolProgress=Math.round(natPassed()/nat.lessons.length*100);
+      visibleMarkers=new Map([['school',natTrained()?'Formazione NAT e PAT completata ✓':nat.title]]);
+      activityProgress=new Map();
+      if(natTrained())nat.missions.forEach((mission,index)=>{
+        visibleMarkers.set(mission.site,mission.title);
+        activityProgress.set(mission.site,natDone(index)?100:state.nat.field[index]?.started?50:0);
+      });
+    }
+    if(securityAvailable()){
+      schoolProgress=Math.round(securityPassed()/security.lessons.length*100);
+      visibleMarkers=new Map([['school',securityTrained()?'Formazione sulla sicurezza completata ✓':security.title]]);
+      activityProgress=new Map();
+      security.missions.forEach((mission,index)=>{
+        if(!securityOpen(index))return;
+        visibleMarkers.set(mission.site,mission.title);
+        activityProgress.set(mission.site,securityDone(index)?100:state.security.field[index]?.started?50:0);
+      });
+    }
     city.update(state,awaitingDispatch(),visibleMarkers,schoolProgress,dhcpAvailable()&&dhcpMapOpen(),activityProgress,aclTrained());
 
   }
   function openBuilding(id,showBadge=false,missionIndex){
     const site=buildings.find(b=>b.id===id);if(!site)return;
+    const natMission=natTrained()?nat.missions.findIndex(mission=>mission.site===id):-1;
+    const securityMission=security.missions.findIndex((mission,index)=>mission.site===id&&securityOpen(index));
+    const routerMission=Math.max(natMission,securityMission);
     const aclMission=acl.missions.findIndex(mission=>mission.site===id);
-    if(aclAvailable()&&aclMission>=0){
-      if(!aclFieldOpen()||(aclMission>0&&!aclDone(aclMission-1)))return;
+    if(routerMission>=0||(aclAvailable()&&aclMission>=0)){
+      if(routerMission<0&&(!aclFieldOpen()||(aclMission>0&&!aclDone(aclMission-1))))return;
       activeBuilding=site;
       returnFocus=document.activeElement;
       city.focus(id);
       const dialog=$('building-dialog');
       dialog.classList.remove('school-screen');
       dialog.classList.add('mission-screen');
-      $('building-badge').textContent='CAPITOLO 07 / '+site.name;
-      renderAcl(aclMission,true);
+      $('building-badge').textContent=(securityMission>=0?'CAPITOLO 09 / ':natMission>=0?'CAPITOLO 08 / ':'CAPITOLO 07 / ')+site.name;
+      if(securityMission>=0)renderSecurity(securityMission,true);
+      else if(natMission>=0)renderNat(natMission,true);
+      else renderAcl(aclMission,true);
       if(!dialog.open)dialog.showModal();
       return;
     }
@@ -1090,7 +1214,11 @@
     const routingLab=nextDayStarted()&&id==='school';
     const routingField=nextDayStarted()&&state.routing?.ripComplete&&routingSite>=0&&!showBadge;
     const municipalField=nextDayStarted()&&state.routing?.ripComplete&&state.routing.complete&&id==='townhall';
-    if(id==='school'&&aclAvailable()){
+    if(id==='school'&&securityAvailable()){
+      renderSecurity();
+    }else if(id==='school'&&natAvailable()){
+      renderNat();
+    }else if(id==='school'&&aclAvailable()){
       renderAcl();
     }else if(id==='school'&&transferSchoolAvailable()){
       renderTransferSchool();
@@ -1598,9 +1726,9 @@
     const terminalTitle=$('mission-terminal-title');
     const routerTitle=terminalTitle.textContent;
     const promptLabel=document.querySelector('.mission-terminal-form label span');
-    let mode='user', selected, pcIndex=null;
+    let mode='user', selected, range=null, pcIndex=null;
     const pcLabels=['Sala operativa','Squadra mobile'];
-    const prompt=()=> pcIndex!==null ? pcLabels[pcIndex]+'>' : (config.hostname||'Router')+{user:'>',privileged:'#',global:'(config)#',port:'(config-if)#'}[mode];
+    const prompt=()=> pcIndex!==null ? pcLabels[pcIndex]+'>' : (config.hostname||'Router')+{user:'>',privileged:'#',global:'(config)#',port:range?'(config-if-range)#':'(config-if)#'}[mode];
     panel.innerHTML=`
       <label>
         <span class="municipal-port-heading">
@@ -1634,13 +1762,13 @@
       ipLabel.textContent=pc?'IP del PC':'Indirizzo IP';
       gatewayLabel.textContent=pc?'Gateway predefinito':'Gateway del reparto';
       portBadges.hidden=Boolean(pc);
-      const caption=activePort?'Porta '+activePort.replace('GigabitEthernet','Gi'):'Porta —';
+      const caption=range&&!pc?'Porte Gi0/0-1':activePort?'Porta '+activePort.replace('GigabitEthernet','Gi'):'Porta —';
       if(portCaption.textContent!==caption)portCaption.textContent=caption;
       portIp.value=(pc?pcConfig?.ip:port?.ip)??'';
       portMask.value=(pc?pcConfig?.mask:port?.mask)??'';
       portGateway.value=pc?(pcConfig?.gateway??''):portIp.value;
       dnsField.value=pc?(pcConfig?.dns??''):'0.0.0.0';
-      const enabled=port?.enabled===true;
+      const enabled=range&&!pc?range.every(name=>ports[name]?.enabled):port?.enabled===true;
       status.classList.toggle('is-on',enabled);
       const stateText=enabled?'ON':'OFF';
       if(status.textContent!==stateText)status.textContent=stateText;
@@ -1657,6 +1785,7 @@
       const typed=pcIndex===null?ReteZeroCli.normalize(raw,configMode):raw.trim().replace(/\s+/g,' ');
       const command=typed.toLowerCase();
       const iface=/^interface gi0\/([01])$/.exec(command);
+      const selection=pcIndex===null&&configMode?ReteZeroCli.portRange(command,[0,1]):null;
       const showCommand=configMode&&command.startsWith('do show ')?command.slice(3):mode==='privileged'?command:null;
       const ipCommand=/^ip address (\S+) (\S+)$/.exec(command);
       if(!allowed){print('Completa prima il percorso richiesto.');return;}
@@ -1716,12 +1845,19 @@
       }
       else if(iface&&(mode==='global'||mode==='port')){
         selected=routerPorts[Number(iface[1])].name;
+        range=null;
         mode='port';
-      }else if(command==='exit'&&mode==='port')mode='global';
-      else if((command==='exit'&&mode==='global')||(command==='end'&&(mode==='global'||mode==='port')))mode='privileged';
+      }else if(selection){
+        if(!selection.length){print(ReteZeroCli.invalidRange);return;}
+        range=selection.map(number=>routerPorts[number].name);
+        selected=range[0];
+        mode='port';
+      }else if(command==='exit'&&mode==='port'){mode='global';range=null;}
+      else if((command==='exit'&&mode==='global')||(command==='end'&&(mode==='global'||mode==='port'))){mode='privileged';range=null;}
       else if(command==='disable'&&mode==='privileged')mode='user';
       else if(mode==='global'&&/^hostname [a-z][a-z0-9-]{0,31}$/i.test(typed))config.hostname=typed.split(' ')[1];
       else if(ipCommand&&mode==='port'){
+        if(range){print('% Assegna l’indirizzo IP a una porta per volta.');return;}
         const ip=ipv4(ipCommand[1]),mask=ipv4(ipCommand[2]);
         if(ip===null||mask===null||!/^1*0*$/.test(mask.toString(2).padStart(32,'0'))){
           print('% Indirizzo IPv4 o maschera non valida.');
@@ -1732,8 +1868,10 @@
         ports[selected]={...ports[selected],ip:nextIp,mask:nextMask};
       }else if((command==='no shutdown'||command==='shutdown')&&mode==='port'){
         const enabled=command==='no shutdown';
-        if(Boolean(ports[selected]?.enabled)!==enabled){config.routerStep=0;delete config.pings?.[selected];}
-        ports[selected]={...ports[selected],enabled};
+        for(const name of range??[selected]){
+          if(Boolean(ports[name]?.enabled)!==enabled){config.routerStep=0;delete config.pings?.[name];}
+          ports[name]={...ports[name],enabled};
+        }
       }else if(showCommand==='show running-config'){
         print(['Building configuration...','!','hostname '+(config.hostname||'Router'),'!',...routerPorts.flatMap(({name})=>{
           const port=ports[name];
@@ -2222,7 +2360,9 @@
     'servizi-rete':{label:'Tecnico dei servizi di rete',message:'Hai collaudato il DHCP della Biblioteca e collegato le postazioni del Mercato al server del Centro reti.'},
     'servizi-applicativi':{label:'Tecnico dei servizi applicativi',message:'Hai pubblicato il sito del Mercato e ripristinato l’accesso ai siti dal Centro sportivo.'},
     'posta-ftp':{label:'Tecnico di posta e FTP',message:'Hai ripristinato la posta del Centro sportivo e pubblicato il piano dei turni per la Protezione civile.'},
-    acl:{label:'Tecnico del controllo degli accessi',message:'Hai collaudato i filtri ACL del Centro civico e ripristinato la posta del Centro sportivo.'}
+    acl:{label:'Tecnico del controllo degli accessi',message:'Hai collaudato i filtri ACL del Centro civico e ripristinato la posta del Centro sportivo.'},
+    nat:{label:'Tecnico degli indirizzi pubblici',message:'Hai dato accesso a Internet alla Biblioteca con un solo indirizzo pubblico e hai aperto il catalogo a chi si collega da casa.'},
+    sicurezza:{label:'Tecnico della sicurezza di rete',message:'Hai chiuso l’accesso dimenticato del Centro reti e riportato online l’Ospedale con un firewall che riconosce le risposte.'}
   };
   function celebrateMedal(image,afterClose){
     const medal=medals[image];
@@ -2243,7 +2383,9 @@
       {image:'servizi-rete', earned:Boolean(state.dhcp?.marketComplete), requirement:'Completa il collaudo del Mercato di Borgo Est'},
       {image:'servizi-applicativi', earned:Boolean(state.appField?.sportsComplete), requirement:'Completa il collaudo del Centro sportivo'},
       {image:'posta-ftp', earned:transferFieldComplete(1), requirement:'Completa gli interventi del Capitolo 6'},
-      {image:'acl', earned:aclDone(1), requirement:'Completa gli interventi del Capitolo 7'}
+      {image:'acl', earned:aclDone(1), requirement:'Completa gli interventi del Capitolo 7'},
+      {image:'nat', earned:natDone(0), requirement:'Completa l’intervento del Capitolo 8'},
+      {image:'sicurezza', earned:securityComplete(), requirement:'Completa gli interventi del Capitolo 9'}
     ];
   }
   // Il titolo del tesserino è sempre quello dell'ultima medaglia ottenuta.
@@ -2255,7 +2397,7 @@
   }
   function renderBadgeAwards(){
     const awards=badgeAwards();
-    const reservedCount=9-awards.length;
+    const reservedCount=12-awards.length;
     const reserved='<li class="badge-award"><span class="badge-award-mark badge-award-placeholder" aria-hidden="true"></span><span class="visually-hidden">Posto riservato per una futura medaglia</span></li>';
     return awards.map(({image,earned,requirement}) => {
       const label=medals[image].label;
@@ -2280,7 +2422,7 @@
     const chapterTwo=nextDayStarted();
     const chapterTwoComplete=chapterTwo&&Boolean(state.routing?.municipalComplete);
     const vlanAvailable=chapterTwoComplete&&!state.vlanMorningPending;
-    const chapter=aclAvailable()?7:transferSchoolAvailable()?6:appSchoolAvailable()?5:dhcpAvailable()?4:vlanAvailable?3:chapterTwo?2:1;
+    const chapter=securityAvailable()?9:natAvailable()?8:aclAvailable()?7:transferSchoolAvailable()?6:appSchoolAvailable()?5:dhcpAvailable()?4:vlanAvailable?3:chapterTwo?2:1;
     const chapterLabel='Cap. '+String(chapter).padStart(2,'0');
     const chapterSchool=chapterSchoolCounts(chapter).join('/');
     const [missionsDone,missionsTotal]=chapterMissionCounts(chapter);
@@ -2331,12 +2473,12 @@
         <ul class="badge-awards">${renderBadgeAwards()}</ul>
       </section>`}
       ${showSettings?'':`<section class="badge-next">
-        <div><span class="eyebrow">${aclAvailable()?'CAPITOLO 07 · ACL':transferSchoolAvailable()?'CAPITOLO 06 · POSTA E FTP':appSchoolAvailable()?'CAPITOLO 05 · DNS E HTTP':state.dhcp?.marketComplete?'CAPITOLO 04 COMPLETATO':dhcpAvailable()?'CAPITOLO 04 · DHCP':state.vlan?.complete?'CAPITOLO 03 COMPLETATO':chapterTwoComplete?'CAPITOLO 02 COMPLETATO':'IL PROSSIMO PASSO'}</span>
-        <h3>${aclAvailable()?(aclTrained()?nextAclMission()?.title??'Interventi completati':acl.title):transferSchoolAvailable()?(transferSchoolTrained()?(nextTransferField()<0?'Interventi completati':RZTransferServices.fieldMissions[nextTransferField()].title):RZTransferServices.title):appSchoolAvailable()?(appFieldAvailable()?(state.appField?.sportsComplete?'Interventi completati':state.appField?.published?sportsRequest[0]:marketWebRequest[0]):appSchoolTitle):state.dhcp?.marketComplete?'Mercato online':state.dhcp?.complete?marketRequest[0]:dhcpAvailable()?'Un indirizzo per tutti':state.vlan?.complete?'Palazzo dei servizi in rete':chapterTwoComplete?'Valle Nord è di nuovo online':!graduated()?'Scuola di reti':awaitingDispatch()?'Mappa di Valle Nord':nextMission?nextMission.site:'Primo distretto completato'}</h3>
-        <p>${aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()?appAssignmentInstruction():state.dhcp?.marketComplete?'Le due postazioni del Mercato ricevono gli indirizzi dal server del Centro reti.':dhcpAvailable()?dhcpAssignmentInstruction():state.vlan?.complete?'I collegamenti tra i piani e il routing tra VLAN sono operativi.':chapterTwoComplete?'Il Municipio è ora collegato all’ospedale e alla Protezione civile.':!graduated()?'Completa la formazione per ottenere l’abilitazione.':awaitingDispatch()?'Torna in città e attendi le indicazioni di Elena.':nextMission?nextMission.title:'Le tre sedi di Valle Nord sono di nuovo collegate.'}</p></div>
+        <div><span class="eyebrow">${securityAvailable()?'CAPITOLO 09 · SICUREZZA E FIREWALL':natAvailable()?'CAPITOLO 08 · NAT E PAT':aclAvailable()?'CAPITOLO 07 · ACL':transferSchoolAvailable()?'CAPITOLO 06 · POSTA E FTP':appSchoolAvailable()?'CAPITOLO 05 · DNS E HTTP':state.dhcp?.marketComplete?'CAPITOLO 04 COMPLETATO':dhcpAvailable()?'CAPITOLO 04 · DHCP':state.vlan?.complete?'CAPITOLO 03 COMPLETATO':chapterTwoComplete?'CAPITOLO 02 COMPLETATO':'IL PROSSIMO PASSO'}</span>
+        <h3>${securityAvailable()?(securityTrained()?nextSecurityMission()?.title??'Interventi completati':security.title):natAvailable()?(natTrained()?nextNatMission()?.title??'Interventi completati':nat.title):aclAvailable()?(aclTrained()?nextAclMission()?.title??'Interventi completati':acl.title):transferSchoolAvailable()?(transferSchoolTrained()?(nextTransferField()<0?'Interventi completati':RZTransferServices.fieldMissions[nextTransferField()].title):RZTransferServices.title):appSchoolAvailable()?(appFieldAvailable()?(state.appField?.sportsComplete?'Interventi completati':state.appField?.published?sportsRequest[0]:marketWebRequest[0]):appSchoolTitle):state.dhcp?.marketComplete?'Mercato online':state.dhcp?.complete?marketRequest[0]:dhcpAvailable()?'Un indirizzo per tutti':state.vlan?.complete?'Palazzo dei servizi in rete':chapterTwoComplete?'Valle Nord è di nuovo online':!graduated()?'Scuola di reti':awaitingDispatch()?'Mappa di Valle Nord':nextMission?nextMission.site:'Primo distretto completato'}</h3>
+        <p>${securityAvailable()?securityInstruction():natAvailable()?natInstruction():aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()?appAssignmentInstruction():state.dhcp?.marketComplete?'Le due postazioni del Mercato ricevono gli indirizzi dal server del Centro reti.':dhcpAvailable()?dhcpAssignmentInstruction():state.vlan?.complete?'I collegamenti tra i piani e il routing tra VLAN sono operativi.':chapterTwoComplete?'Il Municipio è ora collegato all’ospedale e alla Protezione civile.':!graduated()?'Completa la formazione per ottenere l’abilitazione.':awaitingDispatch()?'Torna in città e attendi le indicazioni di Elena.':nextMission?nextMission.title:'Le tre sedi di Valle Nord sono di nuovo collegate.'}</p></div>
         <div class="badge-next-actions">
           <div id="hq-action"></div>
-          ${chapter===7&&aclDone(1)?'<small class="badge-next-notice">Nuovi capitoli in arrivo</small>':''}
+          ${chapter===9&&securityComplete()?'<small class="badge-next-notice">Nuovi capitoli in arrivo</small>':''}
         </div>
       </section>`}
     </div>`;
@@ -2399,7 +2541,7 @@
     document.querySelectorAll('.badge-replay').forEach(button=>{
       button.addEventListener('click',()=>celebrateMedal(button.dataset.medal));
     });
-    const openSchool=(aclAvailable()&&!aclTrained())||!graduated()||(vlanAvailable&&!vlanTrained())||(dhcpAvailable()&&!dhcpTrained())||(appSchoolAvailable()&&!appSchoolTrained())||(transferSchoolAvailable()&&!transferSchoolTrained());
+    const openSchool=(securityAvailable()&&!securityTrained())||(natAvailable()&&!natTrained())||(aclAvailable()&&!aclTrained())||!graduated()||(vlanAvailable&&!vlanTrained())||(dhcpAvailable()&&!dhcpTrained())||(appSchoolAvailable()&&!appSchoolTrained())||(transferSchoolAvailable()&&!transferSchoolTrained());
     $('hq-action').append(makeButton(openSchool?'Entra nella scuola':'Vai alla mappa',
       ()=>openSchool?openBuilding('school'):closeBuilding(),'primary action-triangle'));
   }
@@ -2416,6 +2558,8 @@
     if(appSchoolAvailable())titles.push(appSchoolTitle);
     if(transferSchoolAvailable())titles.push(RZTransferServices.title);
     if(aclAvailable())titles.push(acl.title);
+    if(natAvailable())titles.push(nat.title);
+    if(securityAvailable())titles.push(security.title);
     titles.forEach((title,index)=>{
       const chapter=index+1;
       const button=makeButton('',()=>{
@@ -2427,6 +2571,10 @@
         if(chapter===1){
           activeLesson=0;
           renderSchool();
+        }else if(chapter===9){
+          renderSecurity();
+        }else if(chapter===8){
+          renderNat();
         }else if(chapter===7){
           renderAcl();
         }else if(chapter===6){
@@ -3123,20 +3271,106 @@
     const runAppCommand=RZAppServices.mount(content,lab,{files,readonly:done,target:lesson.target,autoOpenHome:index===httpLesson,menu,save,refresh});
     refresh();
   }
-  function renderAcl(index,field=false){
-    const chapter=state.acl??={passed:[],labs:[],field:[]};
-    const scenarios=field?acl.missions:acl.lessons;
+  // I capitoli 7, 8 e 9 condividono schermata, dispositivi e servizi. Qui stanno solo le differenze.
+  const aclCourse={
+    number:7,key:'acl',rules:acl,done:aclDone,trained:aclTrained,tab:'cli-acl-tab',
+    routerName:()=>'R-ACL',
+    header:{eyebrow:'GIORNO 08 · CONTROLLO DEGLI ACCESSI',reference:'CAPITOLO 07 · ACL',doneLabel:'ACCESSI VERIFICATI'},
+    networkLabels:{school:'Due PC e il server collegati al router del Galilei',field:'Due LAN e il server collegati al router'},
+    tip:'Usa la scheda tecnica per individuare reti, interfacce e porte. In Strumenti trovi i comandi da usare.',
+    serverHint:'Esegui il collaudo dai PC delle due reti.',
+    hint:index=>index===1?'<p>Controlla sul router quali regole sono applicate verso il server. Confronta la regola di SMTP con quella di POP3. Ripeti il collaudo dalle due reti dopo la correzione.</p>'
+      :'<p>Per il Server Centro civico, usa TCP 80 per HTTP e TCP 21 per FTP. Il blocco implicito copre il traffico che nessuna regola consente. Segui nello schema il percorso delle richieste dalle due reti al server per scegliere dove applicare la lista.</p>',
+    routerIp:device=>device.gateway,
+    addressLabel:()=>'Indirizzo IP',
+    dnsAddress:(scenario,server)=>server.ip,
+    sheet(scenario,server,mail){
+      const {http,ftp,smtp,pop3}=acl.servicePorts;
+      return [...scenario.devices.map(node=>technicalSheetSection(node.name,[
+        ['Indirizzo IPv4',node.ip],['Subnet mask','255.255.255.0'],['Rete',node.ip.replace(/\.\d+$/,'.0')+'/24'],
+        [node===server?'Interfaccia verso il server':'Interfaccia verso la LAN',portLabel(node.port)],
+        ['Gateway',node.gateway]
+      ])),technicalSheetSection('Servizi di collaudo',mail?[
+        ['SMTP','smtp.'+server.host+' · TCP '+smtp],['POP3','pop3.'+server.host+' · TCP '+pop3]
+      ]:[['HTTP',server.host+' · TCP '+http],['FTP',server.ip+' · TCP '+ftp]])];
+    },
+    openPage:(lab,scenario,device,server,address,record)=>({allowed:acl.probeService(lab,device,server,'http',record)}),
+    onTrained(chapter){chapter.westBriefing=true;},
+    complete:showAclCompletion
+  };
+  const natCourse={
+    number:8,key:'nat',rules:nat,done:natDone,trained:natTrained,tab:'cli-nat-tab',
+    routerName:scenario=>scenario.router,
+    header:{eyebrow:'GIORNO 09 · BORGO EST',reference:'CAPITOLO 08 · NAT E PAT',doneLabel:'CATALOGO ONLINE'},
+    networkLabels:{school:'Due dispositivi del Galilei e un host su Internet collegati al router',field:'PC, server della Biblioteca e PC esterno collegati al router'},
+    tip:'Nella scheda tecnica trovi gli indirizzi privati e quello pubblico. In Strumenti trovi i comandi da usare.',
+    packetNote:'<p class="packet-translation" role="status"></p>',
+    hint:()=>'<p>Le reti interne sono dietro Gi0/0 e Gi0/1, Internet è oltre Gi0/2. Per far navigare la sala usa il PAT con una ACL standard che comprenda la rete del PC Biblioteca.</p><p>Per il catalogo inoltra soltanto TCP 80 dell’indirizzo pubblico al Server Biblioteca. Un NAT statico senza porte aprirebbe anche l’archivio FTP. Dopo le prove dai PC controlla le traduzioni sul router.</p>',
+    routerIp:nat.routerIp,
+    dnsAddress:nat.publicAddress,
+    addressLabel:device=>device.port===nat.outsidePort?'IP pubblico':'IP privato',
+    sheet(scenario,server){
+      const outside=nat.external(scenario);
+      const {http,ftp}=acl.servicePorts;
+      return [technicalSheetSection('Porte del router '+scenario.router,[
+        ...scenario.devices.map(node=>[portLabel(node.port)+' · '+this.addressLabel(node),nat.routerIp(node)+'/24'])
+      ]),...scenario.devices.map(node=>technicalSheetSection(node.name+(node===outside?' · Internet':' · rete interna'),[
+        [this.addressLabel(node),node.ip],...(node===server&&node!==outside?[['IP pubblico · da Internet',scenario.publicIp]]:[]),['Subnet mask','255.255.255.0'],
+        ...(node===outside?[['Gateway del provider',node.gateway]]
+          :[['Rete',node.ip.replace(/\.\d+$/,'.0')+'/24'],['Gateway · '+portLabel(node.port),node.gateway]])
+      ])),technicalSheetSection('Servizi da provare',[['HTTP',server.name+' · TCP '+http],['FTP',server.name+' · TCP '+ftp]])];
+    },
+    openPage:(lab,scenario,device,server,address,record)=>nat.probe(lab,scenario,device,address,'http',record),
+    complete:showNatCompletion
+  };
+  const securityCourse={
+    number:9,key:'security',rules:security,done:securityDone,trained:securityTrained,tab:'cli-security-tab',
+    routerName:scenario=>scenario.router,
+    header:{eyebrow:'GIORNO 10 · BORGO EST',reference:'CAPITOLO 09 · SICUREZZA E FIREWALL',doneLabel:'ROUTER PROTETTO'},
+    networkLabels:{school:'Due PC e un server collegati al router',field:'Dispositivi interni e host su Internet collegati al router'},
+    tip:'Nella scheda tecnica trovi indirizzi e password. In Strumenti trovi i comandi da usare.',
+    hint:index=>security.missions[index].hint??'<p>Leggi le regole applicate in entrata sulla porta verso Internet. Una consente un servizio che non è il sito. Per toglierla ricrea la lista con lo stesso numero.</p><p>Poi controlla le linee vty. Accettano ancora una connessione in chiaro e non hanno una lista delle reti autorizzate.</p>',
+    routerIp:nat.routerIp,
+    dnsAddress:nat.publicAddress,
+    addressLabel:device=>device.routerIp===undefined?'Indirizzo IP':'IP pubblico',
+    sheet(scenario,server){
+      const {user,password,secret}=security.credentials;
+      const outside=scenario.internet?nat.external(scenario):null;
+      return [technicalSheetSection('Accesso al router '+scenario.router,[
+        ['Utente',user],['Password dell’utente',password],['Password di enable',secret],...(scenario.domain?[['Dominio',scenario.domain]]:[])
+      ]),technicalSheetSection('Porte del router '+scenario.router,scenario.devices.map(node=>
+        [portLabel(node.port)+' · '+(node===outside?'verso Internet':'verso '+node.name),nat.routerIp(node)+'/24'])),
+      ...scenario.devices.map(node=>technicalSheetSection(node.name+(node===outside?' · Internet':''),[
+        [node===outside?'IP pubblico':'Indirizzo IP',node.ip],...(node===server&&outside&&node!==outside?[['IP pubblico · da Internet',scenario.publicIp]]:[]),
+        ...(node===server&&node===outside?[['Nome del sito',node.host]]:[]),['Subnet mask','255.255.255.0'],...(node===outside?[['Gateway del provider',node.gateway]]
+          :[['Rete',node.ip.replace(/\.\d+$/,'.0')+'/24'],['Gateway',node.gateway]])
+      ])),...(outside?[technicalSheetSection('Già configurato',[
+        ['PAT',outside===server?'Le due reti interne':'Rete dei tecnici'],...(outside===server?[]:[['Port forwarding',server.name+' · TCP '+acl.servicePorts.http]])
+      ])]:[])];
+    },
+    openPage:(lab,scenario,device,server,address,record)=>security.probe(lab,scenario,device,address,'http',record),
+    complete:showSecurityCompletion
+  };
+  function renderAcl(index,field=false){renderRouterLab(aclCourse,index,field);}
+  function renderNat(index,field=false){renderRouterLab(natCourse,index,field);}
+  function renderSecurity(index,field=false){renderRouterLab(securityCourse,index,field);}
+  function renderRouterLab(course,index,field=false){
+    const {rules,number:chapterNumber}=course;
+    const chapter=state[course.key]??={passed:[],labs:[],field:[]};
+    const scenarios=field?rules.missions:rules.lessons;
     const pending=chapter.passed.length;
     index??=Math.min(pending,scenarios.length-1);
     const scenario=scenarios[index];
     const records=field?chapter.field:chapter.labs;
-    const done=field?aclDone(index):chapter.passed.includes(index);
-    const saved=records[index]=acl.prepareLab(scenario,records[index],records[index-1],done);
+    const done=field?course.done(index):chapter.passed.includes(index);
+    const saved=records[index]=rules.prepareLab(scenario,records[index],records[index-1],done);
     const lab=done?structuredClone(saved):saved;
     const readOnly=done;
-    const [guest,staff,server]=scenario.devices;
-    const router={id:'router',name:'Router R-ACL'};
-    const nodes=[guest,staff,router,server];
+    const server=scenario.devices.find(device=>device.host);
+    const pcs=scenario.devices.filter(device=>device!==server);
+    const routerName=course.routerName(scenario);
+    const router={id:'router',name:'Router '+routerName};
+    const nodes=[...scenario.devices.slice(0,2),router,scenario.devices[2]];
     const content=$('building-content');
     const transfer=RZTransferServices;
     const services=[
@@ -3154,7 +3388,7 @@
     const serviceMenu=serverServiceMenu(server.name,[...services,...pcServices]);
     const serviceDialogs=appServiceDialog(RZAppServices.recordTypes)+serverDhcpDialog(server.name,true)
       +'<div id="acl-transfer-panel"></div>'+transfer.mailDialog()+transfer.textDialog();
-    const topology=field?`<div class="routing-path municipal-lan-path acl-topology"><ol aria-label="Due LAN e il server collegati al router">
+    const topology=field?`<div class="routing-path municipal-lan-path acl-topology"><ol aria-label="${course.networkLabels.field}">
       ${nodes.map(node=>`<li><button type="button" class="routing-node routing-local-node" data-acl-node="${node.id}" ${node===router?'aria-expanded="false" aria-controls="acl-router-ports"':'aria-pressed="false"'}>
         <span class="routing-router-diagram"><img src="assets/icons/${node===router?'router':node===server?'server':'pc'}.png" width="56" height="56" alt=""></span>
         <span>${node.name}</span>
@@ -3162,14 +3396,10 @@
       </button></li>`).join('')}
     </ol></div>`:schoolServerTopology({
       devices:nodes.map(node=>({...node,icon:node===router?'router':node===server?'server':'pc'})),
-      group:'acl',label:'Due PC e il server collegati al router del Galilei',active:server.id,portsId:'acl-router-ports',
+      group:'acl',label:course.networkLabels.school,active:server.id,portsId:'acl-router-ports',
       ports:scenario.devices.map((node,index)=>[portLabel(node.port),node.name,['top','left','right'][index]])
     });
-    const sheet=scenario.devices.map(node=>technicalSheetSection(node.name,[
-      ['Indirizzo IPv4',node.ip],['Subnet mask','255.255.255.0'],['Rete',node.ip.replace(/\.\d+$/,'.0')+'/24'],
-      [node===server?'Interfaccia verso il server':'Interfaccia verso la LAN',portLabel(node.port)],
-      ['Gateway',node.gateway]
-    ]));
+    const sheet=course.sheet(scenario,server,field&&index===1);
     if(!field&&scenario.repair){
       const section=Object.assign(document.createElement('section'),{className:'technical-sheet-section'});
       const heading=Object.assign(document.createElement('strong'),{textContent:'Regole originali della ACL 110'});
@@ -3182,21 +3412,15 @@
       section.append(heading,rules);
       sheet.unshift(section);
     }
-    const mail=field&&index===1;
-    const {http,ftp,smtp,pop3}=acl.servicePorts;
-    sheet.push(technicalSheetSection('Servizi di collaudo',mail?[
-      ['SMTP','smtp.'+server.host+' · TCP '+smtp],['POP3','pop3.'+server.host+' · TCP '+pop3]
-    ]:[['HTTP',server.host+' · TCP '+http],['FTP',server.ip+' · TCP '+ftp]]));
     const actions=`<button id="acl-tools" type="button" class="secondary">Strumenti</button>
       <button id="acl-verify" type="button" class="primary action-triangle">${done?'Torna in città':field?'Conferma il collaudo':'Verifica'}</button>`;
     if(field){
       content.innerHTML=missionLayout({
-        header:{eyebrow:'GIORNO 08 · CONTROLLO DEGLI ACCESSI',title:scenario.title,story:scenario.story,reference:'CAPITOLO 07 · ACL',done,doneLabel:'ACCESSI VERIFICATI'},
+        header:{...course.header,...scenario.header,title:scenario.title,story:scenario.story,done},
         extraClass:'routing-intervention acl-field-mission',
         sheet:sheet.map(section=>section.outerHTML).join(''),
-        hint:mail?'<p>Controlla sul router quali regole sono applicate verso il server. Confronta la regola di SMTP con quella di POP3. Ripeti il collaudo dalle due reti dopo la correzione.</p>'
-          :'<p>Per il Server Centro civico, usa TCP 80 per HTTP e TCP 21 per FTP. Il blocco implicito copre il traffico che nessuna regola consente. Segui nello schema il percorso delle richieste dalle due reti al server per scegliere dove applicare la lista.</p>',
-        ticket:topology+'<ul id="acl-checklist" class="mission-steps" aria-label="Passaggi dell’intervento"></ul>',
+        hint:course.hint(index),
+        ticket:topology+(course.packetNote??'')+'<ul id="acl-checklist" class="mission-steps" aria-label="Passaggi dell’intervento"></ul>',
         terminalTitle:'Terminale / '+router.name,
         fields:`<div class="dhcp-centre-config"><div id="acl-device-details" class="fields mission-device-fields"></div>
           <div class="dhcp-centre-tools">${serviceMenu}</div></div>`,
@@ -3206,26 +3430,26 @@
       $('mission-phone').onclick=()=>openPhone();
       setupMissionHint();
     }else{
-      content.innerHTML=schoolLayout({chapter:7,title:scenario.title,score:pending+' / '+scenarios.length,
+      content.innerHTML=schoolLayout({chapter:chapterNumber,title:scenario.title,score:pending+' / '+scenarios.length,
         status:done?'SUPERATA ✓':`PROVA ${index+1} / ${scenarios.length}`,
         question:done?schoolReviewInstruction:scenario.question,
-        tip:'Usa la scheda tecnica per individuare reti, interfacce e porte. In Strumenti trovi i comandi da usare.',
+        tip:course.tip,
         practiceContent:`<div class="routing-school-practice">
           <div class="routing-sheet-anchor dhcp-practice-tools">
             <button id="open-routing-sheet" class="text-button" type="button" aria-controls="routing-sheet" aria-expanded="false">Scheda tecnica</button>
             ${serviceMenu}
             <div id="routing-sheet" role="region" aria-labelledby="open-routing-sheet" hidden></div>
           </div>
-          ${topology}
+          ${topology}${course.packetNote??''}
           ${schoolLabTerminal('acl-cli')}
         </div><footer class="practice-footer"><div id="acl-feedback" class="feedback" role="status"></div>
           <div class="practice-actions routing-actions">${actions}</div></footer>`
       })+serviceDialogs;
       const nav=content.querySelector('.course-nav');
-      addSchoolChapterNavigation(nav,7);
+      addSchoolChapterNavigation(nav,chapterNumber);
       scenarios.forEach((lesson,number)=>{
         const passed=chapter.passed.includes(number);
-        const button=makeButton('',()=>renderAcl(number),'course-button'+(index===number?' active':''));
+        const button=makeButton('',()=>renderRouterLab(course,number),'course-button'+(index===number?' active':''));
         button.disabled=number>pending&&!passed;
         button.classList.toggle('locked',button.disabled);
         if(index===number)button.setAttribute('aria-current','step');
@@ -3243,6 +3467,7 @@
     }
     const input=$('acl-cli-command'),output=$('acl-cli-output'),prompt=$('acl-cli-prompt'),verify=$('acl-verify');
     const sessions=new Map(nodes.map(node=>[node.id,{mode:'user',history:[],lines:[]}]));
+    rules.openSession?.(lab,sessions.get(router.id));
     const history=[],remember=setupCommandHistory(input,history);
     let active=field?router:server;
     const menu=bindServerServiceMenu(field?[['mission-sheet','mission-sheet-content'],['mission-hint','mission-hint-text']]
@@ -3250,34 +3475,38 @@
     bindServerDhcp({lab:{serverDhcp:{enabled:true,pools:[]}},serverReadOnly:true,menu,
       notice:'I dispositivi di questa attività usano indirizzi statici.'});
     const serviceState=transfer.createCourse();
+    const publicAddress=course.dnsAddress(scenario,server);
     const dns=serviceState.dns;
     dns.dns=true;
-    dns.records=[server.host,'smtp.'+server.host,'pop3.'+server.host].map(name=>({name,type:'A',value:server.ip}));
+    dns.records=[server.host,'smtp.'+server.host,'pop3.'+server.host].map(name=>({name,type:'A',value:publicAddress}));
     const mailService=serviceState.mail[0];
     Object.assign(mailService,{smtp:true,pop3:true,domain:server.host});
     serviceState.ftp.enabled=true;
     serviceState.ftp.files={'avvisi.txt':'Avvisi di '+server.name+'.'};
-    const files={'index.html':`<main><h1>${server.name}</h1><p>Pagina informativa del server.</p></main>`};
+    const [pageTitle,pageText]=scenario.page??[server.name,'Pagina informativa del server.'];
+    const files={'index.html':`<main><h1>${pageTitle}</h1><p>${pageText}</p></main>`};
     const changed=()=>{if(!done)save();refresh();};
     RZAppServices.mount(content,dns,{
       files,readonly:true,webReadOnly:true,browserReadOnly:true,autoOpenHome:false,prefillAddress:false,resetBrowserOnOpen:true,target:server.host,
       menu,save,refresh,network:{school:{ip:server.ip,label:server.name}},
       webServer:{ip:server.ip,label:server.name},webServices:{http:true,https:false},
       browserDevice:()=>active.name,
-      canLoadPage({protocol,verifyVisit}){
+      remoteSites:new Map([[publicAddress,{files,http:true,https:false}]]),
+      canLoadPage({address,protocol,verifyVisit}){
         if(protocol!=='http:')return true;
-        const allowed=acl.probeService(lab,active,server,'http',verifyVisit&&!done);
+        const {allowed,packet}=course.openPage(lab,scenario,active,server,address,verifyVisit&&!done);
         if(verifyVisit&&!done)changed();
+        if(verifyVisit)showPacket(allowed&&packet);
         return allowed;
       }
     });
     const endpoints={incoming:'pop3.'+server.host,outgoing:'smtp.'+server.host};
     const resolve=name=>RZAppServices.resolveRecords(dns.records,name);
-    const devices=[guest,staff].map(device=>({...device,user:device.id}));
+    const devices=pcs.map(device=>({...device,user:device.id}));
     const openMail=transfer.mountMail(content,mailService,{endpoints,readonly:true,resolve,changed,trigger:menu.trigger,devices});
     const openText=transfer.mountTextEditor(content,serviceState.ftp,{readonly:true,changed,trigger:menu.trigger,devices});
     for(const [id,open] of [['transfer-open-mail',openMail],['transfer-open-text',openText]]){
-      $(id).onclick=()=>{menu.close();open(active===guest?0:1);};
+      $(id).onclick=()=>{menu.close();open(pcs.indexOf(active));};
     }
     function openTransferService(ftp){
       menu.close();
@@ -3290,7 +3519,15 @@
     $('transfer-open-email').onclick=()=>openTransferService(false);
     $('transfer-open-ftp').onclick=()=>openTransferService(true);
     function promptText(){
-      return active===router?acl.routerPrompt(sessions.get(active.id)):active===server?'Server>':'C:\\>';
+      const asked=rules.sessionPrompt?.(sessions.get(active.id),routerName);
+      return asked?asked:active===router?acl.routerPrompt(sessions.get(active.id),routerName):active===server?'Server>':'C:\\>';
+    }
+    // Le password non si leggono né nel campo né nella cronologia.
+    const hidden=()=>Boolean(rules.hidesInput?.(sessions.get(active.id)));
+    function showPrompt(){
+      prompt.textContent=promptText();
+      input.placeholder=/^(?:Username|Password|How many)/.test(prompt.textContent)?'':'Digita un comando';
+      input.classList.toggle('is-password',hidden());
     }
     function select(node,focus=true){
       active=node;
@@ -3307,18 +3544,26 @@
       input.value='';
       output.replaceChildren(...session.lines);
       output.scrollTop=output.scrollHeight;
-      prompt.textContent=promptText();
+      showPrompt();
       if(field){
         $('mission-terminal-title').textContent='Terminale / '+node.name;
         const rows=node===router
-          ?scenario.devices.map(device=>[portStatusLabel('Indirizzo IP',portLabel(device.port)),device.gateway+'/24'])
-          :[['Indirizzo IP',node.ip],['Subnet mask','255.255.255.0'],['Gateway',node.gateway]];
+          ?scenario.devices.map(device=>[portStatusLabel(course.addressLabel(device),portLabel(device.port)),course.routerIp(device)+'/24'])
+          :[[course.addressLabel(node),node.ip],['Subnet mask','255.255.255.0'],['Gateway',node.gateway]];
         $('acl-device-details').replaceChildren(...missionReadOnlyFields(rows));
       }
       if(focus)input.focus({preventScroll:true});
     }
+    // L’indirizzo cambia quando il pacchetto attraversa il router.
+    function showPacket(packet){
+      const note=content.querySelector('.packet-translation');
+      if(!note)return;
+      note.replaceChildren();
+      if(packet)note.append(packet.label+' '+packet.before,
+        Object.assign(document.createElement('strong'),{textContent:' → '+packet.after}));
+    }
     function refresh(){
-      const checks=acl.results(lab,scenario);
+      const checks=rules.results(lab,scenario);
       const next=checks.findIndex(([ok])=>!ok);
       verify.disabled=!done&&next>=0;
       if(field){
@@ -3332,7 +3577,10 @@
         const question=done?schoolReviewInstruction:next<0?'Configurazione verificata. Premi «Verifica» per proseguire.'
           :next===0?scenario.question:(checks[next][2]??checks[next][1]);
         const instruction=$('practice-question');
-        if(instruction.textContent!==question)instruction.textContent=question;
+        if(instruction.textContent!==question){
+          instruction.textContent=question;
+          output.scrollTop=output.scrollHeight;
+        }
         $('acl-feedback').textContent=done?schoolPassedMessage
           :next<0?'Obiettivo raggiunto':`Passaggio ${next+1} di ${checks.length}`;
       }
@@ -3358,8 +3606,11 @@
       input.value='';
       const source=active;
       const session=sessions.get(source.id);
-      session.history.push(command);
-      remember(command);
+      const secret=hidden();
+      if(!secret){
+        session.history.push(command);
+        remember(command);
+      }
       function print(message,className=''){
         const line=Object.assign(document.createElement('p'),{textContent:message,className});
         session.lines.push(line);
@@ -3368,42 +3619,43 @@
           output.scrollTop=output.scrollHeight;
         }
       }
-      print(promptText()+' '+command,'terminal-command');
-      const result=source===router?acl.runRouter(lab,scenario,session,command,readOnly)
-        :source===server&&!/^ipconfig(?:\s+\/all)?$/i.test(command)?'Esegui il collaudo dai PC delle due reti.':acl.runPc(lab,scenario,source,command);
-      prompt.textContent=promptText();
+      print(promptText()+(secret?'':' '+command),'terminal-command');
+      const result=source===router?rules.runRouter(lab,scenario,session,command,readOnly)
+        :source===server&&course.serverHint&&!/^ipconfig(?:\s+\/all)?$/i.test(command)?course.serverHint:rules.runPc(lab,scenario,source,command,session,readOnly);
+      showPrompt();
       if(result?.destination){
         await runPcPing(result.destination,result.ttl,input,print);
         if(!input.isConnected||!$('building-dialog').open)return;
         result.record();
-      }else if(result)print(result);
+      }else if(result)print(result.message??result,/^(?:Pro|Interface) /.test(result)?'dhcp-terminal-table':'');
+      if(source!==router)showPacket(result?.packet);
       if(!done)save();
       refresh();
     };
     $('acl-tools').onclick=()=>{
       openCalculator();
       showCalculatorReference(true);
-      $('cli-acl-tab').click();
+      $(course.tab).click();
     };
     verify.onclick=()=>{
       if(done){closeBuilding();return;}
       if(!refresh())return;
       if(field){
         saved.complete=true;
-        if(index===acl.missions.length-1)saved.medalPending=true;
+        if(index===scenarios.length-1)saved.medalPending=true;
       }else{
         chapter.passed.push(index);
-        if(aclTrained())chapter.westBriefing=true;
+        if(course.trained())course.onTrained?.(chapter);
       }
       save();
-      if(field||aclTrained()){
+      if(field||course.trained()){
         closeBuilding();
         renderShell();
-        if(field&&aclDone(1))showAclCompletion();
+        if(saved.medalPending)course.complete();
         else scheduleAppBriefing();
       }else{
         renderShell();
-        renderAcl();
+        renderRouterLab(course);
         $('show-practice').click();
       }
     };
@@ -3419,9 +3671,38 @@
         delete field.medalPending;
         save();
         renderShell();
+        scheduleAppBriefing();
       });
     },{once:true});
     openPhone(acl.completion,{withHistory:true});
+  }
+  function showNatCompletion(){
+    const field=state.nat.field[0];
+    $('phone-dialog').addEventListener('close',()=>{
+      if(state.nat?.field[0]!==field||!field.medalPending)return;
+      celebrateMedal('nat',()=>{
+        if(state.nat?.field[0]!==field)return;
+        delete field.medalPending;
+        save();
+        renderShell();
+        scheduleAppBriefing();
+      });
+    },{once:true});
+    openPhone(nat.completion,{withHistory:true});
+  }
+  function showSecurityCompletion(){
+    const last=security.missions.length-1;
+    const field=state.security.field[last];
+    $('phone-dialog').addEventListener('close',()=>{
+      if(state.security?.field[last]!==field||!field.medalPending)return;
+      celebrateMedal('sicurezza',()=>{
+        if(state.security?.field[last]!==field)return;
+        delete field.medalPending;
+        save();
+        renderShell();
+      });
+    },{once:true});
+    openPhone(security.completion,{withHistory:true});
   }
 
   function renderTransferSchool(index){
@@ -4019,7 +4300,7 @@
     const sessions=new Map(devices.map(device=>[device.id,{device,lines:[],history:[]}]));
     let selected=sessions.get('pc');
     let routerMode='user', routerPort=routerPorts[0];
-    const routerPrompts={user:'>',privileged:'#',global:'(config)#',port:'(config-if)#'};
+    const routerPrompts={user:'>',privileged:'#',global:'(config)#',port:'(config-if)#',range:'(config-if-range)#'};
     const history=[];
     const remember=setupCommandHistory(input,history);
     const prompt=()=>selected.device.id==='switch'?switchPrompt(switchSession)
@@ -4133,19 +4414,26 @@
         const message=switchCli(switchSession,command);
         if(message)print(message);
       }else if(device.id==='router'){
-        const inConfig=routerMode==='global'||routerMode==='port';
+        const inConfig=['global','port','range'].includes(routerMode);
         const normalized=ciscoCommand(command,inConfig);
         const show=inConfig?normalized.replace(/^do /,''):normalized;
         const port=/^interface gi0\/([01])$/.exec(normalized);
+        const range=inConfig?ReteZeroCli.portRange(normalized,[0,1]):null;
         if(normalized==='enable'&&routerMode==='user')routerMode='privileged';
         else if(normalized==='configure terminal'&&routerMode==='privileged')routerMode='global';
         else if(port&&inConfig){
           routerMode='port';
           routerPort=routerPorts[Number(port[1])];
           selectDevice(device.id,false);
+        }else if(range){
+          if(range.length){
+            routerMode='range';
+            routerPort=routerPorts[range[0]];
+            selectDevice(device.id,false);
+          }else print(ReteZeroCli.invalidRange);
         }else if((normalized==='end'&&inConfig)||normalized==='exit'){
-          const leavingPort=routerMode==='port';
-          routerMode=normalized==='end'?'privileged':{user:'user',privileged:'user',global:'privileged',port:'global'}[routerMode];
+          const leavingPort=['port','range'].includes(routerMode);
+          routerMode=normalized==='end'?'privileged':{user:'user',privileged:'user',global:'privileged',port:'global',range:'global'}[routerMode];
           if(leavingPort){
             routerPort=routerPorts[0];
             selectDevice(device.id,false);
@@ -4468,7 +4756,7 @@
       finish.disabled=!done&&current>=0;
       const selectedName=device==='router'&&!atCentre?lab.hostname:devices.find(([id])=>id===device)[1];
       const routerSession=routerSessions.get(device);
-      const suffix=routerSession?({user:'>',exec:'#',global:'(config)#',port:'(config-if)#',pool:'(dhcp-config)#'})[routerSession.mode]:'>';
+      const suffix=routerSession?({user:'>',exec:'#',global:'(config)#',port:routerSession.range?'(config-if-range)#':'(config-if)#',pool:'(dhcp-config)#'})[routerSession.mode]:'>';
       $('dhcp-prompt').textContent=device==='switch'?switchPrompt(switchSession):selectedName+suffix;
       serverServices?.(device==='server');
       if(switchButton)setDevicePortsOpen(switchButton,device==='switch');
@@ -5072,7 +5360,7 @@
       question.textContent=steps[current][1];
       progress.textContent=`Passaggio ${current+1} di ${steps.length}`;
     }
-    const prompt=()=>selected.pc?'C:\\>':routers[selected.index].name+{user:'>',privileged:'#',global:'(config)#',rip:'(config-router)#',port:'(config-if)#'}[modes[selected.index]];
+    const prompt=()=>selected.pc?'C:\\>':routers[selected.index].name+{user:'>',privileged:'#',global:'(config)#',rip:'(config-router)#',port:'(config-if)#',range:'(config-if-range)#'}[modes[selected.index]];
     const logs=new Map();
     const entries=()=>logs.get(selected)??[];
     function renderOutput(){
@@ -5414,6 +5702,8 @@
       if(!pc&&configMode&&command==='do'&&['show','ping','traceroute'].includes(parts[0])){[command,...parts]=parts;mode='privileged';}
       const args=parts.join(' ');
       const portMatch=!isLab&&!pc&&/^interface gi0\/(\d+)$/.exec([command,...parts].join(' '));
+      const range=!isLab&&!pc&&['global','port','range'].includes(mode)
+        ?ReteZeroCli.portRange([command,...parts].join(' '),interfaces(topology,index).map((_,slot)=>slot)):null;
       const exec=mode==='user'||mode==='privileged';
       const readOnly=isLab&&done();
       const lockedMessage='% Prova già superata. Puoi consultare la configurazione ed eseguire le verifiche.';
@@ -5431,7 +5721,14 @@
       else if(command==='disable'&&!args&&mode==='privileged')modes[index]='user';
       else if(mode==='privileged'&&command==='configure'&&args==='terminal')modes[index]='global';
       else if((command==='exit'||command==='end')&&!args&&mode==='global')modes[index]='privileged';
-      else if(portMatch&&(mode==='global'||mode==='port')){
+      else if(range){
+        if(range.length){
+          activePorts[index]=range[0];
+          modes[index]='range';
+          renderDevice();
+        }else print(ReteZeroCli.invalidRange);
+      }
+      else if(portMatch&&['global','port','range'].includes(mode)){
         const slot=Number(portMatch[1]);
         if(interfaces(topology,index)[slot]){
           activePorts[index]=slot;
@@ -5439,7 +5736,7 @@
           renderDevice();
         }else print('% Interfaccia inesistente su questo router.');
       }
-      else if(mode==='port'&&!args&&(command==='exit'||command==='end')){
+      else if((mode==='port'||mode==='range')&&!args&&(command==='exit'||command==='end')){
         modes[index]=command==='exit'?'global':'privileged';
         activePorts[index]=null;
         renderDevice();
@@ -5600,7 +5897,9 @@
     'data-dhcp-command':dhcpAvailable,
     'data-app-command':appSchoolAvailable,
     'data-transfer-command':transferSchoolAvailable,
-    'data-acl-command':aclAvailable
+    'data-acl-command':aclAvailable,
+    'data-nat-command':natAvailable,
+    'data-security-command':securityAvailable
   };
   function cliReferenceUnlocked(entry){
     return Object.entries(cliReferenceAvailability).every(([attribute,available])=>!entry.hasAttribute(attribute)||available());
@@ -5609,9 +5908,11 @@
   // il banco mostra solo i bit: rete, maschera, broadcast e host li calcola lo studente.
   const calculatorGuided=()=>!districtRestored();
   function openCalculator(example){
-    const aclTab=$('cli-acl-tab');
-    aclTab.hidden=!aclAvailable();
-    if(aclTab.hidden&&aclTab.getAttribute('aria-selected')==='true')$('cli-pc-tab').click();
+    for(const [id,available] of [['cli-acl-tab',aclAvailable],['cli-nat-tab',natAvailable],['cli-security-tab',securityAvailable]]){
+      const tab=$(id);
+      tab.hidden=!available();
+      if(tab.hidden&&tab.getAttribute('aria-selected')==='true')$('cli-pc-tab').click();
+    }
     const reference=$('calc-cli-reference');
     const chapterEntries=Object.keys(cliReferenceAvailability).map(attribute=>'['+attribute+']').join(',');
     for(const entry of reference.querySelectorAll(chapterEntries))entry.hidden=!cliReferenceUnlocked(entry);
@@ -5669,7 +5970,7 @@
       });
     }
   }
-  $('cli-acl-open-pc')?.addEventListener('click',()=>{
+  for(const id of ['cli-acl-open-pc','cli-nat-open-pc','cli-security-open-pc'])$(id)?.addEventListener('click',()=>{
     selectCliTab($('cli-pc-tab'));
     const list=$('cli-pc-commands');
     $('cli-pc-panel').querySelector('[aria-controls="cli-pc-commands"]').click();
@@ -5733,7 +6034,7 @@
   }
   const restartDialog=$('restart-dialog'),restartForm=$('restart-form');
   const confirmRestart=$('confirm-restart');
-  const canRestartChapter=chapter=>['1','2','3','4','5','6','7'].includes(chapter)&&Number(chapter)<=highestChapter();
+  const canRestartChapter=chapter=>['1','2','3','4','5','6','7','8','9'].includes(chapter)&&Number(chapter)<=highestChapter();
   $('reset-progress').addEventListener('click',()=>{
     restartForm.reset();
     confirmRestart.disabled=true;
@@ -5759,6 +6060,24 @@
     phoneHasFinalReport=phoneHasGraduation=false;
     deliveredMessages.clear();
     if(chapter!=='1')restoreChapterPrerequisites(Number(chapter));
+    delete state.security;
+    if(chapter==='9'){
+      resetPhoneRead(security.intro);
+      save();
+      restartDialog.close();
+      renderShell();
+      openPhone(security.intro,{withHistory:true});
+      return;
+    }
+    delete state.nat;
+    if(chapter==='8'){
+      resetPhoneRead(nat.intro);
+      save();
+      restartDialog.close();
+      renderShell();
+      openPhone(nat.intro,{withHistory:true});
+      return;
+    }
     delete state.acl;
     if(chapter==='7'){
       resetPhoneRead(acl.intro);
@@ -5850,6 +6169,8 @@
       transferSchoolAvailable()&&!transferSchoolTrained()&&transferSchoolMessage,
       transferSchoolTrained()&&transferNextMessage(),
       aclAvailable()&&!aclTrained()&&acl.intro,
+      natAvailable()&&!natTrained()&&nat.intro,
+      securityAvailable()&&!securityTrained()&&security.intro,
       state.dhcp?.complete&&!state.dhcp?.marketPoolFixed&&marketRequest,
       resumeDayThree&&!resumeAfterSchool&&schoolUpdate
     ]);
@@ -5859,7 +6180,16 @@
   }
   renderShell();
   if(aclAvailable()&&aclFieldOpen()&&!aclDone(0)&&!state.acl.westLocated)highlightFirstAclMission();
-  if(startChapterFive||startChapterSix||(aclPreview&&!hasSavedCampaign)){
+  // La prova del capitolo parte dalla città con il messaggio di Elena, come nel gioco.
+  if(securityPreview&&securityAvailable()&&!securityPassed()){
+    resetPhoneRead(security.intro);
+    save();
+    openPhone(security.intro,{withHistory:true});
+  }else if(natPreview&&natAvailable()&&!natPassed()){
+    resetPhoneRead(nat.intro);
+    save();
+    openPhone(nat.intro,{withHistory:true});
+  }else if(startChapterFive||startChapterSix||(aclPreview&&!hasSavedCampaign)){
     save();
     openBuilding('school');
   }else if(startChapterFour){
@@ -5883,7 +6213,9 @@
   scheduleFieldDispatch();
   scheduleNextDay();
   if(appMedalPending())showAppFieldCompletion();
-  if(aclDone(1)&&state.acl.field[1].medalPending)showAclCompletion();
+  if(state.security?.field.at(-1)?.medalPending&&securityComplete())showSecurityCompletion();
+  else if(natDone(0)&&state.nat.field[0].medalPending)showNatCompletion();
+  else if(aclDone(1)&&state.acl.field[1].medalPending)showAclCompletion();
   else if(transferSchoolTrained()&&state.transferField?.[1]?.medalPending)showTransferFieldCompletion();
   else if(dhcpMedalPending())showMarketCompletion();
   else if(vlanMedalPending())showVlanCompletion();

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {normalize}=require('../cli.js');
+const {normalize,portRange}=require('../cli.js');
 const exec=command=>normalize(command,false);
 const config=command=>normalize(command,true);
 assert.equal(exec('en'),'enable');
@@ -28,4 +28,12 @@ assert.equal(config('ip access-g 10 out'),'ip access-group 10 out');
 assert.equal(config('rou rip'),'router rip');
 assert.equal(config('no auto'),'no auto-summary');
 assert.equal(config('do sh ip ro'),'do show ip route');
-console.log('Comandi CLI: abbreviazioni verificate.');
+// interface range: stesso intervallo per tutti i router e gli switch.
+for(const command of ['int range gi0/0-1','interface range gi0/0 - 1','int ran g0/0 - g0/1']){
+  assert.deepEqual(portRange(config(command),[0,1]),[0,1],command);
+}
+for(const command of ['int range gi0/0-2','int range gi0/1-0','int range gi0/1-1','int range fa0/0-1','int range']){
+  assert.deepEqual(portRange(config(command),[0,1]),[],command);
+}
+assert.equal(portRange(config('int gi0/0'),[0,1]),null,'la porta singola resta un altro comando');
+console.log('Comandi CLI: abbreviazioni e intervalli di porte verificati.');

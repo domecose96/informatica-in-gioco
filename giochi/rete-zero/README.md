@@ -1,6 +1,6 @@
 # Rete Zero — La città isolata
 
-Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e gli interventi negli edifici di Valle Nord, in sette capitoli.
+Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e gli interventi negli edifici di Valle Nord, in nove capitoli.
 
 ## Percorso
 
@@ -13,6 +13,8 @@ Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e gli int
 | 5 | DNS e HTTP | Mercato (sito), Centro sportivo (DNS) | Tecnico dei servizi applicativi |
 | 6 | Posta (SMTP/POP3) e FTP | Avviso di posta, Piano dei turni FTP | Tecnico di posta e FTP |
 | 7 | ACL standard ed estese, interfaccia e direzione, diagnosi | Archivio riservato, Posta bloccata | Tecnico del controllo degli accessi |
+| 8 | NAT statico, PAT, port forwarding | Il catalogo da casa (Biblioteca) | Tecnico degli indirizzi pubblici |
+| 9 | Accesso protetto, SSH, firewall con stato | La porta dimenticata (Centro reti), Le risposte bloccate (Ospedale) | Tecnico della sicurezza di rete |
 
 Le prove assegnano 25 XP e gli interventi 100 XP, una sola volta. Il titolo sul tesserino è quello dell'ultima medaglia ottenuta. I progressi restano nel browser (`rete-zero-city-v2`); Ricomincia permette di ripartire da un capitolo già raggiunto.
 
@@ -54,6 +56,10 @@ Home torna al laboratorio dei giochi. Come si gioca apre la guida, mentre la not
 `node tests/validate-discovery.cjs`
 
 `node tests/validate-cli.cjs`
+
+`node tests/validate-nat.cjs`
+
+`node tests/validate-security.cjs`
 
 ## Riferimenti
 

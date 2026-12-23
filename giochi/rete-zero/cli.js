@@ -6,6 +6,8 @@
   const ANY = {any: true};
   const END = {};
   const words = (...names) => Object.fromEntries(names.map(name => [name, END]));
+  // Comandi del capitolo 9: non rendono ambigua un’abbreviazione che già funzionava.
+  const late = node => ({...node, late: true});
 
   const SHOW = {
     'running-config': END,
@@ -17,7 +19,10 @@
       dhcp: words('binding', 'pool'),
       'access-lists': ANY,
       protocols: END,
-      rip: words('database')
+      rip: words('database'),
+      nat: words('translations', 'statistics'),
+      inspect: late(words('sessions', 'config', 'interfaces', 'all')),
+      ssh: late(END)
     },
     'access-lists': ANY,
     vlan: words('brief'),
@@ -35,7 +40,8 @@
     ping: ANY,
     traceroute: ANY,
     write: words('memory'),
-    copy: {'running-config': words('startup-config')}
+    copy: {'running-config': words('startup-config')},
+    clear: {ip: {nat: {translation: ANY}}}
   };
   const CONFIG_BODY = {
     hostname: ANY,
@@ -46,8 +52,20 @@
       'helper-address': ANY,
       'access-group': ANY,
       dhcp: {pool: ANY, 'excluded-address': ANY},
-      'default-gateway': ANY
+      'default-gateway': ANY,
+      nat: {inside: {source: {static: ANY, list: ANY}}, outside: END},
+      'domain-name': late(ANY),
+      domain: late({name: ANY}),
+      ssh: late({version: ANY}),
+      inspect: late({name: ANY})
     },
+    enable: late({secret: ANY, password: ANY}),
+    username: late(ANY),
+    crypto: late({key: {generate: {rsa: {'general-keys': {modulus: ANY}, modulus: ANY}}, zeroize: {rsa: END}}}),
+    line: late({console: ANY, vty: ANY}),
+    login: late(words('local')),
+    transport: late({input: words('ssh', 'telnet', 'all', 'none')}),
+    'access-class': late(ANY),
     'access-list': ANY,
     router: words('rip'),
     network: ANY,
@@ -103,10 +121,12 @@
   }
 
   function lookup(node, word) {
-    const keys = Object.keys(node).filter(key => !['any', 'iface', 'range'].includes(key) || node[key] !== true);
+    const keys = Object.keys(node).filter(key => !['any', 'iface', 'range', 'late'].includes(key) || node[key] !== true);
     if (keys.includes(word)) return word;
     const hits = keys.filter(key => key.startsWith(word));
-    return hits.length === 1 ? hits[0] : null;
+    if (hits.length === 1) return hits[0];
+    const known = hits.filter(key => !node[key].late);
+    return known.length === 1 ? known[0] : null;
   }
 
   function expand(tokens, node) {
@@ -152,10 +172,36 @@
       const action = lookup(words('permit', 'deny', 'remark'), out[at + 2].toLowerCase());
       if (action) out[at + 2] = action;
     }
+    // ip nat inside source ...: protocollo, interfaccia e overload seguono argomenti liberi
+    if (out.slice(at, at + 4).join(' ') === 'ip nat inside source') {
+      const rest = out.splice(at + 5);
+      while (rest.length) {
+        const key = lookup(words('tcp', 'udp', 'interface', 'overload'), rest[0].toLowerCase());
+        out.push(key || rest[0]);
+        rest.shift();
+        const iface = key === 'interface' && readIface(rest, 0);
+        if (iface) {
+          out.push(iface[0]);
+          rest.splice(0, iface[1]);
+        }
+      }
+    }
     return out.join(' ');
   }
 
-  const api = {normalize};
+  /* Porte scelte con interface range, dal comando già normalizzato e in minuscolo.
+     available: numeri delle porte presenti. null se il comando è un altro, [] se l'intervallo non è valido. */
+  function portRange(command, available, type = 'gi') {
+    if (!/^interface range(?: |$)/.test(command)) return null;
+    const match = /^interface range ([a-z]+)0\/(\d+) - (\d+)$/.exec(command);
+    if (!match || match[1] !== type) return [];
+    const [first, last] = [Number(match[2]), Number(match[3])];
+    const ports = available.filter(port => port >= first && port <= last);
+    return last > first && ports.length === last - first + 1 ? ports : [];
+  }
+  const invalidRange = '% Intervallo di porte non valido per questo dispositivo.';
+
+  const api = {normalize, portRange, invalidRange};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReteZeroCli = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

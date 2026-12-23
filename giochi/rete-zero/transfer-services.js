@@ -180,7 +180,7 @@
         {name:'PC Centro sportivo',ip:'192.168.175.21',user:'segreteria.sport'},
         {name:'PC Municipio',ip:'192.168.175.22',user:'ufficio'}
       ],
-      notice:['L’avviso che non parte','Il Centro sportivo deve inviare al Municipio un avviso sugli orari. Controlla il DNS, crea la sua casella sul server comunale e fatti confermare la ricezione.','Giorno 07 · 14:00']
+      notice:['L’avviso che non parte','Il Centro sportivo deve inviare al Municipio un avviso sugli orari. Controlla il DNS, crea la sua casella sul server comunale e fatti confermare la ricezione.','Giorno 07 · 14:12']
     },
     {
       site:'rescue',title:'Il piano aggiornato',
@@ -190,10 +190,10 @@
         {name:'PC Segreteria',ip:'192.168.190.21',user:'segreteria'},
         {name:'PC Responsabile',ip:'192.168.190.22',user:'responsabile'}
       ],
-      notice:['Il piano aggiornato','La Protezione civile ha bisogno del nuovo piano dei turni. Verifica che la Segreteria possa solo consultare i file e pubblica il piano con l’account del responsabile.','Giorno 07 · 15:30']
+      notice:['Il piano aggiornato','La Protezione civile ha bisogno del nuovo piano dei turni. Verifica che la Segreteria possa solo consultare i file e pubblica il piano con l’account del responsabile.','Giorno 07 · 15:43']
     }
   ];
-  const fieldDoneMessage=['Interventi Posta e FTP completati','Il Municipio ha confermato l’avviso e la Segreteria della Protezione civile ha scaricato il nuovo piano dei turni. Hai concluso i due interventi.','Giorno 07 · 17:00'];
+  const fieldDoneMessage=['Interventi Posta e FTP completati','Il Municipio ha confermato l’avviso e la Segreteria della Protezione civile ha scaricato il nuovo piano dei turni. Hai concluso i due interventi.','Giorno 07 · 17:09'];
   const fieldMailEndpoints=index=>({incoming:'pop3.'+fieldMissions[index].domain,outgoing:'smtp.'+fieldMissions[index].domain});
   const fieldFtpFiles={initial:'turni.txt',draft:'turni-bozza.txt',published:'turni-aggiornati.txt'};
   const fieldFtpPassword='1234';
