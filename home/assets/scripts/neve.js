@@ -1,5 +1,5 @@
 /* Neve delle feste, solo in home. Compare da sola ogni anno dal 15 dicembre al 15 gennaio, estremi compresi.
-   In basso ci sono un manto di neve in 3D e un pupazzo che segue il mouse.
+   In basso ci sono un manto di neve in 3D, un pupazzo che segue il mouse e un cartello di legno con gli auguri.
    Fiocchi su tre piani di profondità, raffiche di vento e neve che si posa sui pannelli e sul logo.
    Passando il mouse sulla neve posata la si raccoglie in palle di neve. Con le animazioni ridotte resta solo la neve posata, ferma.
    Tutto vive in canvas sopra la pagina che non ricevono clic: nessun elemento della home si sposta. */
@@ -32,8 +32,10 @@ stile.textContent = `
 .neve-scena{position:fixed;left:0;right:0;bottom:-10px;height:0;z-index:22;pointer-events:none}
 .neve-scena canvas{position:absolute;left:0;bottom:0;max-width:none;transition:opacity .6s ease}
 :root[data-theme=dark] .iconbtn.neve-tasto{background:linear-gradient(180deg,#ffffff2e,#ffffff0d 45%,#ffffff05),#1b376e;color:#eaf3ff}
-html:not(.neve-spenta) .site-footer{position:relative;z-index:23}
-html:not(.neve-spenta) .footer-info{padding-left:var(--neve-piede,0)}
+html:not(.neve-spenta) .site-footer{border-bottom:var(--neve-fondo,0) solid transparent;padding-right:var(--neve-tasto,0)}
+html:not(.neve-spenta) .footer-top{flex-shrink:0}
+html:not(.neve-spenta) .footer-info{padding-left:var(--neve-piede,0);line-height:var(--neve-riga,inherit)}
+.neve-scena .neve-cartello{opacity:var(--neve-cartello,1);transition-duration:.25s}
 .neve-spenta :is(.neve-aria,.neve-tetto,.neve-scena canvas){opacity:0}
 .iconbtn.neve-tasto{position:fixed;right:18px;bottom:18px;z-index:30}
 .neve-spenta .neve-tasto svg{opacity:.45}
@@ -168,7 +170,7 @@ function posa() {
   testi = [...document.querySelectorAll('.nav,.hero > div:first-child,.section-head,.entry-copy,.future,.percorso,#progetto,.site-footer')].map(e => {
     const r = e.getBoundingClientRect(), fisso = e === nav, dy = fisso ? 0 : scrollY; return { fisso, x: r.left - 6, y: r.top + dy, X: r.right + 6, Y: r.bottom + dy };
   });
-  alzaTasto();
+  scorri();
 }
 const bordo = t => t.tipo === 'nav' ? t.y : t.y - scrollY;
 const visibile = t => { if (!t.w) return false; if (t.tipo === 'cubo') return scrollY < hero.offsetHeight + 160; const y = bordo(t); return y > -20 && y < A + 30; };
@@ -251,20 +253,21 @@ function spazza(t, x, y) {
 /* ---------- In basso: manto di neve in 3D e pupazzo ----------
    Disegnati in WebGL calcolando luce, ombre e rilievo, poi copiati in canvas normali: il manto si calcola una volta sola,
    il pupazzo solo quando si muove. Senza WebGL la scena non compare e il resto della neve funziona lo stesso.
-   Restano sempre fissi in basso nello schermo, anche scorrendo. In fondo la neve si abbassa di pochi pixel e il piè di pagina le sta davanti,
-   con la scritta accanto al pupazzo: i collegamenti restano leggibili e nessuno spazio viene aggiunto alla pagina. */
+   Restano sempre fissi in basso nello schermo, anche scorrendo. Il piè di pagina le passa dietro come tutto il resto,
+   con la scritta accanto al cartello; la pagina si allunga giusto dell'altezza della neve, così in fondo i collegamenti restano fuori. */
 const RUMORE = `precision highp float;
 float caso(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float rumore(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(caso(i),caso(i+vec2(1,0)),f.x),mix(caso(i+vec2(0,1)),caso(i+vec2(1,1)),f.x),f.y);}
 uniform vec2 misura;uniform float scala;uniform float chiaro;`;
 const MANTO = RUMORE + `
-uniform float fine;uniform vec3 omino;
+uniform float fine;uniform vec3 omino;uniform vec3 palo;
 const float PENDE=.42;
 float quota(vec2 p){
   float lati=exp(-p.x/130.)+exp(-(misura.x-p.x)/110.);
   float h=5.+15.*rumore(vec2(p.x/170.+3.,p.y/46.+4.))+7.*rumore(vec2(p.x/58.,p.y/24.+9.))+2.*rumore(p/15.)+9.*lati;
   float d=length((p-omino.xy)*vec2(1.,1.5))/omino.z;
-  return h+omino.z*.16*exp(-pow(d-1.05,2.)*7.);
+  float c=length((p-palo.xy)*vec2(1.,1.4))/palo.z;
+  return h+omino.z*.16*exp(-pow(d-1.05,2.)*7.)+palo.z*.75*exp(-c*c*1.1);
 }
 void main(){
   vec2 s=gl_FragCoord.xy/scala;float z=-100.,passo=(fine+100.)/72.,prima=z;bool dentro=false;
@@ -277,6 +280,7 @@ void main(){
   vec3 l=normalize(vec3(-.62,.62,-.42));
   float ombra=1.;for(int i=1;i<12;i++){float t=float(i)*4.;vec3 q=vec3(p.x,h,p.y)+l*t;ombra=min(ombra,clamp((q.y-quota(q.xz))/(t*.22)+.75,0.,1.));}
   vec2 o=(p-omino.xy)/omino.z;o.x-=.75;ombra*=1.-.62*exp(-dot(o*vec2(.75,1.5),o*vec2(.75,1.5))*1.3);
+  o=(p-palo.xy)/palo.z;o.x-=1.3;ombra*=1.-.5*exp(-dot(o*vec2(.45,1.3),o*vec2(.45,1.3)));
   float luce=clamp(dot(n,l)*.85+.22,0.,1.)*ombra;
   vec3 buio=mix(vec3(.27,.41,.72),vec3(.61,.74,.96),chiaro),pieno=mix(vec3(.93,.965,1.),vec3(1.),chiaro);
   vec3 c=mix(buio,pieno,smoothstep(.0,.82,luce));
@@ -353,11 +357,80 @@ void main(){
   gl_FragColor=vec4(pow(clamp(u,0.,1.),vec3(.92)),1.);
 }`;
 
+// Cartello: due assi inchiodate a un palo. La scritta è una texture dipinta sul legno.
+const CARTELLO = RUMORE + `
+uniform sampler2D scritta;
+mat2 gira(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float scatola(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
+vec3 asse1(vec3 p){p-=vec3(0.,2.42,.17);p.xy=gira(-.035)*p.xy;return p;}
+vec3 asse2(vec3 p){p-=vec3(.03,1.79,.17);p.xy=gira(.03)*p.xy;return p;}
+vec3 ruota(vec3 p){p.xz=gira(-.2)*p.xz;p.xy=gira(.025)*p.xy;return p;}
+float coltre(vec3 p,float largo,float alto){float x=p.x/largo;float g=alto*(.75+.35*sin(p.x*5.+1.)+.2*sin(p.x*11.));return (length(vec3(max(abs(p.x)-largo+.1,0.),p.y/max(g,.02)*.1,p.z*.62))-.1)*.55;}
+vec2 meno(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec2 scena(vec3 p){
+  p=ruota(p);
+  float vena=.006*sin(p.y*9.+sin(p.y*3.)*2.);
+  vec2 r=vec2(scatola(p-vec3(vena,1.2,0),vec3(.115,1.64,.1),.03),1.);
+  vec3 a=asse1(p),b=asse2(p);
+  float ta=.02*sin(a.y*17.)+.012*sin(a.y*41.),tb=.02*sin(b.y*15.+2.)+.012*sin(b.y*37.);
+  r=meno(r,vec2(scatola(a-vec3(ta,0,0),vec3(1.32,.285,.065),.03),2.));
+  r=meno(r,vec2(scatola(b-vec3(tb,0,0),vec3(1.27,.285,.065),.03),3.));
+  float chiodo=min(length(vec3(abs(a.x)-1.2,a.y,a.z-.065)),length(vec3(abs(b.x)-1.15,b.y,b.z-.065)))-.035;
+  r=meno(r,vec2(chiodo,4.));
+  float neve=min(coltre(a-vec3(0,.3,0),1.3,.1),coltre(b-vec3(-.75,.295,.03),.34,.05));
+  neve=min(neve,length((p-vec3(0,2.86,0))*vec3(1.,1.35,1.))-.17);
+  return meno(r,vec2(neve+.004*sin(p.x*37.)*sin(p.z*31.),5.));
+}
+void main(){
+  vec2 s=(gl_FragCoord.xy/misura-vec2(.5,0.))*vec2(3.2*misura.x/misura.y,3.2);
+  vec3 o=vec3(s.x,s.y+.61,4.),v=normalize(vec3(0,-.14,-1.));
+  float t=2.8;vec2 q;bool preso=false;
+  for(int i=0;i<90;i++){q=scena(o+v*t);if(q.x<.0025){preso=true;break;}t+=q.x*.8;if(t>6.)break;}
+  if(!preso){gl_FragColor=vec4(0);return;}
+  vec3 p=o+v*t;vec2 e=vec2(.004,-.004);
+  vec3 n=normalize(e.xyy*scena(p+e.xyy).x+e.yyx*scena(p+e.yyx).x+e.yxy*scena(p+e.yxy).x+e.xxx*scena(p+e.xxx).x);
+  vec3 l=normalize(vec3(-.62,.68,.55));
+  float ombra=1.,d=.04;for(int i=0;i<18;i++){float h=scena(p+n*.02+l*d).x;ombra=min(ombra,9.*h/d);d+=clamp(h,.03,.2);if(ombra<.02||d>2.4)break;}ombra=clamp(ombra,0.,1.);
+  float occ=clamp(1.-1.6*((.08-scena(p+n*.08).x)+.6*(.2-scena(p+n*.2).x)),.3,1.);
+  vec3 w=ruota(p),c=vec3(.95,.97,1.);float m=q.y;
+  if(m<3.5){
+    vec2 g=m<1.5?w.yx:(m<2.5?asse1(w).xy:asse2(w).xy+vec2(7.,3.));
+    float onde=rumore(vec2(g.x*1.3,g.y*7.)),anelli=.5+.5*sin((g.y*26.+onde*9.)+g.x*.8),fibra=rumore(vec2(g.x*5.,g.y*70.));
+    c=mix(vec3(.30,.16,.075),vec3(.56,.33,.16),anelli*.55+fibra*.45);
+    if(m<1.5)c*=.78;
+    if(m>1.5&&n.z>.5){
+      vec2 u=(m<2.5?asse1(w).xy/vec2(1.32,.285):asse2(w).xy/vec2(1.27,.285))*.5+.5;
+      u.y=u.y*.5+(m<2.5?.5:0.);
+      float testo=texture2D(scritta,u).a,bordo=texture2D(scritta,u+vec2(-.006,.018)).a;
+      c*=1.-.55*bordo*(1.-testo);
+      c=mix(c,vec3(1.45,1.36,1.18)*(.9+.1*fibra),testo);
+    }
+  }else if(m<4.5)c=vec3(.16,.17,.21);
+  float dif=clamp(dot(n,l)*.86+.14,0.,1.)*mix(.15,1.,ombra);
+  vec3 sole=mix(vec3(.98,.97,.95),vec3(1.02,1.,.97),chiaro),cielo=mix(vec3(.23,.37,.70),vec3(.56,.68,.92),chiaro);
+  if(m<4.5)cielo=mix(cielo,vec3(.62),.55);
+  vec3 u=c*(sole*dif*.95+cielo*(.62+.38*n.y)*occ);
+  u+=c*pow(1.-max(0.,dot(n,-v)),3.)*max(0.,n.x+.2)*vec3(1.,.55,.25)*mix(.6,.2,chiaro);
+  gl_FragColor=vec4(pow(clamp(u,0.,1.),vec3(.92)),1.);
+}`;
+function dipingiScritta() {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1024; c.height = 512;
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = "900 200px ui-rounded,'Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif";
+  ['BUONE', 'FESTE'].forEach((parola, i) => { // ogni parola riempie la sua asse, qualunque carattere ci sia nel computer
+    const m = g.measureText(parola), alta = m.actualBoundingBoxAscent;
+    g.setTransform(690 / m.width, 0, 0, 158 / alta, 512, i * 256 + 128 + 79); g.fillText(parola, 0, 0);
+  });
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  for (const lato of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, lato, gl.CLAMP_TO_EDGE);
+}
+
 const vetrina = crea('div', 'neve-scena', document.body);
 vetrina.setAttribute('aria-hidden', 'true');
-const [manto, omino, davanti] = ['', 'neve-omino', ''].map(c => crea('canvas', c, vetrina));
+const [manto, cartello, omino, davanti] = ['', 'neve-cartello', 'neve-omino', ''].map(c => crea('canvas', c, vetrina));
 const forno = document.createElement('canvas');
-let gl = null, disegni = null, scenaPronta = false, scenaL = 0, omoT = 0, omoL = 0, omoA = 0, vivo = false;
+let gl = null, disegni = null, scenaPronta = false, scenaL = 0, omoT = 0, omoL = 0, omoA = 0, vivo = false, copre = false;
 const testa = { x: 0, y: 0, mx: 0, my: 0, saluto: 0, ciglia: 1, cambio: 0, batte: 3, saluta: 1.2, fino: 3.4, firma: '', colpo: 0 };
 
 function programma(sorgente) {
@@ -385,18 +458,38 @@ function allestisci() {
   if (!gl) return;
   const stretto = L <= 900, q = Math.min(devicePixelRatio || 1, 2), w = document.documentElement.clientWidth, h = 104, qm = Math.min(q, 4096 / w);
   omoA = stretto ? 96 : 134; omoL = Math.round(omoA * .86); scenaL = w;
-  const x = stretto ? 54 : stringi((w - 1190) / 4 + 42, 62, 120), fondoOmo = 25, z = 30;
+  const x = stretto ? 54 : stringi((w - 1190) / 4 + 42, 62, 120), fondoOmo = 25, z = 30, unita = omoA / 3.2 * (stretto ? .78 : .68), cartL = Math.round(unita * 3.1), cartA = Math.round(unita * 3.2), cartX = Math.round(x + omoA * .36 + unita * 1.4);
   for (const c of [manto, davanti]) { c.width = Math.round(w * qm); c.height = Math.round(h * qm); c.style.width = w + 'px'; c.style.height = h + 'px'; }
   omino.width = Math.round(omoL * q); omino.height = Math.round(omoA * q);
   omino.style.cssText = `width:${omoL}px;height:${omoA}px;left:${x - omoL / 2}px;bottom:${fondoOmo}px`;
-  const comuni = fine => ({ misura: () => [w, h], scala: () => [qm], fine: () => [fine], omino: () => [x, z, omoA * .24] });
-  cuoci(disegni.manto, manto, w, h, qm, comuni(70)); cuoci(disegni.manto, davanti, w, h, qm, comuni(z - 6)); pupazzo(); leggiProfilo(w, h);
-  if (piede?.querySelector('.footer-info')) { // sugli schermi larghi la scritta del piè di pagina parte a destra del pupazzo
+  cartello.width = Math.round(cartL * q); cartello.height = Math.round(cartA * q);
+  cartello.style.cssText = `width:${cartL}px;height:${cartA}px;left:${cartX - cartL / 2}px;bottom:${fondoOmo - 9}px`;
+  const comuni = fine => ({ misura: () => [w, h], scala: () => [qm], fine: () => [fine], omino: () => [x, z, omoA * .24], palo: () => [cartX, z, unita * .3] });
+  cuoci(disegni.manto, manto, w, h, qm, comuni(70)); cuoci(disegni.manto, davanti, w, h, qm, comuni(z - 6));
+  cuoci(disegni.cartello, cartello, cartL, cartA, q * 2, { misura: (W, H) => [W, H] }); pupazzo(); leggiProfilo(w, h);
+  // Il tasto resta fermo nell'angolo: se serve, «Torna all'inizio» gli lascia il posto.
+  radice.style.setProperty('--neve-tasto', piede && w > 650 ? Math.max(0, Math.round(piede.getBoundingClientRect().right - tasto.offsetLeft + 12)) + 'px' : '0px');
+  if (piede?.querySelector('.footer-info')) { // sugli schermi larghi la scritta del piè di pagina parte a destra del cartello
 const info = piede.querySelector('.footer-info'), rientro = v => radice.style.setProperty('--neve-piede', v + 'px');
-    rientro(0); const alta = info.offsetHeight;
-    if (w > 650) { rientro(Math.max(0, Math.round(x + omoL * .44 - piede.getBoundingClientRect().left))); if (info.offsetHeight > alta) rientro(0); } // se andrebbe a capo resta dov'è
+    const lato = piede.getBoundingClientRect().left, entra = da => {
+      rientro(0); const alta = info.offsetHeight; rientro(Math.max(0, Math.round(da - lato)));
+      const righe = [...info.querySelectorAll('a')].map(a => a.getBoundingClientRect().top);
+      return info.offsetHeight <= alta && Math.max(...righe) - Math.min(...righe) < 5;
+    };
+    radice.style.removeProperty('--neve-riga');
+    copre = w <= 650 || !entra(cartX + unita * 1.5); // se non c'è posto il cartello sparisce in fondo alla pagina
+    if (w <= 650) rientro(0);
+    else if (copre && !entra(x + omoL * .44)) radice.style.setProperty('--neve-riga', '2.9'); // va a capo accanto al pupazzo, con le righe ben staccate
   }
-  abbassa();
+  if (piede) {
+    radice.style.setProperty('--neve-fondo', '0px'); let manca = 0;
+    for (const a of piede.querySelectorAll('a')) { // quanto manca perché ogni collegamento stia sopra la neve
+      const b = a.getBoundingClientRect(), neve = Math.max(0, ...profilo.slice(Math.max(0, Math.floor(b.left / 6)), Math.ceil(b.right / 6) + 1)) - 10;
+      manca = Math.max(manca, neve + 10 - (radice.scrollHeight - scrollY - b.bottom));
+    }
+    radice.style.setProperty('--neve-fondo', Math.ceil(manca) + 'px');
+  }
+  velaCartello();
 }
 // Se la scheda grafica è lenta il pupazzo resta fermo.
 function provaScheda() {
@@ -409,7 +502,7 @@ function preparaScena() {
   if (gl || scenaPronta) return;
   try {
     gl = forno.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return;
-    disegni = { manto: programma(MANTO), omino: programma(PUPAZZO) };
+    disegni = { manto: programma(MANTO), omino: programma(PUPAZZO), cartello: programma(CARTELLO) }; dipingiScritta();
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     allestisci();
@@ -417,11 +510,8 @@ function preparaScena() {
   } catch (e) { gl = null; vetrina.remove(); }
 }
 forno.addEventListener('webglcontextlost', () => { gl = null; });
-function abbassa() {
-  if (!gl || !piede) return;
-  const fine = scrollY + Math.max(...[...piede.querySelectorAll('a')].map(a => a.getBoundingClientRect().bottom)), resto = radice.scrollHeight - innerHeight - scrollY;
-  const giu = stringi(50 - (radice.scrollHeight - fine), 0, 32) * stringi(1 - resto / 90, 0, 1);
-  calata = giu; vetrina.style.transform = giu ? `translateY(${giu.toFixed(1)}px)` : '';
+function velaCartello() {
+  if (gl && piede) radice.style.setProperty('--neve-cartello', copre ? stringi((radice.scrollHeight - innerHeight - scrollY - 60) / 80, 0, 1).toFixed(2) : 1);
 }
 // Il pupazzo segue il mouse, saluta quando ci si avvicina e, se nessuno si muove, si guarda intorno.
 function anima(dt) {
@@ -441,7 +531,7 @@ function anima(dt) {
 /* ---------- Palle di neve ----------
    Muovendo il mouse lungo un bordo innevato nasce una palla che gli rotola insieme, raccoglie la neve e cresce.
    Cade quando il mouse si ferma, torna indietro o fa clic, e anche se si allontana dal bordo o arriva in fondo; poi si pianta nel manto e piano affonda. */
-let palle = [], grumo = 0, soglia = 130, profilo = null, calata = 0, rotola = null;
+let palle = [], grumo = 0, soglia = 130, profilo = null, rotola = null;
 function lanciaPalla(x, y, area) {
   if (palle.length > 26) return;
   const r = stringi(Math.sqrt(area / Math.PI) * caso(.95, 1.2), 4.5, 14);
@@ -478,7 +568,7 @@ function leggiProfilo(w, h) {
   const g = c.getContext('2d'); g.drawImage(manto, 0, 0, n, h); const d = g.getImageData(0, 0, n, h).data;
   profilo = Array.from({ length: n }, (_, x) => { let y = 0; while (y < h && d[(y * n + x) * 4 + 3] < 128) y++; return h - y; });
 }
-const suolo = x => A + 10 + calata - profilo[stringi(Math.floor(x / 6), 0, profilo.length - 1)];
+const suolo = x => A + 10 - profilo[stringi(Math.floor(x / 6), 0, profilo.length - 1)];
 function colpisciPupazzo(p) {
   if (!scenaPronta || p.vy < 0) return false;
   const r = omino.getBoundingClientRect(), cx = r.left + r.width / 2;
@@ -498,7 +588,7 @@ function muoviPalle(dt, scatto) {
       if (p.y + p.r * .45 > terra && p.vy > 0) {
         p.y = terra - p.r * .45;
         if (p.salti-- > 0 && p.vy > 380) { schizzo(p, 5); p.vy *= -.24; p.vx *= .5; }
-        else { schizzo(p, 6 + p.r * .8); p.posata = .001; p.quota = terra - A - calata; }
+        else { schizzo(p, 6 + p.r * .8); p.posata = .001; p.quota = terra - A; }
       }
     }
     return p.x > -60 && p.x < L + 60 && p.y < A + 60;
@@ -509,7 +599,7 @@ function disegnaPalle() {
     const r = p.r * dpr; let y = p.y;
     aria.globalAlpha = 1; aria.setTransform(1, 0, 0, 1, 0, 0);
     if (p.posata) {
-      const linea = A + calata + p.quota; y = linea - p.r * .45 + Math.max(0, p.posata - p.resta) / 2.5 * p.r * 1.7; // affonda piano
+      const linea = A + p.quota; y = linea - p.r * .45 + Math.max(0, p.posata - p.resta) / 2.5 * p.r * 1.7; // affonda piano
       const o = Math.max(0, 1 - Math.max(0, p.posata - p.resta) / 2.2);
       aria.globalAlpha = .5 * o; aria.drawImage(figure.ombra, (p.x - p.r * .7) * dpr, (linea - p.r * .5) * dpr, r * 3.1, r * 1.1);
       aria.save(); aria.globalAlpha = 1; aria.beginPath(); aria.ellipse(p.x * dpr, linea * dpr, r * 1.3, r * .34, 0, 0, Math.PI); aria.lineTo((p.x - p.r * 1.3) * dpr, 0); aria.lineTo((p.x + p.r * 1.3) * dpr, 0); aria.closePath(); aria.clip();
@@ -608,14 +698,13 @@ function scrivi() {
   radice.classList.toggle('neve-spenta', !accesa); tasto.title = accesa ? 'Spegni la neve' : 'Accendi la neve'; tasto.setAttribute('aria-label', tasto.title);
 }
 let attesa = 0;
-function togli() { ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('scroll', alzaTasto); for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); tetti.length = 0; }
+function togli() { ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('scroll', scorri); for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); tetti.length = 0; }
 tasto.onclick = () => {
   accesa = !accesa; try { localStorage.setItem(CHIAVE, accesa ? 'si' : 'no'); } catch (e) {}
   clearTimeout(attesa); scrivi(); if (accesa) avvia(); else attesa = setTimeout(ferma, 650);
 };
-// In fondo alla pagina il tasto sale, così non copre i collegamenti del piè di pagina.
-function alzaTasto() {
-  abbassa(); const su = piede ? Math.max(0, innerHeight - piede.getBoundingClientRect().top - 6) : 0; tasto.style.transform = su ? `translateY(${-su}px)` : '';
+function scorri() {
+  velaCartello();
   // L'ombra della barra in alto ingrigirebbe la neve: i cumuli le stanno sopra finché non ci scorrono sotto.
   const sotto = nav.getBoundingClientRect().bottom + 16;
   for (const t of tetti) if (t.tipo === 'pannello') t.c.classList.toggle('sopra', t.y - scrollY > sotto);
@@ -628,7 +717,7 @@ prepara(); scrivi();
 tema.observe(radice, { attributes: true, attributeFilter: ['data-theme'] });
 addEventListener('pointermove', muovi, { passive: true });
 addEventListener('pointerdown', faiClic, { passive: true });
-addEventListener('scroll', alzaTasto, { passive: true });
+addEventListener('scroll', scorri, { passive: true });
 addEventListener('resize', () => { if (giro && (innerWidth !== L || Math.abs(innerHeight - A) > 120)) misura(); posa(); if (scenaPronta && document.documentElement.clientWidth !== scenaL) { L = innerWidth; allestisci(); } });
 calmo.addEventListener('change', () => { if (accesa) avvia(); });
 if (accesa) avvia(); else posa();
