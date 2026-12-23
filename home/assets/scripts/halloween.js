@@ -37,8 +37,10 @@ stile.textContent = `
 .foglie-scena .foglie-lume{transition:none;border-radius:50%;background:radial-gradient(closest-side,#ffa53c9c,#ff7a1f4d 42%,#ff6a1000);mix-blend-mode:screen}
 :root[data-theme=light] .foglie-lume{background:radial-gradient(closest-side,#ffb0528c,#ff9a3c33 45%,#ff8a2000);mix-blend-mode:normal}
 :root[data-theme=dark] .iconbtn.foglie-tasto{background:linear-gradient(180deg,#ffffff2e,#ffffff0d 45%,#ffffff05),#1b376e;color:#eaf3ff}
-html:not(.foglie-spente) .site-footer{position:relative;z-index:23}
-html:not(.foglie-spente) .footer-info{padding-left:var(--foglie-piede,0)}
+html:not(.foglie-spente) .site-footer{border-bottom:var(--foglie-fondo,0) solid transparent}
+.site-footer{padding-right:var(--foglie-tasto,0)}
+.footer-top{flex-shrink:0}
+html:not(.foglie-spente) .footer-info{padding-left:var(--foglie-piede,0);line-height:var(--foglie-riga,inherit)}
 .foglie-spente :is(.foglie-aria,.foglie-tetto,.foglie-scena>*){opacity:0!important}
 .iconbtn.foglie-tasto{position:fixed;right:18px;bottom:18px;z-index:30}
 .foglie-spente .foglie-tasto svg{opacity:.45}
@@ -197,7 +199,9 @@ function posa() {
   testi = [...document.querySelectorAll('.nav,.hero > div:first-child,.section-head,.entry-copy,.future,.percorso,#progetto,.site-footer')].map(e => {
     const r = e.getBoundingClientRect(), fisso = e === nav, dy = fisso ? 0 : scrollY; return { fisso, x: r.left - 6, y: r.top + dy, X: r.right + 6, Y: r.bottom + dy };
   });
-  alzaTasto();
+  // Il tasto resta fermo nell'angolo, anche a effetto spento: se serve, «Torna all'inizio» gli lascia il posto.
+  radice.style.setProperty('--foglie-tasto', piede && innerWidth > 650 ? Math.max(0, Math.round(piede.getBoundingClientRect().right - tasto.offsetLeft + 12)) + 'px' : '0px');
+  scorri();
 }
 const bordo = t => t.tipo === 'nav' ? t.y : t.y - scrollY;
 const visibile = t => { if (!t.w) return false; if (t.tipo === 'cubo') return scrollY < hero.offsetHeight + 160; const y = bordo(t); return y > -20 && y < A + 30; };
@@ -261,7 +265,7 @@ function muoviMulinello(dt) {
 
 /* ---------- In basso: tappeto di foglie e zucca ----------
    Il tappeto si dipinge una volta sola, dal fondo al primo piano. La zucca è in WebGL e si ridisegna solo quando cambia.
-   Senza WebGL resta il tappeto. In fondo alla pagina il tappeto si abbassa e il piè di pagina gli sta davanti. */
+   Senza WebGL resta il tappeto. Il piè di pagina passa dietro al tappeto, che resta fermo. */
 const ZUCCA = `precision highp float;
 uniform vec2 misura,sguardo;uniform float chiaro,ciglia,fiamma,riso;
 mat2 gira(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -329,7 +333,7 @@ const vetrina = crea('div', 'foglie-scena', document.body);
 vetrina.setAttribute('aria-hidden', 'true');
 const [tappeto, zucca, davanti] = ['', 'foglie-zucca', ''].map(c => crea('canvas', c, vetrina)), lume = crea('div', 'foglie-lume', vetrina);
 const forno = document.createElement('canvas');
-let gl = null, disegno = null, scenaPronta = false, scenaL = 0, calata = 0, profilo = null, zuccaX = 0, zuccaL = 0, zuccaA = 0, zuccaT = 0, vivo = false;
+let gl = null, disegno = null, scenaPronta = false, scenaL = 0, profilo = null, zuccaX = 0, zuccaL = 0, zuccaA = 0, zuccaT = 0, vivo = false;
 const testa = { x: .25, y: 0, mx: .25, my: 0, ciglia: 1, batte: 3, cambio: 0, riso: 0, fiamma: 1, colpo: 0, firma: '' };
 
 function programma(sorgente) {
@@ -376,10 +380,13 @@ function allestisci() {
   const info = piede?.querySelector('.footer-info');
   if (info) { // sugli schermi larghi la scritta del piè di pagina parte a destra della zucca
     const rientro = m => radice.style.setProperty('--foglie-piede', m + 'px');
-    rientro(0); const alta = info.offsetHeight;
-    if (w > 650 && gl) { rientro(Math.max(0, Math.round(zuccaX + zuccaL * .56 - piede.getBoundingClientRect().left))); if (info.offsetHeight > alta) rientro(0); }
+    rientro(0); radice.style.removeProperty('--foglie-riga'); const alta = info.offsetHeight;
+    if (w > 650 && gl) {
+      rientro(Math.max(0, Math.round(zuccaX + zuccaL * .56 - piede.getBoundingClientRect().left))); const righe = [...info.querySelectorAll('a')].map(a => a.getBoundingClientRect().top);
+      if (info.offsetHeight > alta || Math.max(...righe) - Math.min(...righe) > 4) radice.style.setProperty('--foglie-riga', '2.9'); // se va a capo, righe ben staccate
+    }
   }
-  abbassa();
+  liberaPiede(scenaL <= 650 && gl ? [tappeto, davanti, zucca] : [tappeto, davanti]);
 }
 function preparaScena() {
   if (scenaPronta) return;
@@ -400,11 +407,18 @@ function provaScheda() { // se la scheda grafica è lenta la zucca resta ferma
   vivo = costo < 14;
 }
 forno.addEventListener('webglcontextlost', () => { gl = null; });
-function abbassa() {
-  if (!scenaPronta || !piede) return;
-  const fine = scrollY + Math.max(...[...piede.querySelectorAll('a')].map(a => a.getBoundingClientRect().bottom)), resto = radice.scrollHeight - innerHeight - scrollY;
-  calata = stringi(48 - (radice.scrollHeight - fine), 0, 34) * stringi(1 - resto / 90, 0, 1);
-  vetrina.style.transform = calata ? `translateY(${calata.toFixed(1)}px)` : '';
+// Il piè di pagina passa dietro alla scena: la pagina si allunga giusto quanto serve perché in fondo i collegamenti restino fuori.
+function liberaPiede(strati) {
+  if (!piede) return;
+  const n = Math.ceil(scenaL / 6), alto = 220, c = document.createElement('canvas'), g = c.getContext('2d'), base = vetrina.getBoundingClientRect().bottom; c.width = n; c.height = alto;
+  for (const s of strati) { const r = s.getBoundingClientRect(); g.drawImage(s, r.left / 6, alto - (base - r.top), r.width / 6, r.height); }
+  const d = g.getImageData(0, 0, n, alto).data, cima = x => { let y = 0; while (y < alto && d[(y * n + x) * 4 + 3] < 120) y++; return alto - y - 10; };
+  radice.style.setProperty('--foglie-fondo', '0px'); let manca = 0;
+  for (const a of piede.querySelectorAll('a')) {
+    const b = a.getBoundingClientRect(), vuoto = radice.scrollHeight - scrollY - b.bottom;
+    for (let x = Math.max(0, Math.floor(b.left / 6)); x <= Math.min(n - 1, Math.floor(b.right / 6)); x++) manca = Math.max(manca, cima(x) + 8 - vuoto);
+  }
+  radice.style.setProperty('--foglie-fondo', Math.ceil(manca) + 'px');
 }
 // La zucca segue il mouse; se ci si avvicina la fiamma si alza e il sorriso si allarga.
 function anima(dt) {
@@ -427,10 +441,10 @@ function muoviLibere(dt, scatto, vento) {
     n.fase += dt * 5; const plana = Math.cos(n.fase);
     n.vy += (n.vy < 0 ? 420 : 260) * dt; n.vy *= Math.exp(-dt * 1.9); n.vx += (vento + plana * 95 - n.vx) * (1 - Math.exp(-dt * 1.7));
     n.x += n.vx * dt; n.y += n.vy * dt - scatto; n.spin += n.rota * dt * .6; n.piega += n.capriola * dt * .75;
-    if (gl && n.vy > 0 && Math.abs(n.x - zuccaX) < zuccaL * .33 && n.y > A - zuccaA * .72 + calata && n.y < A - zuccaA * .4) { n.vx = (n.x < zuccaX ? -1 : 1) * 130; n.vy = -30; testa.colpo = tempo + .3; } // rimbalza sulla zucca, che strizza gli occhi
+    if (gl && n.vy > 0 && Math.abs(n.x - zuccaX) < zuccaL * .33 && n.y > A - zuccaA * .72 && n.y < A - zuccaA * .4) { n.vx = (n.x < zuccaX ? -1 : 1) * 130; n.vy = -30; testa.colpo = tempo + .3; } // rimbalza sulla zucca, che strizza gli occhi
     if (profilo && n.vy > 0) {
-      const terra = A + 10 + calata - profilo(n.x) + n.fondo;
-      if (n.y > terra) { n.y = terra; n.posata = .001; n.quota = terra - A - calata; n.piega = Math.cos(n.piega) < 0 ? Math.PI - caso(.7, 1.15) : caso(.7, 1.15); n.asse = caso(-.4, .4); }
+      const terra = A + 10 - profilo(n.x) + n.fondo;
+      if (n.y > terra) { n.y = terra; n.posata = .001; n.quota = terra - A; n.piega = Math.cos(n.piega) < 0 ? Math.PI - caso(.7, 1.15) : caso(.7, 1.15); n.asse = caso(-.4, .4); }
     }
     return n.x > -80 && n.x < L + 80 && n.y < A + 80;
   });
@@ -438,7 +452,7 @@ function muoviLibere(dt, scatto, vento) {
 function disegnaLibere() {
   for (const n of libere) {
     if (!n.posata) { aria.globalAlpha = 1; disegna(aria, n, n.x, n.y, n.r, dpr); continue; }
-    const o = stringi((n.resta + 1.5 - n.posata) / 1.5, 0, 1), y = A + calata + n.quota;
+    const o = stringi((n.resta + 1.5 - n.posata) / 1.5, 0, 1), y = A + n.quota;
     aria.globalAlpha = .45 * o; disegna(aria, n, n.x + 1.5, y + 3, n.r * 1.05, dpr, foglie[n.specie].ombra); aria.globalAlpha = o; disegna(aria, n, n.x, y, n.r, dpr);
   }
   aria.globalAlpha = 1; for (const n of gira) disegna(aria, n, n.x, n.y, n.r, dpr);
@@ -512,16 +526,14 @@ function avvia() {
 function scrivi() { radice.classList.toggle('foglie-spente', !accesa); tasto.title = accesa ? 'Spegni le foglie' : 'Accendi le foglie'; tasto.setAttribute('aria-label', tasto.title); }
 let attesa = 0;
 function togli() {
-  ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('scroll', alzaTasto); removeEventListener('resize', adatta);
-  for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); tetti.length = 0; accesa = false;
+  ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('scroll', scorri); removeEventListener('resize', adatta);
+  for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); radice.style.removeProperty('--foglie-tasto'); tetti.length = 0; accesa = false;
 }
 tasto.onclick = () => {
   accesa = !accesa; try { localStorage.setItem(CHIAVE, accesa ? 'si' : 'no'); } catch (e) {}
   clearTimeout(attesa); scrivi(); if (accesa) avvia(); else attesa = setTimeout(ferma, 650);
 };
-// In fondo alla pagina il tasto sale, così non copre i collegamenti del piè di pagina.
-function alzaTasto() {
-  abbassa(); const su = piede ? Math.max(0, innerHeight - piede.getBoundingClientRect().top - 6) : 0; tasto.style.transform = su ? `translateY(${-su}px)` : '';
+function scorri() {
   const sotto = nav.getBoundingClientRect().bottom + 16;
   for (const t of tetti) if (t.tipo === 'pannello') t.c.classList.toggle('sopra', t.y - scrollY > sotto);
 }
@@ -537,7 +549,7 @@ prepara(); scrivi();
 tema.observe(radice, { attributes: true, attributeFilter: ['data-theme'] });
 addEventListener('pointermove', muovi, { passive: true });
 addEventListener('pointerdown', faiClic, { passive: true });
-addEventListener('scroll', alzaTasto, { passive: true });
+addEventListener('scroll', scorri, { passive: true });
 addEventListener('resize', adatta);
 calmo.addEventListener('change', () => { if (accesa) avvia(); });
 if (accesa) avvia(); else posa();

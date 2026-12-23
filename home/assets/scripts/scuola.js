@@ -35,8 +35,10 @@ stile.textContent = `
 .aula-scena{position:fixed;left:0;right:0;bottom:-10px;height:0;z-index:22;pointer-events:none}
 .aula-scena>*{position:absolute;left:0;bottom:0;max-width:none;transition:opacity .6s ease}
 :root[data-theme=dark] .iconbtn.aula-tasto{background:linear-gradient(180deg,#ffffff2e,#ffffff0d 45%,#ffffff05),#1b376e;color:#eaf3ff}
-html:not(.aula-spenti) .site-footer{position:relative;z-index:23}
-html:not(.aula-spenti) .footer-info{padding-left:var(--aula-piede,0)}
+html:not(.aula-spenti) .site-footer{border-bottom:var(--aula-fondo,0) solid transparent}
+.site-footer{padding-right:var(--aula-tasto,0)}
+.footer-top{flex-shrink:0}
+html:not(.aula-spenti) .footer-info{padding-left:var(--aula-piede,0);line-height:var(--aula-riga,inherit)}
 .aula-spenti :is(.aula-aria,.aula-tetto,.aula-scena>*){opacity:0!important}
 .iconbtn.aula-tasto{position:fixed;right:18px;bottom:18px;z-index:30}
 .aula-spenti .aula-tasto svg{opacity:.45}
@@ -135,12 +137,13 @@ function scriviNota() {
   nota = { c, w: w + 24, h: h + 30, cx: 34, cy: cy + 10, eta: 0 };
 }
 let lampada = null;
-const doveLampada = () => { const s = gufoA * .20; return { s, x: gufoX + 2, y: A - PIANO * scala - gufoA * .90 + calata - 4 }; }; // il piede della lampadina
+const inFondo = () => radice.scrollHeight - innerHeight - scrollY < 74;
+const doveLampada = () => { const s = gufoA * .20; return { s, x: gufoX + 2, y: A - PIANO * scala - gufoA * .90 - 4 }; }; // il piede della lampadina
 const sullaLampada = (x, y) => { if (!lampada || lampada.eta > 12.4) return false; const p = doveLampada(); return Math.abs(x - p.x) < p.s * 1.1 && y < p.y + 6 && y > p.y - p.s * 2.4; };
-const sulGufo = (x, y) => !!gl && Math.abs(x - gufoX) < gufoA * .42 && y > A - PIANO * scala - gufoA * .92 + calata && y < A - PIANO * scala * .4 + calata;
+const sulGufo = (x, y) => !!gl && Math.abs(x - gufoX) < gufoA * .42 && y > A - PIANO * scala - gufoA * .92 && y < A - PIANO * scala * .4;
 function muoviLampada(dt) {
-  if (!lampada) { if (nota || !gl || calata || (prossima -= dt) > 0) return; lampada = { eta: 0 }; molla.v = -4; gufoGioia = tempo + .9; }
-  const n = lampada; if (calata > 6) n.eta = Math.max(n.eta, 12.4); n.eta += dt; const t = n.eta; if (t > 13) { lampada = null; prossima = caso(9, 17); return; }
+  if (!lampada) { if (nota || !gl || inFondo() || (prossima -= dt) > 0) return; lampada = { eta: 0 }; molla.v = -4; gufoGioia = tempo + .9; }
+  const n = lampada; if (inFondo()) n.eta = Math.max(n.eta, 12.4); n.eta += dt; const t = n.eta; if (t > 13) { lampada = null; prossima = caso(9, 17); return; }
   const { s, x, y } = doveLampada(), e = Math.min(1, t / .5), k = (1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2) * (1 - stringi((t - 12.4) / .6, 0, 1)), su = y - 3 - 3 * Math.sin(t * 2.6), cy = su - s * 1.25, luce = .82 + .18 * Math.sin(t * 4.2), a = .07 * Math.sin(t * 2.1) + (t % 3.4 < .5 ? .16 * Math.sin(t % 3.4 * 38) * (1 - t % 3.4 * 2) : 0); // ogni tanto si scuote per farsi notare
   if (k <= .01) return; aria.setTransform(dpr, 0, 0, dpr, 0, 0); const r = s * 2.5 * k, g = aria.createRadialGradient(x, cy, s * .2, x, cy, r); g.addColorStop(0, `rgba(255,214,90,${.62 * luce})`); g.addColorStop(.45, `rgba(255,190,60,${.22 * luce})`); g.addColorStop(1, 'rgba(255,190,60,0)'); aria.fillStyle = g; aria.fillRect(x - r, cy - r, r * 2, r * 2);
   aria.strokeStyle = chiaro ? '#e89a12' : '#ffd95e'; aria.lineCap = 'round'; aria.lineWidth = 2.4; for (let i = 0; i < 7; i++) { const b = -Math.PI / 2 + (i - 3) * .56, d = s * (.84 + .06 * Math.sin(t * 5 + i)) * k, l = s * (.22 + .08 * Math.sin(t * 5 + i * 1.7)) * k; aria.globalAlpha = .55 + .4 * luce; aria.beginPath(); aria.moveTo(x + Math.cos(b) * d, cy + Math.sin(b) * d); aria.lineTo(x + Math.cos(b) * (d + l), cy + Math.sin(b) * (d + l)); aria.stroke(); }
@@ -149,9 +152,9 @@ function muoviLampada(dt) {
 function proposito() { if (lampada) { const p = doveLampada(); spolvera(p.x, p.y - p.s * 1.2, 18, 170, ['#ffd23f', '#fff1a8', '#ff9f43']); lampada = null; } if (!nota || nota.eta > 1.8) scriviNota(); gufoGioia = tempo + 1.3; molla.v = -5; }
 function muoviNota(dt) {
   if (!nota) return;
-  const n = nota; if (calata > 6) n.eta = Math.max(n.eta, 4.6); n.eta += dt; // in fondo alla pagina lascia liberi i collegamenti
+  const n = nota; if (inFondo()) n.eta = Math.max(n.eta, 4.6); n.eta += dt; // in fondo alla pagina lascia liberi i collegamenti
   const t = n.eta; if (t > 5.2) { nota = null; prossima = caso(9, 17); return; }
-  const e = Math.min(1, t / .55), k = 1 + 2.4 * (e - 1) ** 3 + 1.4 * (e - 1) ** 2, via = stringi((t - 4.6) / .6, 0, 1), s = Math.max(.01, k * (.96 + .04 * (1 - via))), bx = gufoX, by = A - PIANO * scala - gufoA * .80 + calata, a = -.05 + .025 * Math.sin(t * 2) - (1 - e) * .5;
+  const e = Math.min(1, t / .55), k = 1 + 2.4 * (e - 1) ** 3 + 1.4 * (e - 1) ** 2, via = stringi((t - 4.6) / .6, 0, 1), s = Math.max(.01, k * (.96 + .04 * (1 - via))), bx = gufoX, by = A - PIANO * scala - gufoA * .80, a = -.05 + .025 * Math.sin(t * 2) - (1 - e) * .5;
   const x = Math.max(n.w / 2 - 4, bx + 10) * e + bx * (1 - e), y = by - (n.h * .5 + 8) * k - via * 26; aria.globalAlpha = (1 - via) * Math.min(1, t * 6); const c = Math.cos(a) * s * dpr, r = Math.sin(a) * s * dpr;
   aria.setTransform(c, r, -r, c, x * dpr, y * dpr); aria.drawImage(n.c, -n.w / 2, -n.h / 2, n.w, n.h);
   const v = stringi((t - 1.3) / .4, 0, 1); if (v) { if (!n.fatto) { n.fatto = true; gufoGioia = Math.max(gufoGioia, tempo + 1); } const px = n.cx - n.w / 2, py = n.cy - n.h / 2; aria.strokeStyle = '#12a36d'; aria.lineWidth = 3.6; aria.lineCap = aria.lineJoin = 'round'; aria.beginPath(); aria.moveTo(px - 6, py - 1); const u = Math.min(1, v * 2.6); aria.lineTo(px - 6 + 6 * u, py - 1 + 7 * u); if (v > .385) { const z = (v - .385) / .615; aria.lineTo(px + 13 * z, py + 6 - 18 * z); } aria.stroke(); }
@@ -207,7 +210,9 @@ function posa() {
   testi = [...document.querySelectorAll('.nav,.hero > div:first-child,.section-head,.entry-copy,.future,.percorso,#progetto,.site-footer')].map(e => {
     const r = e.getBoundingClientRect(), fisso = e === nav, dy = fisso ? 0 : scrollY; return { fisso, x: r.left - 6, y: r.top + dy, X: r.right + 6, Y: r.bottom + dy };
   });
-  alzaTasto();
+  // Il tasto resta fermo nell'angolo, anche a effetto spento: se serve, «Torna all'inizio» gli lascia il posto.
+  radice.style.setProperty('--aula-tasto', piede && innerWidth > 650 ? Math.max(0, Math.round(piede.getBoundingClientRect().right - tasto.offsetLeft + 12)) + 'px' : '0px');
+  scorri();
 }
 const bordo = t => t.tipo === 'nav' ? t.y : t.y - scrollY;
 const visibile = t => { if (!t.w) return false; if (t.tipo === 'cubo') return scrollY < hero.offsetHeight + 160; const y = bordo(t); return y > -20 && y < A + 30; };
@@ -445,7 +450,7 @@ const vetrina = crea('div', 'aula-scena', document.body);
 vetrina.setAttribute('aria-hidden', 'true');
 const [banco, gran, davanti] = ['', 'aula-gufo', ''].map(c => crea('canvas', c, vetrina)), forno = document.createElement('canvas');
 const PIANO = 30, ALTO = 52, ALTOCOSE = 170;
-let gl = null, disegno = null, scenaPronta = false, scenaL = 0, scala = 1, calata = 0, gufoX = 90, gufoA = 126, gufoT = 0, gufoGioia = 0, vivo = false, sulBanco = [];
+let gl = null, disegno = null, scenaPronta = false, scenaL = 0, scala = 1, gufoX = 90, gufoA = 126, gufoT = 0, gufoGioia = 0, vivo = false, sulBanco = [];
 let piroetta = 0;
 const molla = { y: 0, v: 0 }, testa = { x: .25, y: 0, mx: .25, my: 0, ciglia: 1, batte: 3, cambio: 0, riso: 0, sx: 0, dx: 0, firma: '' };
 function programma(sorgente) {
@@ -482,8 +487,11 @@ function allestisci() {
   sulBanco = (stretto ? [['mela', 1, .58, 50], ['gomma', 0, .58, 40, 34]] : [['matita', 0, .23, 66], ['libri', 1, .49, 78], ['mela', 0, .49, 54, 54], ['gomma', 0, .49, 44, 98], ['barattolo', 2, .785, 72], ['matita', 1, .785, 60, -62]]).map(([tipo, t, x, r, dx = 0]) => ({ tipo, t, x: scenaL * x + dx, r, y: 0, v: 0 }));
   dipingiBanco(qm); dipingiCose(); mettiGufo(); if (gl) accendi();
   const info = piede?.querySelector('.footer-info');
-  if (info) { const rientro = m => radice.style.setProperty('--aula-piede', m + 'px'); rientro(0); const alta = info.offsetHeight; if (scenaL > 650 && gl) { rientro(Math.max(0, Math.round(gufoX + gufoA * .62 - piede.getBoundingClientRect().left))); if (info.offsetHeight > alta) rientro(0); } }
-  abbassa();
+  if (info) { const rientro = m => radice.style.setProperty('--aula-piede', m + 'px'); rientro(0); radice.style.removeProperty('--aula-riga'); const alta = info.offsetHeight; if (scenaL > 650 && gl) {
+      rientro(Math.max(0, Math.round(gufoX + gufoA * .62 - piede.getBoundingClientRect().left))); const righe = [...info.querySelectorAll('a')].map(a => a.getBoundingClientRect().top);
+      if (info.offsetHeight > alta || Math.max(...righe) - Math.min(...righe) > 4) radice.style.setProperty('--aula-riga', '2.9'); // se va a capo, righe ben staccate
+    } }
+  liberaPiede(scenaL <= 650 && gl ? [banco, davanti, gran] : [banco, davanti]);
 }
 function preparaScena() {
   if (scenaPronta) return;
@@ -500,11 +508,18 @@ function provaScheda() { // se la scheda grafica è lenta il gufetto resta fermo
   vivo = costo < 14;
 }
 forno.addEventListener('webglcontextlost', () => { gl = null; });
-function abbassa() {
-  if (!scenaPronta || !piede) return;
-  const fine = scrollY + Math.max(...[...piede.querySelectorAll('a')].map(a => a.getBoundingClientRect().bottom)), resto = radice.scrollHeight - innerHeight - scrollY;
-  calata = stringi(48 - (radice.scrollHeight - fine), 0, 34) * stringi(1 - resto / 90, 0, 1);
-  vetrina.style.transform = calata ? `translateY(${calata.toFixed(1)}px)` : '';
+// Il piè di pagina passa dietro alla scena: la pagina si allunga giusto quanto serve perché in fondo i collegamenti restino fuori.
+function liberaPiede(strati) {
+  if (!piede) return;
+  const n = Math.ceil(scenaL / 6), alto = 220, c = document.createElement('canvas'), g = c.getContext('2d'), base = vetrina.getBoundingClientRect().bottom; c.width = n; c.height = alto;
+  for (const s of strati) { const r = s.getBoundingClientRect(); g.drawImage(s, r.left / 6, alto - (base - r.top), r.width / 6, r.height); }
+  const d = g.getImageData(0, 0, n, alto).data, cima = x => { let y = 0; while (y < alto && d[(y * n + x) * 4 + 3] < 120) y++; return alto - y - 10; };
+  radice.style.setProperty('--aula-fondo', '0px'); let manca = 0;
+  for (const a of piede.querySelectorAll('a')) {
+    const b = a.getBoundingClientRect(), vuoto = radice.scrollHeight - scrollY - b.bottom;
+    for (let x = Math.max(0, Math.floor(b.left / 6)); x <= Math.min(n - 1, Math.floor(b.right / 6)); x++) manca = Math.max(manca, cima(x) + 8 - vuoto);
+  }
+  radice.style.setProperty('--aula-fondo', Math.ceil(manca) + 'px');
 }
 // Il gufetto gira la testa verso il mouse, segue gli aeroplanini lanciati e saluta con un'ala; con un clic fa un giro completo con la testa.
 function anima(dt) {
@@ -555,16 +570,14 @@ function avvia() {
 function scrivi() { radice.classList.toggle('aula-spenti', !accesa); tasto.title = accesa ? 'Spegni il ritorno a scuola' : 'Accendi il ritorno a scuola'; tasto.setAttribute('aria-label', tasto.title); }
 let attesa = 0;
 function togli() {
-  ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('click', fermaClic, true); removeEventListener('scroll', alzaTasto); removeEventListener('resize', adatta);
-  for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); tetti.length = 0; accesa = false;
+  ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('click', fermaClic, true); removeEventListener('scroll', scorri); removeEventListener('resize', adatta);
+  for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); radice.style.removeProperty('--aula-tasto'); tetti.length = 0; accesa = false;
 }
 tasto.onclick = () => {
   accesa = !accesa; try { localStorage.setItem(CHIAVE, accesa ? 'si' : 'no'); } catch (e) {}
   clearTimeout(attesa); scrivi(); if (accesa) avvia(); else attesa = setTimeout(ferma, 650);
 };
-// In fondo alla pagina il tasto sale, così non copre i collegamenti del piè di pagina.
-function alzaTasto() {
-  abbassa(); const su = piede ? Math.max(0, innerHeight - piede.getBoundingClientRect().top - 6) : 0; tasto.style.transform = su ? `translateY(${-su}px)` : '';
+function scorri() {
   const sotto = nav.getBoundingClientRect().bottom + 16;
   for (const t of tetti) if (t.tipo === 'pannello') t.c.classList.toggle('sopra', t.y - scrollY > sotto);
 }
@@ -581,7 +594,7 @@ tema.observe(radice, { attributes: true, attributeFilter: ['data-theme'] });
 addEventListener('pointermove', muovi, { passive: true });
 addEventListener('pointerdown', faiClic, { passive: true });
 addEventListener('click', fermaClic, true);
-addEventListener('scroll', alzaTasto, { passive: true });
+addEventListener('scroll', scorri, { passive: true });
 addEventListener('resize', adatta);
 calmo.addEventListener('change', () => { if (accesa) avvia(); });
 if (accesa) avvia(); else posa();

@@ -37,8 +37,10 @@ stile.textContent = `
 .mare-scena{position:fixed;left:0;right:0;bottom:-10px;height:0;z-index:22;pointer-events:none}
 .mare-scena>*{position:absolute;left:0;bottom:0;max-width:none;transition:opacity .6s ease}
 :root[data-theme=dark] .iconbtn.mare-tasto{background:linear-gradient(180deg,#ffffff2e,#ffffff0d 45%,#ffffff05),#1b376e;color:#eaf3ff}
-html:not(.mare-spenti) .site-footer{position:relative;z-index:23}
-html:not(.mare-spenti) .footer-info{padding-left:var(--mare-piede,0)}
+html:not(.mare-spenti) .site-footer{border-bottom:var(--mare-fondo,0) solid transparent}
+.site-footer{padding-right:var(--mare-tasto,0)}
+.footer-top{flex-shrink:0}
+html:not(.mare-spenti) .footer-info{padding-left:var(--mare-piede,0);line-height:var(--mare-riga,inherit)}
 .mare-spenti :is(.mare-aria,.mare-tetto,.mare-scena>*){opacity:0!important}
 .iconbtn.mare-tasto{position:fixed;right:18px;bottom:18px;z-index:30}
 .mare-spenti .mare-tasto svg{opacity:.45}
@@ -251,7 +253,9 @@ function posa() {
   testi = [...document.querySelectorAll('.nav,.hero > div:first-child,.section-head,.entry-copy,.future,.percorso,#progetto,.site-footer')].map(e => {
     const r = e.getBoundingClientRect(), fisso = e === nav, dy = fisso ? 0 : scrollY; return { fisso, x: r.left - 6, y: r.top + dy, X: r.right + 6, Y: r.bottom + dy };
   });
-  alzaTasto();
+  // Il tasto resta fermo nell'angolo, anche a effetto spento: se serve, «Torna all'inizio» gli lascia il posto.
+  radice.style.setProperty('--mare-tasto', piede && innerWidth > 650 ? Math.max(0, Math.round(piede.getBoundingClientRect().right - tasto.offsetLeft + 12)) + 'px' : '0px');
+  scorri();
 }
 const bordo = t => t.tipo === 'nav' ? t.y : t.y - scrollY;
 const visibile = t => { if (!t.w) return false; if (t.tipo === 'cubo') return scrollY < hero.offsetHeight + 160; const y = bordo(t); return y > -20 && y < A + 30; };
@@ -303,7 +307,7 @@ function muovi(e) {
         for (let k = 0, n = Math.ceil(passo / 22); k < n; k++) spazza(t, topo.x + dx * (k + 1) / n, by, Math.min(6, 1.5 + passo * .12));
       }
       if (profilo) { // il mouse muove l'acqua
-        const y = A + 10 + calata - profilo(e.clientX); if (e.clientY > y - 12) {
+        const y = A + 10 - profilo(e.clientX); if (e.clientY > y - 12) {
           for (let k = 0, n = Math.ceil(passo / 12); k < n; k++) spinta(topo.x + dx * k / n, stringi(topo.vy * .22 + Math.abs(topo.vx) * .10, -230, 230) / Math.sqrt(n), 16);
           if (Math.abs(e.clientY - y) < 26) for (let i = 0; i < Math.min(5, passo / 14); i++) goccia(e.clientX + caso(-8, 8), y - 2, topo.vx * .22 + caso(-60, 60), -caso(60, 150) - Math.abs(topo.vx) * .09, caso(1.2, 3));
         }
@@ -345,7 +349,7 @@ function muoviMare(dt) {
   }
 }
 function tuffo(x, r, vel) { // schizzo quando qualcosa entra in acqua
-  const y = A + 10 + calata - profilo(x), f = stringi(vel / 600, .15, 1.4); spinta(x, 270 * f * Math.min(1.5, r / 26), r * .9 + 5);
+  const y = A + 10 - profilo(x), f = stringi(vel / 600, .15, 1.4); spinta(x, 270 * f * Math.min(1.5, r / 26), r * .9 + 5);
   for (let i = 0, n = Math.round((8 + r * .8) * f); i < n; i++) { const k = caso(-1, 1); goccia(x + k * r * .9, y - 2, k * caso(60, 210) * f, -caso(130, 430) * f * (1 - Math.abs(k) * .45), caso(.9, 3.1) * Math.min(1.2, .6 + r / 60)); }
 }
 function strada(g, h, altezza, da = 0, a = scenaL) { g.beginPath(); g.moveTo(da, h); for (let x = da; x < a + CELLA; x += CELLA) g.lineTo(x, h - altezza(x)); g.lineTo(a + CELLA, h); g.closePath(); }
@@ -386,7 +390,7 @@ let salto = null, prossimo = 9;
 function muoviPalle(dt, scatto) {
   const ora = performance.now(), vivo = ora - topo.t < 80, destra = L - 74; // mai davanti al tasto che spegne l'effetto
   for (const p of palle) {
-    p.eta += dt; const y = A + 10 + calata - profilo(p.x), giu = p.y + p.r * .62 - y; p.vy += 1150 * dt; p.y -= p.nuota ? 0 : scatto;
+    p.eta += dt; const y = A + 10 - profilo(p.x), giu = p.y + p.r * .62 - y; p.vy += 1150 * dt; p.y -= p.nuota ? 0 : scatto;
     if (giu > 0 && tempo > (p.salta || 0)) {
       if (!p.dentro) { p.dentro = p.nuota = true; if (p.vy > 90) { tuffo(p.x, p.r, p.vy); p.colpi = 0; } }
       const k = stringi(giu / p.r, 0, 1.5), pende = (profilo(p.x + 9) - profilo(p.x - 9)) / 18;
@@ -396,7 +400,7 @@ function muoviPalle(dt, scatto) {
     } else { if (p.dentro && giu < -16) p.dentro = false; p.rota += (p.vx / p.r * .7 - p.rota) * Math.min(1, dt * 2); }
     p.schiaccia += (1 - p.schiaccia) * Math.min(1, dt * 9);
     // Il granchio lo rilancia con le chele.
-    if (gl && p.vy > 0 && !p.dentro && Math.abs(p.x - granX) < granA * .5 && p.y > A + 10 + calata - spiaggia(granX) - granA * .74 - p.r * .4) { p.vy = -caso(520, 640); p.vx = caso(170, 290); p.schiaccia = .78; granGioia = tempo + 1.3; granColpo = tempo + .3; brilla(p.x, p.y + p.r * .6, 8, p.r * .5); }
+    if (gl && p.vy > 0 && !p.dentro && Math.abs(p.x - granX) < granA * .5 && p.y > A + 10 - spiaggia(granX) - granA * .74 - p.r * .4) { p.vy = -caso(520, 640); p.vx = caso(170, 290); p.schiaccia = .78; granGioia = tempo + 1.3; granColpo = tempo + .3; brilla(p.x, p.y + p.r * .6, 8, p.r * .5); }
     // Anche il mouse lo può colpire, se arriva veloce: piano no, così si riesce a cliccarlo.
     if (vivo && p.eta > .6 && tempo > (p.colpito || 0)) { const dx = p.x - topo.x, dy = p.y - topo.y, d = Math.hypot(dx, dy) || 1, v = Math.hypot(topo.vx, topo.vy); if (d < p.r + 10 && v > 650) { const f = Math.min(620, 150 + v * .55); p.vx = dx / d * f * .7 + topo.vx * .22; p.vy = Math.min(-170, dy / d * f + topo.vy * .25 - 150); p.vy = Math.max(p.vy, -820); p.schiaccia = .82; p.colpito = tempo + .16; } }
     p.x += p.vx * dt; p.y += p.vy * dt; p.ang += p.rota * dt;
@@ -411,7 +415,7 @@ function muoviPalle(dt, scatto) {
     if (s.t > s.dura + .5) salto = null;
   }
 }
-const rotta = (s, t) => [s.x + s.l * s.corsa * t, A + 10 + calata - 48 * scala - (s.alto * t - s.g * t * t / 2)];
+const rotta = (s, t) => [s.x + s.l * s.corsa * t, A + 10 - 48 * scala - (s.alto * t - s.g * t * t / 2)];
 function disegnaDelfino(g, q, oy) { // a fette lungo la traiettoria: così il corpo si piega nel salto
   const s = salto, N = 40, k = s.lungo / 150, tempi = new Array(N), v = t => Math.hypot(s.corsa, s.alto - s.g * t), fetta = 360 / N * k, meta = Math.round(187 / 360 * N);
   tempi[meta] = s.t; for (let i = meta + 1; i < N; i++) tempi[i] = tempi[i - 1] + fetta / v(tempi[i - 1]); for (let i = meta - 1; i >= 0; i--) tempi[i] = tempi[i + 1] - fetta / v(tempi[i + 1]); // fette alla stessa distanza
@@ -422,15 +426,15 @@ function disegnaDelfino(g, q, oy) { // a fette lungo la traiettoria: così il co
 }
 let mezzoPieno = false;
 function disegnaMezzo() { // tra le onde lontane e quella davanti
-  const q = mezzo.width / scenaL, g = mezzo.getContext('2d'), oy = ALTOMEZZO - (A + 10 + calata), cima = -oy + 60, giu = palle.filter(p => p.y > cima);
+  const q = mezzo.width / scenaL, g = mezzo.getContext('2d'), oy = ALTOMEZZO - (A + 10), cima = -oy + 60, giu = palle.filter(p => p.y > cima);
   if (mezzoPieno) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, mezzo.width, mezzo.height); } mezzoPieno = giu.length > 0 || !!salto;
   if (salto) disegnaDelfino(g, q, oy); for (const p of giu) disegnaPallone(g, p, q, oy);
   for (const p of palle) if (p.y <= cima) disegnaPallone(aria, p, dpr);
 }
 function muoviGocce(dt, scatto) {
   aria.setTransform(dpr, 0, 0, dpr, 0, 0); aria.globalAlpha = .92; aria.fillStyle = chiaro ? '#4cc3ee' : '#c4f3ff';
-  gocce = gocce.filter(p => { p.vy += 980 * dt; p.x += p.vx * dt; p.y += p.vy * dt - scatto; if (p.vy > 0 && p.y > A + 10 + calata - profilo(p.x)) { if (p.r > 2) spinta(p.x, p.r * 7, 6); return false; } const l = Math.min(2.2, 1 + Math.hypot(p.vx, p.vy) / 420), a = Math.atan2(p.vy, p.vx); aria.beginPath(); aria.ellipse(p.x, p.y, p.r * l, p.r / Math.sqrt(l), a, 0, TAU); aria.fill(); return p.x > -40 && p.x < L + 40; });
-  aria.globalAlpha = 1; granelli = granelli.filter(p => { p.vy += 900 * dt; p.vx *= Math.exp(-dt * .8); p.x += p.vx * dt; p.y += p.vy * dt - scatto; if (p.y > A + 10 + calata - Math.max(profilo(p.x), spiaggia(p.x))) { if (Math.random() < .3) spinta(p.x, 9, 5); return false; } aria.fillStyle = RENA[p.tinta]; aria.fillRect(p.x, p.y, p.r, p.r); return true; });
+  gocce = gocce.filter(p => { p.vy += 980 * dt; p.x += p.vx * dt; p.y += p.vy * dt - scatto; if (p.vy > 0 && p.y > A + 10 - profilo(p.x)) { if (p.r > 2) spinta(p.x, p.r * 7, 6); return false; } const l = Math.min(2.2, 1 + Math.hypot(p.vx, p.vy) / 420), a = Math.atan2(p.vy, p.vx); aria.beginPath(); aria.ellipse(p.x, p.y, p.r * l, p.r / Math.sqrt(l), a, 0, TAU); aria.fill(); return p.x > -40 && p.x < L + 40; });
+  aria.globalAlpha = 1; granelli = granelli.filter(p => { p.vy += 900 * dt; p.vx *= Math.exp(-dt * .8); p.x += p.vx * dt; p.y += p.vy * dt - scatto; if (p.y > A + 10 - Math.max(profilo(p.x), spiaggia(p.x))) { if (Math.random() < .3) spinta(p.x, 9, 5); return false; } aria.fillStyle = RENA[p.tinta]; aria.fillRect(p.x, p.y, p.r, p.r); return true; });
   scintille = scintille.filter(p => { p.eta += dt; p.x += p.vx * dt; p.y += p.vy * dt - scatto; p.vx *= Math.exp(-dt * 3); p.vy = p.vy * Math.exp(-dt * 3) + 60 * dt; return p.eta < p.vita; });
   aria.fillStyle = chiaro ? '#ffa800' : '#fff2b0'; for (const p of scintille) { const k = Math.sin(Math.PI * p.eta / p.vita) * p.r; aria.setTransform(k * dpr, 0, 0, k * dpr, p.x * dpr, p.y * dpr); aria.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8, d = i % 2 ? .24 : 1; aria.lineTo(Math.cos(a) * d, Math.sin(a) * d); } aria.closePath(); aria.fill(); }
 }
@@ -716,7 +720,7 @@ const vetrina = crea('div', 'mare-scena', document.body);
 vetrina.setAttribute('aria-hidden', 'true');
 const [fondo, gran, mezzo, davanti] = ['', 'mare-gran', '', ''].map(c => crea('canvas', c, vetrina)), riva = document.createElement('canvas');
 const forno = document.createElement('canvas');
-let gl = null, disegno = null, scenaPronta = false, scenaL = 0, calata = 0, profilo = null, granX = 90, granA = 0, granT = 0, granMeta = 90, granPasso = 0, granVa = 0, granGioia = 0, granColpo = 0, vivo = false;
+let gl = null, disegno = null, scenaPronta = false, scenaL = 0, profilo = null, granX = 90, granA = 0, granT = 0, granMeta = 90, granPasso = 0, granVa = 0, granGioia = 0, granColpo = 0, vivo = false;
 const testa = { x: .25, y: 0, mx: .25, my: 0, ciglia: 1, batte: 3, cambio: 0, riso: 0, chela: .3, sx: .15, dx: .15, firma: '' };
 function programma(sorgente) {
   const p = gl.createProgram();
@@ -750,10 +754,13 @@ function allestisci() {
   const info = piede?.querySelector('.footer-info');
   if (info) { // sugli schermi larghi la scritta del piè di pagina parte a destra della spiaggia
     const rientro = m => radice.style.setProperty('--mare-piede', m + 'px');
-    rientro(0); const alta = info.offsetHeight;
-    if (scenaL > 650 && gl) { rientro(Math.max(0, Math.round(rivaX - 10 - piede.getBoundingClientRect().left))); if (info.offsetHeight > alta) rientro(0); }
+    rientro(0); radice.style.removeProperty('--mare-riga'); const alta = info.offsetHeight;
+    if (scenaL > 650 && gl) {
+      rientro(Math.max(0, Math.round(rivaX - 10 - piede.getBoundingClientRect().left))); const righe = [...info.querySelectorAll('a')].map(a => a.getBoundingClientRect().top);
+      if (info.offsetHeight > alta || Math.max(...righe) - Math.min(...righe) > 4) radice.style.setProperty('--mare-riga', '2.9'); // se va a capo, righe ben staccate
+    }
   }
-  abbassa();
+  liberaPiede(scenaL <= 650 && gl ? [fondo, davanti, gran] : [fondo, davanti]);
 }
 function preparaScena() {
   if (scenaPronta) return;
@@ -774,11 +781,19 @@ function provaScheda() { // se la scheda grafica è lenta il granchio resta ferm
   vivo = costo < 14;
 }
 forno.addEventListener('webglcontextlost', () => { gl = null; });
-function abbassa() {
-  if (!scenaPronta || !piede) return;
-  const fine = scrollY + Math.max(...[...piede.querySelectorAll('a')].map(a => a.getBoundingClientRect().bottom)), resto = radice.scrollHeight - innerHeight - scrollY;
-  calata = stringi(48 - (radice.scrollHeight - fine), 0, 34) * stringi(1 - resto / 90, 0, 1);
-  vetrina.style.transform = calata ? `translateY(${calata.toFixed(1)}px)` : '';
+// Il piè di pagina passa dietro alla scena: la pagina si allunga giusto quanto serve perché in fondo i collegamenti restino fuori.
+function liberaPiede(strati) {
+  if (!piede) return;
+  const n = Math.ceil(scenaL / 6), alto = 220, c = document.createElement('canvas'), g = c.getContext('2d'), base = vetrina.getBoundingClientRect().bottom; c.width = n; c.height = alto;
+  for (const s of strati) { const r = s.getBoundingClientRect(); g.drawImage(s, r.left / 6, alto - (base - r.top), r.width / 6, r.height); }
+  // 36 punti in più: lo spazio dei palloni che galleggiano.
+  const d = g.getImageData(0, 0, n, alto).data, cima = x => { let y = 0; while (y < alto && d[(y * n + x) * 4 + 3] < 120) y++; return alto - y - 10; };
+  radice.style.setProperty('--mare-fondo', '0px'); let manca = 0;
+  for (const a of piede.querySelectorAll('a')) {
+    const b = a.getBoundingClientRect(), vuoto = radice.scrollHeight - scrollY - b.bottom;
+    for (let x = Math.max(0, Math.floor(b.left / 6)); x <= Math.min(n - 1, Math.floor(b.right / 6)); x++) manca = Math.max(manca, cima(x) + 8 + 36 * scala - vuoto);
+  }
+  radice.style.setProperty('--mare-fondo', Math.ceil(manca) + 'px');
 }
 // Il granchio segue il mouse camminando di lato, saluta se ci si avvicina e rilancia i palloni.
 function anima(dt) {
@@ -840,16 +855,14 @@ function avvia() {
 function scrivi() { radice.classList.toggle('mare-spenti', !accesa); tasto.title = accesa ? 'Spegni l\'estate' : 'Accendi l\'estate'; tasto.setAttribute('aria-label', tasto.title); }
 let attesa = 0;
 function togli() {
-  ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('click', fermaClic, true); removeEventListener('scroll', alzaTasto); removeEventListener('resize', adatta);
-  for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); tetti.length = 0; accesa = false;
+  ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('click', fermaClic, true); removeEventListener('scroll', scorri); removeEventListener('resize', adatta);
+  for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); radice.style.removeProperty('--mare-tasto'); tetti.length = 0; accesa = false;
 }
 tasto.onclick = () => {
   accesa = !accesa; try { localStorage.setItem(CHIAVE, accesa ? 'si' : 'no'); } catch (e) {}
   clearTimeout(attesa); scrivi(); if (accesa) avvia(); else attesa = setTimeout(ferma, 650);
 };
-// In fondo alla pagina il tasto sale, così non copre i collegamenti del piè di pagina.
-function alzaTasto() {
-  abbassa(); const su = piede ? Math.max(0, innerHeight - piede.getBoundingClientRect().top - 6) : 0; tasto.style.transform = su ? `translateY(${-su}px)` : '';
+function scorri() {
   const sotto = nav.getBoundingClientRect().bottom + 16;
   for (const t of tetti) if (t.tipo === 'pannello') t.c.classList.toggle('sopra', t.y - scrollY > sotto);
 }
@@ -866,7 +879,7 @@ tema.observe(radice, { attributes: true, attributeFilter: ['data-theme'] });
 addEventListener('pointermove', muovi, { passive: true });
 addEventListener('pointerdown', faiClic, { passive: true });
 addEventListener('click', fermaClic, true);
-addEventListener('scroll', alzaTasto, { passive: true });
+addEventListener('scroll', scorri, { passive: true });
 addEventListener('resize', adatta);
 calmo.addEventListener('change', () => { if (accesa) avvia(); });
 if (accesa) avvia(); else posa();
