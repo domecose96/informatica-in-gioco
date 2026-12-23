@@ -32,8 +32,9 @@ stile.textContent = `
 .neve-scena{position:fixed;left:0;right:0;bottom:-10px;height:0;z-index:22;pointer-events:none}
 .neve-scena canvas{position:absolute;left:0;bottom:0;max-width:none;transition:opacity .6s ease}
 :root[data-theme=dark] .iconbtn.neve-tasto{background:linear-gradient(180deg,#ffffff2e,#ffffff0d 45%,#ffffff05),#1b376e;color:#eaf3ff}
-html:not(.neve-spenta) .site-footer{border-bottom:var(--neve-fondo,0) solid transparent;padding-right:var(--neve-tasto,0)}
-html:not(.neve-spenta) .footer-top{flex-shrink:0}
+html:not(.neve-spenta) .site-footer{border-bottom:var(--neve-fondo,0) solid transparent}
+.site-footer{padding-right:var(--neve-tasto,0)}
+.footer-top{flex-shrink:0}
 html:not(.neve-spenta) .footer-info{padding-left:var(--neve-piede,0);line-height:var(--neve-riga,inherit)}
 .neve-scena .neve-cartello{opacity:var(--neve-cartello,1);transition-duration:.25s}
 .neve-spenta :is(.neve-aria,.neve-tetto,.neve-scena canvas){opacity:0}
@@ -170,6 +171,8 @@ function posa() {
   testi = [...document.querySelectorAll('.nav,.hero > div:first-child,.section-head,.entry-copy,.future,.percorso,#progetto,.site-footer')].map(e => {
     const r = e.getBoundingClientRect(), fisso = e === nav, dy = fisso ? 0 : scrollY; return { fisso, x: r.left - 6, y: r.top + dy, X: r.right + 6, Y: r.bottom + dy };
   });
+  // Il tasto resta fermo nell'angolo, anche a neve spenta: se serve, «Torna all'inizio» gli lascia il posto.
+  radice.style.setProperty('--neve-tasto', piede && innerWidth > 650 ? Math.max(0, Math.round(piede.getBoundingClientRect().right - tasto.offsetLeft + 12)) + 'px' : '0px');
   scorri();
 }
 const bordo = t => t.tipo === 'nav' ? t.y : t.y - scrollY;
@@ -467,8 +470,6 @@ function allestisci() {
   const comuni = fine => ({ misura: () => [w, h], scala: () => [qm], fine: () => [fine], omino: () => [x, z, omoA * .24], palo: () => [cartX, z, unita * .3] });
   cuoci(disegni.manto, manto, w, h, qm, comuni(70)); cuoci(disegni.manto, davanti, w, h, qm, comuni(z - 6));
   cuoci(disegni.cartello, cartello, cartL, cartA, q * 2, { misura: (W, H) => [W, H] }); pupazzo(); leggiProfilo(w, h);
-  // Il tasto resta fermo nell'angolo: se serve, «Torna all'inizio» gli lascia il posto.
-  radice.style.setProperty('--neve-tasto', piede && w > 650 ? Math.max(0, Math.round(piede.getBoundingClientRect().right - tasto.offsetLeft + 12)) + 'px' : '0px');
   if (piede?.querySelector('.footer-info')) { // sugli schermi larghi la scritta del piè di pagina parte a destra del cartello
 const info = piede.querySelector('.footer-info'), rientro = v => radice.style.setProperty('--neve-piede', v + 'px');
     const lato = piede.getBoundingClientRect().left, entra = da => {
@@ -698,7 +699,7 @@ function scrivi() {
   radice.classList.toggle('neve-spenta', !accesa); tasto.title = accesa ? 'Spegni la neve' : 'Accendi la neve'; tasto.setAttribute('aria-label', tasto.title);
 }
 let attesa = 0;
-function togli() { ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('scroll', scorri); for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); tetti.length = 0; }
+function togli() { ferma(); osserva.disconnect(); tema.disconnect(); removeEventListener('pointermove', muovi); removeEventListener('pointerdown', faiClic); removeEventListener('scroll', scorri); for (const e of [vetrina, tela, strato, tasto, stile, ...tetti.map(t => t.c)]) e.remove(); radice.style.removeProperty('--neve-tasto'); tetti.length = 0; }
 tasto.onclick = () => {
   accesa = !accesa; try { localStorage.setItem(CHIAVE, accesa ? 'si' : 'no'); } catch (e) {}
   clearTimeout(attesa); scrivi(); if (accesa) avvia(); else attesa = setTimeout(ferma, 650);
