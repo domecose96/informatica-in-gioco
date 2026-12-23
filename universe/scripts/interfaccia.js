@@ -46,7 +46,7 @@ const TIPI = { corso: 'Corso', gioco: 'Gioco', missione: 'Missione', strumento: 
 const azione = (c, p) => c.azione || (p?.finito ? 'Rivedi' : p?.iniziato ? 'Riprendi' : 'Inizia');
 function riga(c) {
   const p = c.progresso ? P.leggi(c.progresso) : null, a = crea(c.aperto ? 'a' : 'div', 'riga' + (c.aperto ? '' : ' chiusa')); if (c.aperto) a.href = url(p?.link || c.link);
-  const im = crea('img'); im.src = url(c.immagine); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.width = 84; im.height = 60;
+  const im = crea('img'); im.src = url(c.immagine); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.width = 100; im.height = 56;
   const t = crea('div', 'corpo'), capo = crea('div', 'capo'); capo.append(crea('strong', '', c.titolo), crea('small', '', TIPI[c.tipo])); t.append(capo, crea('p', '', c.testo));
   const piede = crea('div', 'piede');
   if (!c.aperto) piede.append(crea('span', 'attesa', c.prossimamente ? 'Prossimamente' : 'Apre il ' + giorno(c.dal)));
