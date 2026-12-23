@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Domecose Universe · La mappa dell’informatica</title>
+<meta name="description" content="Una città da esplorare che riunisce corsi, giochi e strumenti di informatica di DomeCose: C++, Java, SQL, Assembly 8086, reti e Git.">
+<meta name="theme-color" content="#070e1f">
+<link rel="icon" type="image/svg+xml" href="../home/assets/brand/domecose.svg">
+<link rel="stylesheet" href="styles/universe.css">
+</head>
+<body>
+<svg width="0" height="0" class="icone" aria-hidden="true"><defs>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.500V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-guida" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.600a2.400 2.400 0 1 1 3.500 2.200c-.800.400-1.200.900-1.200 1.800M12 16.600v.010"/></symbol>
+  <symbol id="i-piu" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
+  <symbol id="i-meno" viewBox="0 0 24 24"><path d="M5.500 12h13"/></symbol>
+  <symbol id="i-centro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/></symbol>
+  <symbol id="i-schermo" viewBox="0 0 24 24"><path d="M13.500 4.500h6v6M19.500 4.500l-6.500 6.500M10.500 19.500h-6v-6M4.500 19.500 11 13"/></symbol>
+  <symbol id="i-chiudi" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/></symbol>
+  <symbol id="i-freccia" viewBox="0 0 24 24"><path d="M5 12h14m-5.500-5.500L19 12l-5.500 5.500"/></symbol>
+  <symbol id="i-luce" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.5 10.9c.7.5 1 1.2 1 2.1h5c0-.9.3-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="d-esame" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m7.5 10 2.5 2.2-2.5 2.300M12.5 15h4"/></symbol>
+  <symbol id="d-officina" viewBox="0 0 24 24"><path d="M4 20V10.500l5 3v-3l5 3V5h4l1.5 15zM8 17h1.500M12.5 17H14"/></symbol>
+  <symbol id="d-accademia" viewBox="0 0 24 24"><path d="M12 5 2.5 9.5 12 14l9.5-4.500zM6.5 11.500V16c1.5 1.5 3.5 2.2 5.5 2.200s4-.7 5.5-2.200v-4.500M21.5 9.500V15"/></symbol>
+  <symbol id="d-archivio" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.700s7-1.2 7-2.700V6M5 12c0 1.5 3.1 2.7 7 2.700s7-1.2 7-2.7"/></symbol>
+  <symbol id="d-chip" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/><rect x="10" y="10" width="4" height="4"/><path d="M9.5 6.500v-3M14.5 6.500v-3M9.5 20.500v-3M14.5 20.500v-3M6.5 9.500h-3M6.5 14.500h-3M20.5 9.500h-3M20.5 14.500h-3"/></symbol>
+  <symbol id="d-rete" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="5" rx="1"/><rect x="3" y="15.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M12 8.500V12M6 15.500V12h12v3.5"/></symbol>
+  <symbol id="d-rami" viewBox="0 0 24 24"><circle cx="7" cy="5.5" r="2.2"/><circle cx="7" cy="18.5" r="2.2"/><circle cx="17" cy="8.5" r="2.2"/><path d="M7 7.700v8.600M17 10.700c0 3.3-10 2.3-10 5.6"/></symbol>
+  <symbol id="d-gioco" viewBox="0 0 24 24"><path d="M8 7.500h8a5 5 0 0 1 4.9 5.900l-.6 3a2.3 2.3 0 0 1-4 1.100L14.5 15.500h-5l-1.8 2a2.3 2.3 0 0 1-4-1.100l-.6-3A5 5 0 0 1 8 7.500zM8.5 10v3M7 11.500h3M15.5 11.500h.01"/></symbol>
+  <symbol id="d-cantiere" viewBox="0 0 24 24"><path d="M8 20.500V4M5.5 20.500h5M4 7.500h16.500L8 4 4 7.500M17 7.500V12M15.5 12h3v2.500h-3z"/></symbol>
+  <symbol id="d-luogo" viewBox="0 0 24 24"><path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+</defs></svg>
+
+<header class="barra">
+  <a class="marchio" href="../index.html" aria-label="DomeCose, torna alla home"><img src="../home/assets/brand/domecose.svg" width="32" height="32" alt=""><span><b>Domecose</b> Universe</span></a>
+  <div class="totale" id="totale" title="Lezioni completate in tutti i corsi, salvate in questo browser"><span id="totaleTesto"></span><i aria-hidden="true"><b id="totaleBarra"></b></i></div>
+  <nav aria-label="Navigazione"><a class="voce" href="../index.html"><svg><use href="#i-casa"/></svg><span>Home</span></a><button class="voce" type="button" id="apriGuida"><svg><use href="#i-guida"/></svg><span>Guida</span></button></nav>
+</header>
+
+<main>
+  <h1 class="nascosto">Domecose Universe, la mappa interattiva dell’informatica</h1>
+  <canvas id="mappa" tabindex="0" role="application" aria-label="Mappa della città. Usa le frecce per spostarti, più e meno per lo zoom, 0 per la vista generale. I distretti sono raggiungibili con il tasto Tab."></canvas>
+  <div class="ombra" aria-hidden="true"></div>
+  <div class="etichette" id="etichette" role="group" aria-label="Distretti"></div>
+  <p class="carico" id="carico" role="status"><span>Accendo la città</span><i aria-hidden="true"><b></b></i></p>
+  <p class="invito" id="invito">Scegli un distretto</p>
+  <div class="comandi" role="group" aria-label="Comandi della mappa">
+    <button type="button" id="piu" aria-label="Avvicina" title="Avvicina"><svg><use href="#i-piu"/></svg></button>
+    <button type="button" id="meno" aria-label="Allontana" title="Allontana"><svg><use href="#i-meno"/></svg></button>
+    <button type="button" id="centra" aria-label="Vista generale" title="Vista generale"><svg><use href="#i-centro"/></svg></button>
+    <button type="button" id="schermo" aria-label="Schermo intero" title="Schermo intero" aria-pressed="false"><svg><use href="#i-schermo"/></svg></button>
+  </div>
+  <aside class="pannello" id="pannello" aria-labelledby="pannelloNome" inert></aside>
+  <noscript><div class="senza"><p>La mappa ha bisogno di JavaScript.</p><p><a href="../index.html">Vai alla home, dove trovi tutti i corsi e i giochi</a></p></div></noscript>
+</main>
+
+<dialog id="guida" aria-labelledby="guidaTitolo">
+  <h2 id="guidaTitolo">Come si esplora</h2>
+  <dl>
+    <div><dt>Scegliere</dt><dd>Clicca o tocca un distretto. A lato compaiono i corsi, i giochi e gli strumenti che contiene.</dd></div>
+    <div class="solo3d"><dt>Girare intorno</dt><dd>Trascina con un dito o con il mouse, oppure usa i tasti <kbd>Q</kbd> ed <kbd>E</kbd>.</dd></div>
+    <div><dt>Spostarsi</dt><dd>Con due dita, con il tasto destro del mouse, oppure con le frecce della tastiera.</dd></div>
+    <div><dt>Zoom</dt><dd>Rotella, due dita, oppure i tasti <kbd>+</kbd> e <kbd>−</kbd>.</dd></div>
+    <div><dt>Vista generale</dt><dd>Il pulsante con la cornice, oppure il tasto <kbd>0</kbd>. <kbd>Esc</kbd> chiude il distretto.</dd></div>
+    <div><dt>Percorsi luminosi</dt><dd>Uniscono i distretti che hanno argomenti in comune. Scegline uno per vedere con chi è collegato e perché.</dd></div>
+    <div><dt>Progressi</dt><dd>Sono quelli che corsi e giochi salvano già in questo browser. Non serve un account.</dd></div>
+    <div class="solo3d"><dt>Luci</dt><dd>Ogni distretto parte in penombra e si accende con le lezioni, i livelli e i capitoli completati.</dd></div>
+  </dl>
+  <form method="dialog"><button class="principale">Ho capito</button></form>
+</dialog>
+
+<script src="dati/conteggi.js"></script>
+<script src="dati/distretti.js"></script>
+<script src="scripts/progressi.js"></script>
+<script src="scripts/geometria.js"></script>
+<script src="scripts/percorsi.js"></script>
+<script src="scripts/avvio.js"></script>
+</body>
+</html>
