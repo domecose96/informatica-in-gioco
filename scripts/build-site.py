@@ -25,7 +25,7 @@ _IGNORED_PATTERNS = shutil.ignore_patterns(
 def IGNORED(directory, names):
     """Esclude i file locali; la cartella supabase/ (migrazioni) sì, vendor/supabase/ (libreria) no."""
     ignored = set(_IGNORED_PATTERNS(directory, names))
-    if Path(directory) == ROOT / "home" / "assets":
+    if Path(directory) in (ROOT / "home" / "assets", ROOT / "universe"):
         ignored.discard("scripts")
     if Path(directory).name != "vendor" and "supabase" in names:
         ignored.add("supabase")
@@ -78,6 +78,20 @@ def minify(output):
     print(f"CSS e JS compressi: {len(files)} file, {before // 1024} KB -> {after // 1024} KB", file=sys.stderr)
 
 
+def universe(output):
+    """Copia la mappa, se c'è, e ne ricalcola i conteggi da corsi e giochi di adesso."""
+    source = ROOT / "universe"
+    if not (source / "index.html").is_file():
+        return
+    shutil.copytree(source, output / "universe", ignore=IGNORED)
+    node = shutil.which("node")
+    if not node:
+        print("Avviso: node non trovato, la mappa usa gli ultimi conteggi salvati.", file=sys.stderr)
+        return
+    result = subprocess.run([node, str(source / "tools" / "conteggi.cjs"), "--in", str(output / "universe" / "dati")], capture_output=True, text=True)
+    print(f"Conteggi della mappa: {(result.stdout + result.stderr).strip()}", file=sys.stderr)
+
+
 def build():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
@@ -90,6 +104,7 @@ def build():
         shutil.copytree(ROOT / name, OUTPUT / name, ignore=IGNORED)
     for source in public_sections():
         shutil.copytree(source, OUTPUT / "giochi" / source.name, ignore=IGNORED)
+    universe(OUTPUT)
     (OUTPUT / ".nojekyll").touch()
     (OUTPUT / "CNAME").write_text(ORIGIN.removeprefix("https://") + "\n", encoding="utf-8")
     # Preserve shared/bookmarked old URLs, including exercise IDs and anchors.
