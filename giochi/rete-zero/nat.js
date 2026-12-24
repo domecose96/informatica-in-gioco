@@ -247,7 +247,7 @@
       .map(row=>row.map((value,index)=>value.padEnd([5,20,22,20,0][index])).join('').trimEnd()).join('\n');
   }
   function showStatistics(lab){
-    const ports=side=>[WAN,LAN2,LAN1].filter(port=>lab.sides[port]===side).reverse().map(port=>'GigabitEthernet'+port.slice(2)).join(', ')||'—';
+    const ports=side=>Object.keys(lab.sides).filter(port=>lab.sides[port]===side).sort((a,b)=>a.localeCompare(b,'it',{numeric:true})).map(port=>port.replace(/^gi/,'GigabitEthernet').replace(/^tu/,'Tunnel')).join(', ')||'—';
     return [`Total active translations: ${lab.statics.length+lab.translations.length} (${lab.statics.length} static, ${lab.translations.length} dynamic)`,
       'Outside interfaces: '+ports('outside'),'Inside interfaces: '+ports('inside'),
       ...lab.pats.map(({list,port})=>`access-list ${list} interface GigabitEthernet${port.slice(2)}`)].join('\n');
@@ -410,5 +410,5 @@
     return {message:acl.serviceReply(request,target,result.allowed),packet:result.allowed?result.packet:undefined};
   }
   const runPc=(lab,scenario,device,input)=>pcReply(lab,scenario,device,input);
-  root.RZNat={title,intro,completion,lessons,missions,storm,createLab,prepareLab,results,runRouter,runPc,pcReply,probe,route,staticText,patText,routerIp,publicAddress,external,portName,outsidePort:WAN};
+  root.RZNat={title,intro,completion,lessons,missions,storm,createLab,prepareLab,results,runRouter,runPc,pcReply,probe,route,addTranslation,staticText,patText,routerIp,publicAddress,external,portName,outsidePort:WAN};
 })(globalThis);

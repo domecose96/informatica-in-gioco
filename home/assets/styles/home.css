@@ -505,6 +505,28 @@ footer a{border-radius:8px;padding:7px 12px;line-height:1.35;white-space:nowrap;
   .soon-badge { top: 14px; right: 14px; z-index: 4; height: 28px; color: #ffb36b; background: #0b1730eb; }
 }
 
+/* Missione appena aperta: sull'angolo della copertina, lontano da visite e "mi piace". */
+.entry .art { position: relative; }
+.new-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid #ffb36b8c;
+  border-radius: 9px;
+  background: #0b1730eb;
+  color: #ffb36b;
+  font: 700 11px var(--mono);
+  letter-spacing: .04em;
+}
+.navlinks a.has-new::after { content: ""; display: block !important; position: absolute; top: 5px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+.new-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
 /* Lezioni: tre schede affiancate, copertina sopra e testo sotto. I giochi restano a righe. */
 @media (min-width: 1160px) {
   #lezioni .entries { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

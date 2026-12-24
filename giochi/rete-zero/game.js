@@ -16,10 +16,12 @@
   const ipv6Preview=localParams?.get('capitolo')==='11'||localParams?.get('anteprima')==='ipv6';
   const vpnPreview=localParams?.get('capitolo')==='12'||localParams?.get('anteprima')==='vpn';
   const finalePreview=['13','finale'].includes(localParams?.get('capitolo'))||localParams?.get('anteprima')==='finale';
-  const acl=RZAcl,nat=RZNat,security=RZSecurity,wifi=RZWifi,ipv6=RZIpv6,vpn=RZVpn,finale=RZFinale;
+  // Solo in locale: ?capitolo=richieste apre tutte le missioni pronte, senza aspettare le settimane.
+  const requestsPreview=localParams?.get('capitolo')==='richieste'||localParams?.get('anteprima')==='richieste';
+  const acl=RZAcl,nat=RZNat,security=RZSecurity,wifi=RZWifi,ipv6=RZIpv6,vpn=RZVpn,finale=RZFinale,requests=RZRichieste;
   const transferPreview=startChapterSix||localParams?.get('anteprima')==='posta-ftp';
   const appPreview=!dhcpPreview&&(startChapterFive||localParams?.get('anteprima')==='applicativi');
-  const storageKey=finalePreview?'rete-zero-finale-preview-v1':vpnPreview?'rete-zero-vpn-preview-v1':ipv6Preview?'rete-zero-ipv6-preview-v1':wifiPreview?'rete-zero-wifi-preview-v1':securityPreview?'rete-zero-security-preview-v1':natPreview?'rete-zero-nat-preview-v1':aclPreview?'rete-zero-acl-preview-v1':transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
+  const storageKey=requestsPreview?'rete-zero-richieste-preview-v1':finalePreview?'rete-zero-finale-preview-v1':vpnPreview?'rete-zero-vpn-preview-v1':ipv6Preview?'rete-zero-ipv6-preview-v1':wifiPreview?'rete-zero-wifi-preview-v1':securityPreview?'rete-zero-security-preview-v1':natPreview?'rete-zero-nat-preview-v1':aclPreview?'rete-zero-acl-preview-v1':transferPreview?'rete-zero-transfer-preview-v1':appPreview?'rete-zero-app-preview-v1':dhcpPreview?'rete-zero-dhcp-preview-v1':'rete-zero-city-v2';
   const avatars={
     uomo:{file:'avatar-tecnico.webp',role:'Tecnico'},
     donna:{file:'avatar-tecnica.webp',role:'Tecnica'},
@@ -62,10 +64,12 @@
       if(Array.isArray(raw.acl?.passed)&&Array.isArray(raw.acl?.labs)&&Array.isArray(raw.acl?.field))state.acl=raw.acl;
       if(Array.isArray(raw.nat?.passed)&&Array.isArray(raw.nat?.labs)&&Array.isArray(raw.nat?.field))state.nat=raw.nat;
       if(Array.isArray(raw.security?.passed)&&Array.isArray(raw.security?.labs)&&Array.isArray(raw.security?.field))state.security=raw.security;
-      for(const key of ['wifi','ipv6','vpn','finale'])if(['passed','labs','field'].every(part=>Array.isArray(raw[key]?.[part])))state[key]=raw[key];
+      for(const key of ['wifi','ipv6','vpn','finale','richieste'])if(['passed','labs','field'].every(part=>Array.isArray(raw[key]?.[part])))state[key]=raw[key];
       if(Array.isArray(raw.transferField))state.transferField=raw.transferField.map((field,index)=>
         (index===0?field?.mail&&Array.isArray(field.dns?.records):index===1&&field?.ftp?.users&&Array.isArray(field.ftp.localFiles))&&field.verified
           ?(index===1?RZTransferServices.restoreFieldFtpPasswords(field):field):null).slice(0,2);
+      if(Number.isFinite(raw.requestsFrom)&&raw.requestsFrom>0)state.requestsFrom=raw.requestsFrom;
+      if(Number.isInteger(raw.requestsSeen)&&raw.requestsSeen>0)state.requestsSeen=raw.requestsSeen;
       if(raw.routing&&typeof raw.routing==='object')state.routing=raw.routing;
       state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=13
         ?raw.highestChapter:raw.chapterSelectionUnlocked===true?2:1;
@@ -226,7 +230,7 @@
         delete field.medalPending;
       });
     }
-    for(const [first,key,rules] of [[10,'security',security],[11,'wifi',wifi],[12,'ipv6',ipv6],[13,'vpn',vpn]]){
+    for(const [first,key,rules] of [[10,'security',security],[11,'wifi',wifi],[12,'ipv6',ipv6],[13,'vpn',vpn],[14,'finale',finale]]){
       if(chapter<first)continue;
       state[key]=structuredClone(checkpoint?.[key]??state[key]??{passed:[],labs:[],field:[]});
       state[key].passed=rules.lessons.map((_,index)=>index);
@@ -238,7 +242,8 @@
     }
   }
   const restoreChapterFour=dhcpPreview&&!hasSavedCampaign;
-  if(finalePreview&&!hasSavedCampaign)restoreChapterPrerequisites(13);
+  if(requestsPreview&&!hasSavedCampaign)restoreChapterPrerequisites(14);
+  else if(finalePreview&&!hasSavedCampaign)restoreChapterPrerequisites(13);
   else if(vpnPreview&&!hasSavedCampaign)restoreChapterPrerequisites(12);
   else if(ipv6Preview&&!hasSavedCampaign)restoreChapterPrerequisites(11);
   else if(wifiPreview&&!hasSavedCampaign)restoreChapterPrerequisites(10);
@@ -340,7 +345,7 @@
   const portLabel=port=>port.replace(/^gi/i,'Gi').replace(/^fa/i,'Fa').replace(/^do/i,'Do');
   const ciscoCommand=(raw,configMode)=>ReteZeroCli.normalize(raw,configMode).toLowerCase();
   const terminalCommand=(raw,prompt)=>/^C:/i.test(prompt)?raw.trim().toLowerCase().replace(/\s+/g,' '):ciscoCommand(raw,prompt.includes('(config'));
-  const xp=()=>latestChapters.reduce((sum,{passed,number})=>sum+passed()*25+chapterMissionCounts(number)[0]*100,0)+securityPassed()*25+chapterMissionCounts(9)[0]*100+natPassed()*25+chapterMissionCounts(8)[0]*100+aclPassed()*25+chapterMissionCounts(7)[0]*100+transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
+  const xp=()=>requestsDone()*100+latestChapters.reduce((sum,{passed,number})=>sum+passed()*25+chapterMissionCounts(number)[0]*100,0)+securityPassed()*25+chapterMissionCounts(9)[0]*100+natPassed()*25+chapterMissionCounts(8)[0]*100+aclPassed()*25+chapterMissionCounts(7)[0]*100+transferSchoolPassed()*25+state.studied.length*25+state.completed*100+(state.routing?.complete?100:0)+(state.routing?.municipalComplete?100:0)+vlanPassed()*25+(state.vlan?.complete?100:0)+dhcpPassed()*25+(state.dhcp?.complete?100:0)+(state.dhcp?.marketComplete?100:0)+appSchoolPassed()*25+(chapterMissionCounts(5)[0]+chapterMissionCounts(6)[0])*100;
   function save(){
     if(previewSchoolEnding||previewVlsmEnding||previewRoutingEnding)return;
     state.highestChapter=highestChapter();
@@ -607,9 +612,20 @@
     training:'Vai al Galilei per la formazione sulle VPN.',trainedLabel:'Formazione sulle VPN completata ✓',finished:'I dati dell’Ospedale viaggiano protetti.'});
   const finaleChapter=chapterFlow({number:13,key:'finale',rules:finale,name:'Finale',label:'LA NOTTE DEL TEMPORALE',medal:'completata',anyOrder:true,
     available:()=>vpnChapter.complete()&&!vpnChapter.medalField(),render:index=>renderRouterLab(finaleCourses[finale.missions[index].engine],index,true),
-    finished:'Valle Nord è di nuovo collegata. Arriveranno nuove missioni.'});
+    finished:'Valle Nord è di nuovo collegata. Le prossime chiamate arrivano in «Richieste della città».'});
   const latestChapters=[finaleChapter,vpnChapter,ipv6Chapter,wifiChapter];
+  // Dopo il finale: una missione mista alla settimana, scelta dal pannello «Richieste della città».
+  const requestsAvailable=()=>finaleChapter.available()&&finaleChapter.complete()&&!finaleChapter.medalField();
+  const requestOpen=index=>requestsAvailable()&&(requestsPreview?index<requests.missions.length:requests.isReleased(index,state.requestsFrom??Date.now()));
+  const openRequests=()=>requests.missions.filter((_,index)=>requestOpen(index)).length;
+  const requestReleaseDate=index=>requests.releaseDate(index,state.requestsFrom??Date.now());
+  const requestDone=index=>Boolean(state.richieste?.field[index]?.complete);
+  const requestsDone=()=>requests.missions.filter((_,index)=>requestDone(index)).length;
+  // Missione scelta per ultima dal giocatore: è quella segnalata sulla mappa.
+  const activeRequest=()=>requestsAvailable()&&requests.missions[state.richieste?.active]?state.richieste.active:null;
   const chapterName=({number,name})=>name??'Capitolo '+number;
+  // Dopo il finale Elena presenta le richieste: da quel messaggio in città è mattina.
+  const requestsBegun=()=>requestsAvailable()&&readMessages.has(messageKey(requests.intro));
   const stormNight=()=>finaleChapter.available();
   // Il capitolo più avanzato tra questi, se il giocatore ci è arrivato.
   const latestChapter=()=>latestChapters.find(({available})=>available());
@@ -620,6 +636,7 @@
     return 'Il sito del Mercato è online e il Centro sportivo naviga di nuovo.';
   }
   function pendingAppBriefing(){
+    if(requestsAvailable())return requestsBegun()?null:requests.intro;
     if(latestChapter()){
       const message=latestChapter().pendingMessage();
       return message&&!readMessages.has(messageKey(message))?message:null;
@@ -658,6 +675,7 @@
         scheduleAppBriefing();
         return;
       }
+      if(message===requests.intro)$('phone-dialog').addEventListener('close',()=>renderShell(),{once:true});
       openPhone(message,{withHistory:true});
     },650);
   }
@@ -811,6 +829,11 @@
               rules.missions.forEach((mission,index)=>{if(open(index)&&mission.notice!==rules.intro)messages.push(mission.notice);});
               if(complete())messages.push(rules.completion);
             }
+            if(requestsBegun())messages.push(requests.intro);
+            if(requestsAvailable())requests.missions.forEach((mission,index)=>{
+              if(requestDone(index)||activeRequest()===index)messages.push(mission.notice);
+              if(requestDone(index))messages.push(mission.completion);
+            });
           }
         }
       }
@@ -929,7 +952,13 @@
       openPhone(welcomeMessage);
     },2000);
   }
-  $('phone-open').addEventListener('click', ()=>openPhone());
+  // Con una richiesta scelta, il telefono si apre sul suo messaggio, in qualunque ordine si risolvano.
+  const requestMessage=()=>{
+    const index=activeRequest();
+    return index===null?undefined:requests.missions[index][requestDone(index)?'completion':'notice'];
+  };
+  const openRequestPhone=()=>openPhone(requestMessage(),{withHistory:true,throughFocused:Boolean(requestMessage())});
+  $('phone-open').addEventListener('click', ()=>activeRequest()===null?openPhone():openRequestPhone());
   const missionBuildings=['hospital','rescue','townhall','rescue'];
   function chapterSchoolCounts(chapter){
     const latest=latestChapters.find(({number})=>number===chapter);
@@ -983,15 +1012,36 @@
     'Giorno 10':{'00:00':'wind','11:00':'cloud','14:00':'partly','17:00':'sun'},
     'Giorno 11':{'00:00':'sun','10:00':'partly','15:00':'wind','18:00':'cloud'},
     'Giorno 12':{'00:00':'rain','10:00':'cloud','14:00':'rain','17:00':'clearing'},
-    'Giorno 13':{'00:00':'sun','11:00':'partly','15:00':'cloud'}
+    'Giorno 13':{'00:00':'sun','11:00':'partly','15:00':'cloud'},
+    'Giorno 15':{'00:00':'partly','10:00':'sun'},
+    'Giorno 16':{'00:00':'cloud','11:00':'partly'},
+    'Giorno 17':{'00:00':'wind','12:00':'cloud'},
+    'Giorno 18':{'00:00':'rain','09:00':'clearing'},
+    'Giorno 19':{'00:00':'sun','13:00':'partly'},
+    'Giorno 20':{'00:00':'cloud','17:00':'clearing'},
+    'Giorno 21':{'00:00':'partly','10:00':'wind'},
+    'Giorno 22':{'00:00':'rain','12:00':'cloud'},
+    'Giorno 23':{'00:00':'sun','17:00':'cloud'},
+    'Giorno 24':{'00:00':'wind','09:00':'partly'},
+    'Giorno 25':{'00:00':'cloud','13:00':'rain'},
+    'Giorno 26':{'00:00':'clearing','19:00':'partly'},
+    'Giorno 27':{'00:00':'sun','11:00':'wind'},
+    'Giorno 28':{'00:00':'partly','10:00':'cloud'},
+    'Giorno 29':{'00:00':'wind','11:00':'sun'},
+    'Giorno 30':{'00:00':'rain','09:00':'clearing'},
+    'Giorno 31':{'00:00':'cloud','17:00':'sun'},
+    'Giorno 32':{'00:00':'rain','15:00':'partly'},
+    'Giorno 33':{'00:00':'partly','10:00':'wind'},
+    'Giorno 34':{'00:00':'cloud','12:00':'sun'}
   };
   // Solo in locale: ?meteo=pioggia mostra un tempo a scelta; ?meteo=temporale la sera dei fulmini.
   const previewStorm=localParams?.get('meteo')==='temporale';
   const previewSky={sereno:'sun',nuvoloso:'cloud',pioggia:'rain',vento:'wind'}[localParams?.get('meteo')];
   function renderShell(){
-    const [day, messageTime]=phoneMessages().at(-1)[2].split(' · ');
+    const [day, messageTime]=(requestMessage()??phoneMessages().at(-1))[2].split(' · ');
     // Nel finale il temporale dura finché ogni guasto è risolto, poi torna il sereno.
-    const finaleNight=stormNight(),finaleClear=finaleNight&&finaleChapter.complete()&&!finaleChapter.medalField();
+    const request=activeRequest();
+    const finaleNight=stormNight()&&request===null&&!requestsBegun(),finaleClear=finaleNight&&finaleChapter.complete()&&!finaleChapter.medalField();
     const schoolEvening=previewStorm||(finaleNight&&!finaleClear)||(awaitingDispatch()&&!state.graduationPending&&(state.stormStage??0)===0);
     const afterMunicipioNight=districtRestored()&&(state.nextDayStage===1||awaitingVlanMorning());
     const dayThree=nextDayStarted();
@@ -1035,6 +1085,16 @@
       if(trained&&state.routing.complete&&!municipalDispatchPending())stages.push({id:'townhall',title:municipalTitle,info:'Routing dinamico · RIPv2',active:!state.routing.municipalComplete,done:state.routing.municipalComplete});
     }
     let currentAssignment;
+    // Il conto delle settimane parte dalla fine del gioco e resta anche se si rifà il finale.
+    if(requestsAvailable()&&!state.requestsFrom){
+      state.requestsFrom=Date.now();
+      save();
+    }
+    $('city-requests').hidden=!requestsAvailable();
+    // Anche la home legge requestsSeen, per l'etichetta «Nuova missione» (home/assets/scripts/novita.js).
+    const freshRequests=Math.max(0,openRequests()-(state.requestsSeen??0));
+    $('city-requests').classList.toggle('has-new',freshRequests>0);
+    $('city-requests-count').textContent=freshRequests===1?'Nuova missione':freshRequests?freshRequests+' nuove missioni':`Risolte ${requestsDone()} su ${requests.total}`;
     if(vlanAvailable){
       const trained=vlanTrained();
       const trainingInfo=vlanPassed()===vlanLessons.length?RZStp.title:'Switch, trunk e routing';
@@ -1113,6 +1173,12 @@
           active:trained()&&(anyOrder?!done(index):next()===mission),done:done(index),locked:!open(index)
         })));
     }
+    if(request!==null){
+      const {site,title,info}=requests.missions[request],done=requestDone(request);
+      stages.splice(0,stages.length,{id:site,title,info,active:!done,done});
+      $('progress-label').textContent='RICHIESTE';
+      $('progress-count').textContent=requestsDone()+'/'+requests.total;
+    }
     stages.filter(stage=>(!awaitingDispatch()||stage.id==='school')&&!(stage.active&&awaitingFieldDispatch())&&
       (stage.missionIndex!==3||state.completed>=3)&&(['services','library','network-centre','market','sports-centre','civic-centre'].includes(stage.id)||
         isBuildingDiscovered(stage.id,state.completed,state.studied))).forEach((stage,i)=>{
@@ -1149,7 +1215,8 @@
       $('brief-instruction').textContent=instruction;
     }
     if(dhcpAvailable()){
-      const instruction=latestChapter()?latestChapter().instruction():securityAvailable()?securityInstruction():natAvailable()?natInstruction():aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()
+      const instruction=request!==null?(requestDone(request)?'Richiesta risolta. Apri «Richieste della città» per vedere le altre.':requests.missions[request].instruction)
+        :latestChapter()?latestChapter().instruction():securityAvailable()?securityInstruction():natAvailable()?natInstruction():aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()
         ?appAssignmentInstruction()
         :dhcpAssignmentInstruction();
       $('world-status').textContent=instruction;
@@ -1246,12 +1313,30 @@
         activityProgress.set(mission.site,done(index)?100:state[key]?.field[index]?.started?50:0);
       });
     }
+    if(request!==null){
+      const {site,title}=requests.missions[request];
+      visibleMarkers=new Map([['school','Prove completate ✓'],[site,title]]);
+      activityProgress=new Map([[site,requestDone(request)?100:state.richieste.field[request]?.started?50:0]]);
+    }
     city.update(state,awaitingDispatch(),visibleMarkers,schoolProgress,dhcpAvailable()&&dhcpMapOpen(),activityProgress,aclTrained());
     // Nel finale ogni servizio riparato riaccende la sua zona della città.
-    city.showLights(stormNight()?Object.fromEntries(finale.missions.map((mission,index)=>[mission.site,finaleChapter.done(index)])):null);
+    city.showLights(finaleNight?Object.fromEntries(finale.missions.map((mission,index)=>[mission.site,finaleChapter.done(index)])):null);
   }
   function openBuilding(id,showBadge=false,missionIndex){
     const site=buildings.find(b=>b.id===id);if(!site)return;
+    const request=activeRequest();
+    if(request!==null&&requests.missions[request].site===id){
+      activeBuilding=site;
+      returnFocus=document.activeElement;
+      city.focus(id);
+      const dialog=$('building-dialog');
+      dialog.classList.remove('school-screen');
+      dialog.classList.add('mission-screen');
+      $('building-badge').textContent='RICHIESTE DELLA CITTÀ / '+site.name;
+      renderRequest(request);
+      if(!dialog.open)dialog.showModal();
+      return;
+    }
     const natMission=natTrained()?nat.missions.findIndex(mission=>mission.site===id):-1;
     const securityMission=security.missions.findIndex((mission,index)=>mission.site===id&&securityOpen(index));
     const latestMissions=latestChapters.map(chapter=>[chapter,chapter.rules.missions.findIndex((mission,index)=>mission.site===id&&chapter.open(index))]);
@@ -3560,6 +3645,245 @@
     number:13,key:'finale',rules:{...course.rules,missions:finale.missions},done:finaleChapter.done,trained:finaleChapter.trained,
     header:{eyebrow:'GIORNO 14 · VALLE NORD',reference:'FINALE · TEMPORALE'},hint:index=>finale.missions[index].hint,
     complete:()=>showChapterCompletion(finaleChapter)}]));
+  // Le richieste della città hanno più apparati nello stesso schema: la rete è in rete.js, il resto è quello degli altri capitoli.
+  function requestDiagram(content,scenario,nodes){
+    const board=content.querySelector('.request-topology'),links=board.querySelector('svg'),ports=board.querySelector('.request-ports');
+    const buttons=new Map([...board.querySelectorAll('[data-request-node]')].map(button=>[button.dataset.requestNode,button]));
+    const columnOf=id=>scenario.columns.findIndex(column=>column.includes(id));
+    const isDevice=id=>!RZRete.isHost(nodes.get(id));
+    const clouds=new Set(scenario.nodes.filter(({kind})=>kind==='cloud').map(({id})=>id));
+    // Un tratto comune (Internet o rete dei server) si disegna dal router ai dispositivi visibili.
+    const cables=scenario.links.map(link=>link.map(end=>{const [id,port='']=end.split(':');return {id,port};}));
+    const shown=cables.filter(ends=>ends.every(({id})=>buttons.has(id)));
+    for(const cloud of clouds){
+      const members=cables.flatMap(([a,b])=>a.id===cloud?[b]:b.id===cloud?[a]:[]).filter(({id})=>buttons.has(id)).sort((a,b)=>columnOf(a.id)-columnOf(b.id));
+      const main=members.find(({id})=>isDevice(id));
+      for(const end of members)if(end!==main)shown.push([main,end,members.length>2]);
+    }
+    let selected=null;
+    function draw(){
+      const origin=board.getBoundingClientRect(),vertical=getComputedStyle(board.querySelector('ol')).flexDirection==='column';
+      const boxes=new Map([...buttons].map(([id,button])=>{
+        const {left,right,top,bottom}=button.getBoundingClientRect();
+        return [id,{x:[left-origin.left,right-origin.left],y:[top-origin.top,bottom-origin.top]}];
+      }));
+      const middle=([from,to])=>(from+to)/2,labels=new Map();
+      const pairKey=([a,b])=>[a.id,b.id].sort().join();
+      const lines=shown.map((cable,index)=>{
+        const [a,b,shared]=cable,sameColumn=columnOf(a.id)===columnOf(b.id);
+        const main=vertical!==sameColumn?'y':'x',cross=main==='x'?'y':'x';
+        const [first,last]=boxes.get(a.id)[main][0]<=boxes.get(b.id)[main][0]?[a,b]:[b,a];
+        const twins=shown.filter(other=>pairKey(other)===pairKey(cable)),shift=(twins.indexOf(cable)-(twins.length-1)/2)*48;
+        const point=(end,other)=>{
+          const [low,high]=boxes.get(end.id)[cross],aim=middle(boxes.get(other.id)[cross]);
+          const own=isDevice(end.id)&&!shared&&aim>low+8&&aim<high-8&&(!isDevice(other.id)||high-low>=boxes.get(other.id)[cross][1]-boxes.get(other.id)[cross][0]);
+          return (own?aim:middle([low,high]))+shift;
+        };
+        const start={[main]:boxes.get(first.id)[main][1],[cross]:point(first,last)},stop={[main]:boxes.get(last.id)[main][0],[cross]:point(last,first)};
+        for(const [end,at,side] of [[first,start,main==='x'?'right':'bottom'],[last,stop,main==='x'?'left':'top']])
+          if(isDevice(end.id)&&/^(?:fa|gi)/.test(end.port))labels.set(end.id+end.port,{...end,...at,side});
+        const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+        for(const [name,value] of [['x1',start.x],['y1',start.y],['x2',stop.x],['y2',stop.y]])line.setAttribute(name,value);
+        if(/^wifi/.test(a.port+b.port))line.classList.add('is-radio');
+        return line;
+      });
+      links.replaceChildren(...lines);
+      ports.replaceChildren(...[...labels.values()].filter(({id})=>id===selected).map(({port,x,y,side})=>{
+        const label=Object.assign(document.createElement('span'),{textContent:portLabel(port),className:'is-'+side});
+        label.style.left=x+'px';
+        label.style.top=y+'px';
+        return label;
+      }));
+    }
+    new ResizeObserver(draw).observe(board);
+    return id=>{
+      selected=id;
+      for(const [name,button] of buttons)button.setAttribute('aria-pressed',String(name===id));
+      draw();
+    };
+  }
+  function requestFields(lab,scenario,node){
+    const state=lab.devices[node.id];
+    const ports=[...new Set(scenario.links.flat().filter(end=>end.startsWith(node.id+':')).map(end=>portLabel(end.split(':')[1])))].sort((a,b)=>a.localeCompare(b,'it',{numeric:true}));
+    // Fa0/1, Fa0/2 e Fa0/3 diventano Fa0/1 - 3.
+    const compact=type=>{
+      const runs=[];
+      for(const number of ports.filter(port=>port.startsWith(type)).map(port=>Number(port.split('/')[1]))){
+        if(runs.at(-1)?.[1]===number-1)runs.at(-1)[1]=number;
+        else runs.push([number,number]);
+      }
+      return runs.map(([first,last])=>type+'0/'+first+(last>first?' - '+last:'')).join(', ')||'Nessuna';
+    };
+    if(node.kind==='switch')return [['Porte collegate',compact('Fa')],['Verso altri apparati',compact('Gi')],
+      ['VLAN create',Object.keys(state.vlans).filter(id=>id!=='1').join(', ')||'Nessuna']];
+    if(node.kind==='ap')return [['Radio · Do0',state.radio.on?'Accesa':'Spenta'],['Reti trasmesse',state.radio.ssids.join(', ')||'Nessuna'],['IP di gestione',node.manage]];
+    if(node.kind==='router'){
+      const inner=Object.keys(state.ifs).filter(port=>port.startsWith('gi0/0.')).length;
+      return ports.map(port=>{
+        const {ip}=state.ifs[port.toLowerCase()],trunk=port==='Gi0/0'&&inner;
+        return [port===portLabel(RZRete.WAN)?portStatusLabel('IP pubblico',port):port,ip??(trunk?inner+(inner===1?' sottointerfaccia':' sottointerfacce'):'Nessun indirizzo')];
+      });
+    }
+    const {ip,mask,gateway}=RZRete.status(lab,scenario,node.id);
+    return ip?[[node.internet?'IP pubblico':'Indirizzo IP',ip],['Subnet mask',mask],['Gateway',gateway]]:[['Indirizzo IPv6',node.ip6],['Rete IPv6','/64'],['Gateway IPv6',node.gateway6]];
+  }
+  function renderRequest(index){
+    const scenario=requests.missions[index],chapter=state.richieste??={passed:[],labs:[],field:[]};
+    const done=requestDone(index),saved=chapter.field[index]=RZRete.prepareLab(scenario,chapter.field[index]);
+    const lab=done?structuredClone(saved):saved;
+    const nodes=new Map(scenario.columns.flat().map(id=>[id,scenario.nodes.find(node=>node.id===id)]));
+    const dnsNode=[...nodes.values()].find(({records})=>records),dnsState=dnsNode?lab.devices[dnsNode.id]:{records:[]};
+    const iconOf=({kind,icon})=>icon??({switch:'switch.png',router:'router.png',ap:'access-point.png',server:'server.png'}[kind]??'pc.png');
+    const content=$('building-content');
+    const services=[['app-menu-dns','DNS','app-service-dialog',true]],pcServices=[['app-open-browser','Browser','app-service-dialog']];
+    const nodeButton=({id,name,kind,...node})=>`<button type="button" class="routing-node routing-local-node${RZRete.isHost({kind})?'':' is-device'}" data-request-node="${id}" aria-pressed="false">
+      <span class="routing-router-diagram"><img src="assets/icons/${iconOf({kind,...node})}" width="56" height="56" alt=""></span><span>${name}</span></button>`;
+    content.innerHTML=missionLayout({
+      header:{eyebrow:'RICHIESTE DELLA CITTÀ · '+scenario.level.toUpperCase(),...scenario.header,title:scenario.title,story:scenario.story,done},
+      extraClass:'routing-intervention acl-field-mission request-mission',
+      sheet:scenario.sheet.map(([title,rows])=>technicalSheetSection(title,rows).outerHTML).join(''),hint:scenario.hint,
+      ticket:`<div class="routing-path request-topology" style="--request-rows:${Math.max(...scenario.columns.map(column=>column.length>1&&column.some(id=>!RZRete.isHost(nodes.get(id)))?column.length+1:column.length))}">
+        <svg aria-hidden="true"></svg><ol aria-label="Schema della rete">${scenario.columns.map(column=>`<li>${column.map(id=>nodeButton(nodes.get(id))).join('')}</li>`).join('')}</ol><div class="request-ports"></div></div>
+        <p class="packet-translation" role="status"></p><ul id="acl-checklist" class="mission-steps" aria-label="Passaggi dell’intervento"></ul>`,
+      terminalTitle:'',
+      fields:`<div class="dhcp-centre-config"><div id="acl-device-details" class="fields mission-device-fields"></div>
+        <div class="dhcp-centre-tools">${serverServiceMenu(dnsNode?.name??'',[...services,...pcServices])}</div></div>`,
+      terminal:missionCli('acl-cli'),footer:'<div id="acl-feedback" class="feedback" role="status"></div>',
+      actions:`<button id="acl-tools" type="button" class="secondary">Strumenti</button>
+        <button id="acl-verify" type="button" class="primary action-triangle">${done?'Torna in città':'Conferma il collaudo'}</button>`
+    })+appServiceDialog(RZAppServices.recordTypes);
+    $('mission-phone').onclick=openRequestPhone;
+    setupMissionHint();
+    const input=$('acl-cli-command'),output=$('acl-cli-output'),prompt=$('acl-cli-prompt'),verify=$('acl-verify'),feedback=$('acl-feedback');
+    const sessions=new Map([...nodes.keys()].map(id=>[id,{mode:'user',history:[],lines:[]}]));
+    const history=[],remember=setupCommandHistory(input,history);
+    const menu=bindServerServiceMenu([['mission-sheet','mission-sheet-content'],['mission-hint','mission-hint-text']]);
+    const highlight=requestDiagram(content,scenario,nodes);
+    let active=[...nodes.values()].find(({kind})=>kind==='pc'),reached=null;
+    const update=()=>{if(!done)save();refresh();};
+    const dns={get dns(){return !dnsState.dnsOff;},set dns(on){dnsState.dnsOff=!on;},records:dnsState.records};
+    const webSite={http:true,https:false,get files(){
+      const [title,text]=reached?.page??scenario.page??[reached?.name??'Server','Pagina informativa del server.'];
+      return {'index.html':`<main><h1>${title}</h1><p>${text}</p></main>`};
+    }};
+    RZAppServices.mount(content,dns,{
+      files:{},readonly:done||!dnsNode?.editDns,webReadOnly:true,browserReadOnly:true,autoOpenHome:false,prefillAddress:false,resetBrowserOnOpen:true,target:'',
+      menu,save:()=>{if(!done)save();},refresh:()=>refresh(),network:{school:{label:dnsNode?.name??'Server DNS'}},webServer:{label:''},webServices:{},browserDevice:()=>active.name,
+      remoteSites:{get:()=>webSite,keys:()=>[]},onDnsChange(){RZRete.changed(lab,scenario);},
+      resolveName(name){
+        const {address,timeout}=RZRete.lookup(lab,scenario,active.id,name);
+        return address?{address}:{address:null,lines:[timeout?'Il server DNS non risponde.':'Il server DNS non conosce '+name+'.']};
+      },
+      canLoadPage({address,host,protocol,verifyVisit}){
+        if(protocol!=='http:')return true;
+        const {allowed,translation,target}=RZRete.probe(lab,scenario,active.id,address,'http',host,verifyVisit&&!done);
+        reached=target;
+        showPacket(allowed?translation:null);
+        if(verifyVisit&&!done)update();
+        return allowed;
+      }
+    });
+    const showPrompt=()=>{prompt.textContent=RZRete.promptOf(active,sessions.get(active.id));};
+    // L’indirizzo cambia quando il pacchetto attraversa il router.
+    function showPacket(packet){
+      const note=content.querySelector('.packet-translation');
+      note.replaceChildren();
+      if(packet)note.append(packet.label+' '+packet.before,Object.assign(document.createElement('strong'),{textContent:' → '+packet.after}));
+    }
+    function showFields(){
+      const fields=missionReadOnlyFields(requestFields(lab,scenario,active));
+      $('acl-device-details').replaceChildren(...fields);
+      if(!active.editable||done)return;
+      const [ip,mask,gateway]=fields.map(field=>field.querySelector('input'));
+      for(const field of [ip,mask,gateway]){
+        Object.assign(field,{readOnly:false,tabIndex:0,inputMode:'decimal',autocomplete:'off'});
+        field.parentElement.classList.remove('routing-readonly-field');
+        field.onchange=()=>{
+          const error=RZRete.setAddress(lab,scenario,active.id,{ip:ip.value.trim(),mask:mask.value.trim(),gateway:gateway.value.trim()});
+          if(error)feedback.textContent=error;
+          else update();
+        };
+      }
+    }
+    function select(node,focus=true){
+      active=node;
+      menu.close();
+      const list=node.kind==='pc'?(node.plain?[]:pcServices):node===dnsNode?services:[];
+      menu.selectDevice(list.length?node.name:null,list);
+      highlight(node.id);
+      const session=sessions.get(node.id);
+      history.splice(0,history.length,...session.history);
+      remember.reset();
+      input.value='';
+      output.replaceChildren(...session.lines);
+      output.scrollTop=output.scrollHeight;
+      showPrompt();
+      $('mission-terminal-title').textContent='Terminale / '+node.name;
+      showFields();
+      if(focus)input.focus({preventScroll:true});
+    }
+    function refresh(){
+      const checks=RZRete.results(lab,scenario),next=checks.find(([ok])=>!ok);
+      verify.disabled=!done&&Boolean(next);
+      if(!done&&!saved.started&&Object.keys(lab.observed).length){
+        saved.started=true;
+        save();
+      }
+      feedback.textContent=done?'Intervento completato.':next?next[2]:'Collaudo riuscito. Conferma per concludere l’intervento.';
+      $('acl-checklist').replaceChildren(...checks.map(([ok,label])=>{
+        const complete=ok||done,item=Object.assign(document.createElement('li'),{className:complete?'is-complete':''});
+        const mark=Object.assign(document.createElement('span'),{className:'mission-step-status',textContent:complete?'✓':''});
+        mark.setAttribute('aria-label',complete?'Completato':'Da completare');
+        item.append(mark,document.createTextNode(label));
+        return item;
+      }));
+      return !next;
+    }
+    for(const button of content.querySelectorAll('[data-request-node]'))button.onclick=()=>select(nodes.get(button.dataset.requestNode));
+    $('acl-cli-form').onsubmit=async event=>{
+      event.preventDefault();
+      const command=input.value.trim();
+      if(!command||input.readOnly)return;
+      input.value='';
+      const source=active,session=sessions.get(source.id);
+      session.history.push(command);
+      remember(command);
+      function print(message,className=''){
+        const line=Object.assign(document.createElement('p'),{textContent:message,className});
+        session.lines.push(line);
+        if(active!==source)return;
+        output.append(line);
+        output.scrollTop=output.scrollHeight;
+      }
+      print(RZRete.promptOf(source,session)+' '+command,'terminal-command');
+      const result=RZRete.execute(lab,scenario,source,session,command,done);
+      showPrompt();
+      if(result?.destination){
+        await runPcPing(result.destination,result.ttl,input,print,result.lost);
+        if(!input.isConnected||!$('building-dialog').open)return;
+        result.record();
+      }else if(result)print(result.message??result,!RZRete.isHost(source)&&/\S {2,}\S/.test(result)?'dhcp-terminal-table':'');
+      if(RZRete.isHost(source))showPacket(result?.packet);
+      showFields();
+      update();
+    };
+    $('acl-tools').onclick=()=>{
+      openCalculator();
+      showCalculatorReference(true);
+      $('cli-router-tab').click();
+    };
+    verify.onclick=()=>{
+      if(done){closeBuilding();return;}
+      if(!refresh())return;
+      saved.complete=true;
+      save();
+      closeBuilding();
+      renderShell();
+      openRequestPhone();
+    };
+    select(active,false);
+    refresh();
+  }
   function renderAcl(index,field=false){renderRouterLab(aclCourse,index,field);}
   function renderNat(index,field=false){renderRouterLab(natCourse,index,field);}
   function renderSecurity(index,field=false){renderRouterLab(securityCourse,index,field);}
@@ -6268,6 +6592,46 @@
         ${withNote?`<p>${result.note}</p>`:''}
       </section>`;
   }
+  const requestsDialog=$('requests-dialog');
+  const requestDate=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long'});
+  function renderRequests(){
+    const done=requestsDone(),upcoming=Array.from({length:requests.total},(_,index)=>index).find(index=>!requestOpen(index));
+    const arrival=index=>requestReleaseDate(index)>new Date()?requestDate.format(requestReleaseDate(index)):'presto';
+    $('requests-summary').textContent=`Risolte: ${done} su ${requests.total}. `+(upcoming===undefined?'Sono tutte aperte.':requestsPreview?'Prova in locale: le date non contano.':`La prossima arriva ${arrival(upcoming)}.`);
+    $('requests-list').replaceChildren(...Array.from({length:requests.total},(_,index)=>{
+      const mission=requests.missions[index],open=requestOpen(index),complete=requestDone(index);
+      const item=document.createElement('li'),card=document.createElement(open?'button':'div');
+      card.className='request-card'+(complete?' is-done':open?'':' is-closed');
+      const copy=document.createElement('span');
+      copy.append(Object.assign(document.createElement('strong'),{textContent:open?mission.title:'In arrivo'}),
+        Object.assign(document.createElement('small'),{textContent:open?mission.info+' · '+mission.level:arrival(index)}));
+      card.append(Object.assign(document.createElement('span'),{className:'request-number',textContent:complete?'✓':open?String(index+1).padStart(2,'0'):'◇'}),copy);
+      if(open){
+        card.type='button';
+        card.append(Object.assign(document.createElement('span'),{className:'request-state',textContent:complete?'Risolta':state.richieste?.field[index]?.started?'In corso':'Aperta'}));
+        card.onclick=()=>chooseRequest(index);
+      }
+      item.append(card);
+      return item;
+    }));
+  }
+  function chooseRequest(index){
+    const {notice}=requests.missions[index];
+    (state.richieste??={passed:[],labs:[],field:[]}).active=index;
+    save();
+    requestsDialog.close();
+    renderShell();
+    openPhone(notice,{withHistory:true,throughFocused:true});
+  }
+  $('city-requests').addEventListener('click',()=>{
+    renderRequests();
+    requestsDialog.showModal();
+    if((state.requestsSeen??0)>=openRequests())return;
+    state.requestsSeen=openRequests();
+    save();
+    renderShell();
+  });
+  $('close-requests').addEventListener('click',()=>requestsDialog.close());
   const restartDialog=$('restart-dialog'),restartForm=$('restart-form');
   const confirmRestart=$('confirm-restart');
   const canRestartChapter=chapter=>['1','2','3','4','5','6','7','8','9','10','11','12','13'].includes(chapter)&&Number(chapter)<=highestChapter();
@@ -6275,7 +6639,7 @@
     const chapter=Number(restartForm.elements.chapter.value);
     $('restart-effect').textContent=!chapter?'Il capitolo scelto e quelli successivi si azzerano.'
       :chapter===1?'Si azzerano tutti i progressi di gioco.'
-      :chapter===13?'Si azzera il finale. I capitoli precedenti restano completati.'
+      :chapter===13?(requestsAvailable()?'Si azzerano il finale e le richieste della città.':'Si azzera il finale.')+' I capitoli precedenti restano completati.'
       :`Si azzerano il capitolo ${chapter} e i successivi. Quelli precedenti risultano completati.`;
   }
   $('reset-progress').addEventListener('click',()=>{
@@ -6304,6 +6668,7 @@
     phoneHasFinalReport=phoneHasGraduation=false;
     deliveredMessages.clear();
     if(chapter!=='1')restoreChapterPrerequisites(Number(chapter));
+    delete state.richieste;
     for(const {key,number,rules} of latestChapters){
       delete state[key];
       if(chapter!==String(number))continue;
@@ -6436,7 +6801,7 @@
   renderShell();
   if(aclAvailable()&&aclFieldOpen()&&!aclDone(0)&&!state.acl.westLocated)highlightFirstAclMission();
   // La prova del capitolo parte dalla città con il messaggio di Elena, come nel gioco.
-  const latestPreview=finalePreview?finaleChapter:vpnPreview?vpnChapter:ipv6Preview?ipv6Chapter:wifiPreview?wifiChapter:null;
+  const latestPreview=requestsPreview?null:finalePreview?finaleChapter:vpnPreview?vpnChapter:ipv6Preview?ipv6Chapter:wifiPreview?wifiChapter:null;
   if(latestPreview?.available()&&!latestPreview.passed()&&!latestPreview.rules.missions.some((_,index)=>latestPreview.done(index))){
     resetPhoneRead(latestPreview.rules.intro);
     save();

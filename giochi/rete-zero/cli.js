@@ -29,7 +29,7 @@
     interfaces: {trunk: END, status: END, iface: true},
     controllers: late({iface: true}),
     dot11: late({associations: END, carrier: words('busy')}),
-    ipv6: late({interface: {brief: END, iface: true}, route: words('static', 'connected'), neighbors: END, protocols: END}),
+    ipv6: late({interface: {brief: END, iface: true}, route: words('static', 'connected'), neighbors: END, protocols: END, 'access-list': ANY}),
     crypto: late({isakmp: words('sa', 'policy'), ipsec: words('sa', 'transform-set'), session: END}),
     'spanning-tree': ANY,
     'mac-address-table': END,
@@ -46,7 +46,8 @@
     write: words('memory'),
     copy: {'running-config': words('startup-config')},
     clear: {ip: {nat: {translation: ANY}}},
-    dot11: late({iface: true, next: {carrier: words('busy')}})
+    dot11: late({iface: true, next: {carrier: words('busy')}}),
+    reload: late(END)
   };
   const CONFIG_BODY = {
     hostname: ANY,
@@ -106,7 +107,9 @@
     'guest-mode': late(END),
     mbssid: late(words('guest-mode')),
     'station-role': late(words('root')),
-    ipv6: late({'unicast-routing': END, address: ANY, route: ANY, enable: END}),
+    ipv6: late({'unicast-routing': END, address: ANY, route: ANY, enable: END, 'access-list': ANY, 'traffic-filter': ANY}),
+    permit: late(ANY),
+    deny: late(ANY),
     'auto-summary': END
   };
   const CONFIG = {...CONFIG_BODY, no: CONFIG_BODY, exit: END, end: END, do: EXEC};

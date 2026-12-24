@@ -5,7 +5,7 @@
   const intro=[title,'Prima di andare a Borgo Ovest, esercitati al Galilei con le liste di controllo degli accessi.','Giorno 08 · 08:15'];
   const completion=['Accessi verificati','Il sito del Centro civico è aperto agli ospiti, l’archivio è riservato al personale e la posta del Centro sportivo funziona di nuovo.','Giorno 08 · 16:52'];
   const servicePorts={http:80,ftp:21,smtp:25,pop3:110};
-  const rulePorts={...servicePorts,www:80,ssh:22,telnet:23};
+  const rulePorts={...servicePorts,www:80,domain:53,ssh:22,telnet:23};
   const pcCommands=new Map([['curl','http'],['ftp','ftp'],['ping','icmp']]);
   const devices=(subnets,labels,host)=>{
     const names=['ospiti','personale','server'];

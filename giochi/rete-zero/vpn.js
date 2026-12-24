@@ -303,16 +303,20 @@
   }
   const showPolicies=lab=>['Global IKE policy',...Object.entries(lab.policies).flatMap(([id,entry])=>[`Protection suite of priority ${id}`,`        encryption algorithm:   ${entry.encryption.toUpperCase()}`,
     `        hash algorithm:         ${entry.hash.toUpperCase()}`,`        authentication method:  ${entry.authentication==='pre-share'?'Pre-Shared Key':'Rivest-Shamir-Adleman Signature'}`,`        Diffie-Hellman group:   #${entry.group}`])].join('\n');
-  function showRunning(lab,scenario){
-    const {tunnel}=lab;
-    return ['Building configuration...','!','hostname '+scenario.router,'!',...Object.keys(lab.users).map(name=>`username ${name} secret 5 $1$rZ0k$${[...lab.users[name]].reduce((sum,char)=>(sum*31+char.codePointAt(0))>>>0,7).toString(36)}`),
+  function cryptoLines(lab){
+    return [...Object.keys(lab.users).map(name=>`username ${name} secret 5 $1$rZ0k$${[...lab.users[name]].reduce((sum,char)=>(sum*31+char.codePointAt(0))>>>0,7).toString(36)}`),
       ...Object.entries(lab.policies).flatMap(([id,entry])=>['crypto isakmp policy '+id,...Object.entries(entry).map(([name,value])=>` ${name==='encryption'?'encr':name} ${value}`)]),
       ...lab.keys.map(({key,address})=>`crypto isakmp key ${key} address ${address}`),
       ...Object.entries(lab.groups).flatMap(([name,{key,pool}])=>['crypto isakmp client configuration group '+name,...(key?[' key '+key]:[]),...(pool?[' pool '+pool]:[])]),
       ...Object.entries(lab.sets).map(([name,value])=>`crypto ipsec transform-set ${name} ${value}`),
-      ...Object.entries(lab.profiles).flatMap(([name,set])=>['crypto ipsec profile '+name,...(set?[' set transform-set '+set]:[])]),'!',
-      ...(tunnel?['interface Tunnel0',tunnel.ip?` ip address ${tunnel.ip} ${tunnel.mask}`:' no ip address',...(tunnel.source?[' tunnel source '+(tunnel.source===WAN?'GigabitEthernet0/2':tunnel.source)]:[]),
-        ...(tunnel.destination?[' tunnel destination '+tunnel.destination]:[]),...(tunnel.mode==='gre ip'?[]:[' tunnel mode '+tunnel.mode]),...(tunnel.profile?[' tunnel protection ipsec profile '+tunnel.profile]:[]),...(tunnel.on?[]:[' shutdown']),'!']:[]),
+      ...Object.entries(lab.profiles).flatMap(([name,set])=>['crypto ipsec profile '+name,...(set?[' set transform-set '+set]:[])])];
+  }
+  function tunnelLines({tunnel}){
+    return tunnel?['interface Tunnel0',tunnel.ip?` ip address ${tunnel.ip} ${tunnel.mask}`:' no ip address',...(tunnel.source?[' tunnel source '+(tunnel.source===WAN?'GigabitEthernet0/2':tunnel.source)]:[]),
+        ...(tunnel.destination?[' tunnel destination '+tunnel.destination]:[]),...(tunnel.mode==='gre ip'?[]:[' tunnel mode '+tunnel.mode]),...(tunnel.profile?[' tunnel protection ipsec profile '+tunnel.profile]:[]),...(tunnel.on?[]:[' shutdown']),'!']:[];
+  }
+  function showRunning(lab,scenario){
+    return ['Building configuration...','!','hostname '+scenario.router,'!',...cryptoLines(lab),'!',...tunnelLines(lab),
       ...ports(scenario).flatMap(([port,ip])=>['interface '+portName(port),` ip address ${ip} ${mask}`,'!']),
       ...Object.entries(lab.pools).map(([name,{from,to}])=>`ip local pool ${name} ${from} ${to}`),
       `ip route 0.0.0.0 0.0.0.0 ${publicGateway(scenario)}`,...lab.routes.map(({net,mask:netmask,hop})=>`ip route ${net} ${netmask} ${hop==='tu0'?'Tunnel0':hop}`),'!','end'].join('\n');
@@ -635,5 +639,7 @@
   const sessionPrompt=session=>session.ask;
   const hidesInput=session=>session.ask==='Password:';
   root.RZVpn={title,intro,completion,lessons,missions,storm,createLab,prepareLab,results,runRouter,runPc,probe,routerPrompt,sessionPrompt,hidesInput,
-    negotiated,mask,tunnelMask,outsidePort:WAN,locals};
+    negotiated,mask,tunnelMask,outsidePort:WAN,locals,
+    // Parti riusate dal laboratorio delle richieste della città (rete.js).
+    parts:{submodes,configureTunnel,configureSubmode,configureGlobal,cryptoLines,tunnelLines,showIsakmp,showIpsec,showPolicies}};
 })(globalThis);

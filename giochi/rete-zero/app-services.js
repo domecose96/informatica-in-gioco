@@ -445,7 +445,7 @@
   function mount(container,lab,{
     files,readonly,target,autoOpenHome,prefillAddress=true,menu,save,refresh,network=dnsNetwork,hierarchy=lab.hierarchy,
     webServer={ip,label:network.school.label},webServices=lab,webReadOnly=readonly,browserReadOnly=readonly,
-    browserDevice,editableZones,remoteSites,onVisit,onDnsChange,canLoadPage,resetBrowserOnOpen=false
+    browserDevice,editableZones,remoteSites,onVisit,onDnsChange,canLoadPage,resolveName,resetBrowserOnOpen=false
   }){
     const $=id=>container.querySelector('#'+id);
     const dialog=$('app-service-dialog');
@@ -469,6 +469,7 @@
     caches.set(lab,cache);
     function lookup(name){
       if(!validName(name)||validIp(name))return {address:null};
+      if(resolveName)return resolveName(name);
       const cached=cache.get(name);
       if(cached)return {...cached,cached:true};
       const answer=hierarchy?resolutionPath(lab,name,network,hierarchy)
@@ -828,7 +829,7 @@
       }
       address.value=url.href;
       const site=webAddresses.includes(resolved)?{files,http:webServices.http,https:webServices.https}:hosts.get(resolved);
-      if(!site||canLoadPage?.({address:resolved,protocol:url.protocol,verifyVisit})===false){
+      if(!site||canLoadPage?.({address:resolved,host:name,protocol:url.protocol,verifyVisit})===false){
         showBrowserError('Request Timeout','Il server web all’indirizzo '+resolved+' non risponde.');
         return;
       }
