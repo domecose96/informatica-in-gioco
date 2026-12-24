@@ -106,6 +106,14 @@
       story:'La Biblioteca ha un solo indirizzo pubblico. Il PC della sala deve navigare e il catalogo deve aprirsi anche da casa. L’archivio FTP sullo stesso server è riservato alla rete interna.',
       notice:['Il catalogo da casa','Vai alla Biblioteca di Borgo Est. Con l’unico indirizzo pubblico disponibile fai navigare il PC della sala e rendi visibile da Internet solo il catalogo. L’archivio FTP deve restare interno.','Giorno 09 · 12:18']}
   ];
+  // Capitolo 12: dopo il temporale il router è ripartito con una configurazione vecchia.
+  const storm={...missions[0],title:'Biblioteca isolata',goal:'storm',inspect:undefined,patText:undefined,
+    seedLab:{sides:{[LAN1]:'inside',[LAN2]:'inside'},lists:{1:[parseRule(1,['permit','192.168.110.0','0.0.0.255'])]},pats:[{list:1,port:WAN}],
+      statics:[{protocol:'tcp',local:'192.168.120.50',localPort:80,global:fieldNet+'2',globalPort:80}]},
+    story:'Nella sala della Biblioteca non si naviga più. Chi è a casa non riesce ad aprire il catalogo. L’archivio FTP deve restare riservato alla rete interna.',
+    header:{doneLabel:'BIBLIOTECA ONLINE'},
+    hint:'<p>Due problemi diversi possono dare lo stesso sintomo. Comincia da quello che ferma tutto il traffico verso Internet.</p><p>Quando la sala naviga, segui la richiesta che arriva da casa: a quale dispositivo la consegna il router?</p>',
+    info:'Biblioteca di Borgo Est',instruction:'Raggiungi la Biblioteca e riportala online.'};
   const external=scenario=>scenario.devices[2];
   const routerIp=device=>device.routerIp??device.gateway;
   const network=address=>address.replace(/\.\d+$/,'.0');
@@ -119,7 +127,7 @@
       lab.lists[1]=[parseRule(1,['permit',network(scenario.devices[0].ip),'0.0.0.255'])];
       lab.pats.push({list:1,port:WAN});
     }
-    return lab;
+    return scenario.seedLab?Object.assign(lab,structuredClone(scenario.seedLab)):lab;
   }
   const prepareLab=(scenario,saved)=>saved??createLab(scenario);
   const crosses=(lab,device)=>lab.sides[device.port]==='inside'&&lab.sides[WAN]==='outside';
@@ -212,10 +220,11 @@
   function results(lab,scenario){
     const steps=[];
     const ready=portsReady(lab,scenario);
-    if(!scenario.seed)steps.push([ready,scenario.question]);
+    const restore=scenario.goal==='storm';
+    if(!scenario.seed&&!restore)steps.push([ready,scenario.question]);
     if(scenario.listText)steps.push([Object.keys(lab.lists).some(id=>listFits(lab,scenario,id)),scenario.listText]);
     if(scenario.patText)steps.push([patReady(lab,scenario),scenario.patText]);
-    steps.push([ready&&(scenario.goal==='pat'?patReady(lab,scenario):publishes(lab,scenario)),scenario.goalText??scenario.question]);
+    if(!restore)steps.push([ready&&(scenario.goal==='pat'?patReady(lab,scenario):publishes(lab,scenario)),scenario.goalText??scenario.question]);
     for(const check of scenario.checks){
       const from=scenario.devices.find(device=>device.id===check.pc);
       const now=route(lab,scenario,from,check.address,check.service).allowed;
@@ -401,5 +410,5 @@
     return {message:acl.serviceReply(request,target,result.allowed),packet:result.allowed?result.packet:undefined};
   }
   const runPc=(lab,scenario,device,input)=>pcReply(lab,scenario,device,input);
-  root.RZNat={title,intro,completion,lessons,missions,createLab,prepareLab,results,runRouter,runPc,pcReply,probe,route,staticText,patText,routerIp,publicAddress,external,portName,outsidePort:WAN};
+  root.RZNat={title,intro,completion,lessons,missions,storm,createLab,prepareLab,results,runRouter,runPc,pcReply,probe,route,staticText,patText,routerIp,publicAddress,external,portName,outsidePort:WAN};
 })(globalThis);

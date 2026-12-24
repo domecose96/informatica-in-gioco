@@ -31,10 +31,10 @@ const lettori = {
   robot: () => parti(N.robot.filter(k => testo(k)).length, N.robot.length, 'livelli'),
   'archivio-ombra'() { const n = Number(testo('ao-case-progress-v1')), { casi, partite } = N.archivio; return parti(Number.isInteger(n) && n >= 1 && n <= casi ? n : 0, casi, 'casi risolti', partite.some(m => testo('ao-case-run-v1-' + m))); },
   atelier: () => parti(N.atelier.filter(k => testo(k) === 'yes').length, N.atelier.length, 'quadri', !!testo('atelier-java:la-casa-di-sera:progress')),
-  /* Il gioco ricorda il capitolo più alto raggiunto: quelli prima sono fatti, l'ultimo lo è quando si chiude il suo intervento. */
+  /* Il gioco ricorda il capitolo più alto raggiunto: quelli prima sono fatti, l'ultimo lo è quando si chiudono tutti i suoi interventi, in qualsiasi ordine. */
   'rete-zero'() {
-    const s = json('rete-zero-city-v2'); if (!s) return null; const { capitoli, ultimo: [parte, n] } = N.rete, c = Number.isInteger(s.highestChapter) ? Math.min(capitoli, Math.max(1, s.highestChapter)) : 1, tutto = c === capitoli && s[parte]?.field?.[n]?.complete === true;
-    return { iniziato: true, finito: tutto, quota: (tutto ? c : c - 1) / capitoli, frase: tutto ? `Tutti i ${capitoli} capitoli` : `Capitolo raggiunto: ${c}` };
+    const s = json('rete-zero-city-v2'); if (!s) return null; const { capitoli, ultimo: [parte, n], finale } = N.rete, c = Number.isInteger(s.highestChapter) ? Math.min(capitoli, Math.max(1, s.highestChapter)) : 1, campo = s[parte]?.field, tutto = c === capitoli && Array.isArray(campo) && Array.from({ length: n + 1 }, (_, i) => campo[i]?.complete === true).every(Boolean);
+    return { iniziato: true, finito: tutto, quota: (tutto ? c : c - 1) / capitoli, frase: tutto ? `Tutti i ${capitoli - !!finale} capitoli${finale ? ' e il finale' : ''}` : finale && c === capitoli ? 'Finale raggiunto' : `Capitolo raggiunto: ${c}` };
   },
 /* Contano le missioni già aperte; la luce segue i loro capitoli, così sale anche a missione iniziata. */
   'java-missions'() { const m = N.missioni.filter(aperta).map(missione); return { ...parti(m.filter(x => x.finito).length, m.length, 'missioni', m.some(x => x.iniziato)), quota: somma(m.map(x => x.fatte / x.totale)) / m.length }; }
@@ -52,7 +52,7 @@ const PAROLE = ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette'
 const numeri = (t, v) => t.replace(/\{(\w+)\}/g, (tutto, k) => { const n = v[k.toLowerCase()]; return n == null ? tutto : /^(lezioni|attivita)$/.test(k) ? n : /^[A-Z]/.test(k) ? grande(parola(n)) : parola(n); });
 function prepara(dati) {
   const tutti = new Map(dati.distretti.flatMap(d => d.contenuti).filter(c => c.id).map(c => [c.id, c]));
-  const quante = { robot: N.robot.length, atelier: N.atelier.length, 'archivio-ombra': N.archivio.casi, 'rete-zero': N.rete.capitoli };
+  const quante = { robot: N.robot.length, atelier: N.atelier.length, 'archivio-ombra': N.archivio.casi, 'rete-zero': N.rete.capitoli - !!N.rete.finale };
   for (const c of tutti.values()) { const l = c.tipo === 'corso' && N[c.progresso]; c.testo = numeri(c.testo, l ? { lezioni: l.length, attivita: somma(l.map(x => x[1].length)) } : { numero: quante[c.progresso] }); c.aperto = !c.prossimamente && aperta(c);
     if (c.catalogo) { /* ogni argomento si acquisisce finendo una delle missioni che lo insegnano */
       const temi = new Map(); for (const m of N.missioni) for (const t of m.argomenti) temi.set(t, [...temi.get(t) || [], 'missione-' + m.id]); c.competenze = [...temi];

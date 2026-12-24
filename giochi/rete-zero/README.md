@@ -1,6 +1,6 @@
 # Rete Zero — La città isolata
 
-Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e gli interventi negli edifici di Valle Nord, in nove capitoli.
+Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e gli interventi negli edifici di Valle Nord, in dodici capitoli e un finale.
 
 ## Percorso
 
@@ -15,6 +15,10 @@ Gioco locale di Sistemi e reti: una città 3D da esplorare, una scuola e gli int
 | 7 | ACL standard ed estese, interfaccia e direzione, diagnosi | Archivio riservato, Posta bloccata | Tecnico del controllo degli accessi |
 | 8 | NAT statico, PAT, port forwarding | Il catalogo da casa (Biblioteca) | Tecnico degli indirizzi pubblici |
 | 9 | Accesso protetto, SSH, firewall con stato | La porta dimenticata (Centro reti), Le risposte bloccate (Ospedale) | Tecnico della sicurezza di rete |
+| 10 | Access point, canali, reti separate | La rete del torneo (Centro sportivo), Le casse che si scollegano (Mercato) | Tecnico delle reti senza fili |
+| 11 | Indirizzi IPv6, annunci del router, rotte IPv6 | I sensori della città (Municipio), L'allarme che non arriva (Protezione civile) | Tecnico IPv6 |
+| 12 | Tunnel tra sedi, cifratura, VPN per chi lavora da casa | Dati riservati (Ospedale) | Tecnico delle VPN |
+| Finale | Nessuna prova | La notte del temporale: Mercato, Biblioteca, Municipio e Protezione civile, in qualsiasi ordine | Rete Zero completata |
 
 Le prove assegnano 25 XP e gli interventi 100 XP, una sola volta. Il titolo sul tesserino è quello dell'ultima medaglia ottenuta. I progressi restano nel browser (`rete-zero-city-v2`); Ricomincia permette di ripartire da un capitolo già raggiunto.
 
@@ -60,6 +64,14 @@ Home torna al laboratorio dei giochi. Come si gioca apre la guida, mentre la not
 `node tests/validate-nat.cjs`
 
 `node tests/validate-security.cjs`
+
+Controlli su Wi-Fi, IPv6, VPN e finale:
+
+`node tests/validate-wifi.cjs`
+
+`node tests/validate-ipv6.cjs`
+
+`node tests/validate-vpn.cjs`
 
 ## Riferimenti
 

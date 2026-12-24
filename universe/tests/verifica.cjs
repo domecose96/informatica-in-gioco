@@ -31,6 +31,7 @@ for (const c of tutti.filter(c => c.prossimamente)) assert.equal(c.aperto, false
   memoria['domecose-git-corso-v1'] = JSON.stringify({ fatti: Object.fromEntries(N.git.map(l => [l[0] + ':practice', true])) }); assert.equal(di('version-control'), .5);
   const { capitoli, ultimo: [parte, n] } = N.rete, rete = x => { memoria['rete-zero-city-v2'] = JSON.stringify({ highestChapter: capitoli, ...x }); return di('network-city'); };
   assert.equal(rete(), (capitoli - 1) / capitoli); assert.equal(rete({ [parte]: { field: Array.from({ length: n + 1 }, () => ({ complete: true })) } }), 1);
+  if (n) assert(rete({ [parte]: { field: Array.from({ length: n + 1 }, (_, i) => i ? { complete: true } : null) } }) < 1, 'il finale non è completo se manca un intervento');
   memoria['ao-case-progress-v1'] = String(N.archivio.casi); assert.equal(di('data-district'), .5); for (const k in memoria) delete memoria[k]; Object.assign(memoria, tieni); }
 /* salvataggi rovinati: nessun errore, nessun numero inventato */
 for (const k of ['dilum-sql-course-v3', 'dc-assembly-course-v18', 'domecose-git-corso-v1', 'rete-zero-city-v2', 'ao-case-progress-v1']) memoria[k] = '{rotto';

@@ -18,7 +18,7 @@ function conta(sito = path.join(qui, '..')) {
     robot() { const v = esegui(leggi('giochi/programma-il-robot/robot-revision-content.js') + '\n;' + leggi('giochi/programma-il-robot/robot-levels.js') + '\n;ROBOT_LEVELS', { ROBOT_TEACHER_TEXT: {}, window: {}, document: undefined }).valore; return v.map(l => l.progressKey); },
     atelier() { const t = leggi('giochi/atelier-java/atelier.js'), b = trova(t, /const frames = \[([\s\S]*?)\n\];/, 'i quadri'); return [...b.matchAll(/(completedKey|storagePrefix): '([^']+)'/g)].map(m => m[1] === 'completedKey' ? m[2] : m[2] + ':completed'); },
     archivio() { const t = leggi('giochi/archivio-ombra/app.js'), casi = esegui('(' + trova(t, /const investigationNumbers = (\{[^}]*\})/, 'i casi') + ')').valore; return { casi: Math.max(...Object.values(casi)), partite: ['training', ...Object.keys(casi)] }; },
-    /* l'ultimo capitolo è quello con il numero più alto tra i corsi del gioco: è finito quando lo è la sua ultima missione */
+    /* l'ultimo capitolo è quello con il numero più alto tra i corsi del gioco: è finito quando lo sono tutte le sue missioni; il finale conta come un capitolo, ma nei testi ha il suo nome */
     rete() {
       const dove = 'giochi/rete-zero/', t = leggi(dove + 'game.js'), capitoli = +trova(t, /raw\.highestChapter<=(\d+)/, 'i capitoli');
       const c = [...t.matchAll(/\bnumber:(\d+),\s*key:'(\w+)',\s*rules:(\w+)/g)].find(m => +m[1] === capitoli); if (!c) throw new Error('non trovo il capitolo ' + capitoli);
@@ -29,7 +29,7 @@ function conta(sito = path.join(qui, '..')) {
         for (const [, altro] of f.matchAll(/=\s*root\.(RZ\w+)/g)) if (altro !== n && !m[altro]) carica(altro, giri + 1);
         try { vm.runInContext(f, m, { timeout: 8000 }); } catch (e) { const manca = /^(\w+) is not defined/.exec(e.message)?.[1]; if (!manca) throw e; carica(manca, giri + 1); carica(n, giri + 1); }
       };
-      carica(nome); const n = m[nome]?.missions?.length; if (!n) throw new Error('non trovo le missioni di ' + nome); return { capitoli, ultimo: [c[2], n - 1] };
+      carica(nome); const n = m[nome]?.missions?.length; if (!n) throw new Error('non trovo le missioni di ' + nome); return { capitoli, ultimo: [c[2], n - 1], finale: c[2] === 'finale' };
     },
     missioni() { return JSON.parse(JSON.stringify(esegui('(' + trova(leggi('giochi/java-missions/catalogo.js'), /const ADVENTURES = (\[[\s\S]*?\n\]);/, 'le missioni') + ')').valore)).map(m => ({ id: m.id, titolo: m.title, testo: m.description, link: 'giochi/java-missions/' + m.href, immagine: 'giochi/java-missions/' + m.cover, dal: m.releaseAt, argomenti: m.topics, chiave: m.storageKey, capitoli: m.chapterIds || m.chapters })); }
   };

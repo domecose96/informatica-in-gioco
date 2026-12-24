@@ -5,8 +5,8 @@
 <meta name="description" content="Una città 3D da riconnettere. Studia reti e subnetting alla scuola Galilei e diventa tecnico sul campo.">
 <title>Rete Zero · La città isolata</title>
     <link rel="preload" as="image" href="assets/telefono.webp">
-<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=122"><link rel="stylesheet" href="school-v2.css?v=312">
-<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="cli.js?v=4" defer></script><script src="data.js?v=71" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=69" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=60" defer></script><script src="stp.js?v=14" defer></script><script src="dhcp.js?v=37" defer></script><script src="app-services.js?v=42" defer></script><script src="transfer-services.js?v=40" defer></script><script src="acl.js?v=42" defer></script><script src="nat.js?v=12" defer></script><script src="sicurezza.js?v=4" defer></script><script src="game.js?v=543" defer></script><script src="ui.js?v=14" defer></script>
+<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=126"><link rel="stylesheet" href="school-v2.css?v=317">
+<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="cli.js?v=5" defer></script><script src="data.js?v=71" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=70" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=60" defer></script><script src="stp.js?v=14" defer></script><script src="dhcp.js?v=37" defer></script><script src="app-services.js?v=42" defer></script><script src="transfer-services.js?v=40" defer></script><script src="acl.js?v=42" defer></script><script src="nat.js?v=13" defer></script><script src="sicurezza.js?v=4" defer></script><script src="wifi.js?v=4" defer></script><script src="ipv6.js?v=2" defer></script><script src="vpn.js?v=1" defer></script><script src="finale.js?v=1" defer></script><script src="game.js?v=552" defer></script><script src="ui.js?v=14" defer></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -142,6 +142,9 @@
         <button id="cli-acl-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-acl-panel" tabindex="-1" hidden>ACL</button>
         <button id="cli-nat-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-nat-panel" tabindex="-1" hidden>NAT</button>
         <button id="cli-security-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-security-panel" tabindex="-1" hidden>Sicurezza</button>
+        <button id="cli-wifi-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-wifi-panel" tabindex="-1" hidden>Wi-Fi</button>
+        <button id="cli-ipv6-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-ipv6-panel" tabindex="-1" hidden>IPv6</button>
+        <button id="cli-vpn-tab" type="button" role="tab" aria-selected="false" aria-controls="cli-vpn-panel" tabindex="-1" hidden>VPN</button>
       </div>
       <div class="cli-reference-panels">
         <div id="cli-pc-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-pc-tab" tabindex="0">
@@ -438,6 +441,173 @@
             </section>
           </div>
         </div>
+        <div id="cli-wifi-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-wifi-tab" tabindex="0" inert>
+          <div class="cli-mode-picker" role="group" aria-label="Filtra i comandi del Wi-Fi">
+            <button type="button" aria-controls="cli-wifi-commands" aria-pressed="true">Tutti i comandi</button>
+            <button type="button" aria-controls="cli-wifi-network" aria-pressed="false">Rete</button>
+            <button type="button" aria-controls="cli-wifi-radio" aria-pressed="false">Radio</button>
+            <button type="button" aria-controls="cli-wifi-show" aria-pressed="false">Verifica</button>
+            <button type="button" aria-controls="cli-wifi-clients" aria-pressed="false">Dispositivi</button>
+          </div>
+          <div id="cli-wifi-commands" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi del Wi-Fi">
+            <section id="cli-wifi-network" class="cli-mode">
+              <h3><span>Nome e protezione della rete</span><code>AP(config-ssid)#</code></h3>
+              <dl>
+                <div><dt><code>dot11 ssid &lt;nome&gt;</code></dt><dd>Dal prompt <code>AP(config)#</code> crea la rete o ne apre la configurazione.</dd></div>
+                <div><dt><code>authentication open</code></dt><dd>Accetta il primo contatto con i dispositivi.</dd></div>
+                <div><dt><code>authentication key-management wpa version 2</code></dt><dd>Richiede la protezione WPA2.</dd></div>
+                <div><dt><code>wpa-psk ascii &lt;password&gt;</code></dt><dd>Imposta la password della rete, da 8 a 63 caratteri.</dd></div>
+                <div><dt><code>vlan &lt;numero&gt;</code></dt><dd>Assegna alla VLAN chi si collega a questa rete.</dd></div>
+                <div><dt><code>no dot11 ssid &lt;nome&gt;</code></dt><dd>Dal prompt <code>AP(config)#</code> elimina la rete.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-wifi-radio" class="cli-mode">
+              <h3><span>Radio dell’access point</span><code>AP(config-if)#</code></h3>
+              <dl>
+                <div><dt><code>interface dot11radio 0</code></dt><dd>Dal prompt <code>AP(config)#</code> seleziona la radio a 2,4 GHz.</dd></div>
+                <div><dt><code>encryption mode ciphers aes-ccm</code></dt><dd>Cifra con AES una rete senza VLAN.</dd></div>
+                <div><dt><code>encryption vlan &lt;numero&gt; mode ciphers aes-ccm</code></dt><dd>Cifra con AES il traffico di una VLAN.</dd></div>
+                <div><dt><code>ssid &lt;nome&gt;</code></dt><dd>Trasmette la rete. Con <code>no ssid &lt;nome&gt;</code> smette di trasmetterla.</dd></div>
+                <div><dt><code>channel &lt;numero&gt;</code></dt><dd>Sceglie il canale, da 1 a 13.</dd></div>
+                <div><dt><code>no shutdown</code></dt><dd>Accende la radio. Con <code>shutdown</code> la spegne.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-wifi-show" class="cli-mode">
+              <h3><span>Verifica sull’access point</span><code>AP#</code></h3>
+              <dl>
+                <div><dt><code>show dot11 associations</code></dt><dd>Elenca i dispositivi collegati.</dd></div>
+                <div><dt><code>dot11 dot11radio 0 carrier busy</code></dt><dd>Misura quanto sono occupate le frequenze.</dd></div>
+                <div><dt><code>show dot11 carrier busy</code></dt><dd>Mostra il risultato della misura.</dd></div>
+                <div><dt><code>show controllers dot11radio 0</code></dt><dd>Mostra frequenza e canale in uso.</dd></div>
+                <div><dt><code>show running-config</code></dt><dd>Mostra la configurazione in uso, con reti, VLAN e radio.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-wifi-clients" class="cli-mode">
+              <h3><span>Verifica dal dispositivo</span><code>C:\&gt;</code></h3>
+              <dl>
+                <div><dt><code>netsh wlan show interfaces</code></dt><dd>Mostra rete, protezione e canale in uso.</dd></div>
+                <div><dt><code>netsh wlan show networks</code></dt><dd>Elenca le reti visibili.</dd></div>
+                <div><dt><button id="cli-wifi-open-pc" class="text-button" type="button" aria-controls="cli-pc-panel">Apri i comandi del PC</button></dt><dd>Consulta gli altri comandi per verificare la connettività e i servizi.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div id="cli-ipv6-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-ipv6-tab" tabindex="0" inert>
+          <div class="cli-mode-picker" role="group" aria-label="Filtra i comandi IPv6">
+            <button type="button" aria-controls="cli-ipv6-commands" aria-pressed="true">Tutti i comandi</button>
+            <button type="button" aria-controls="cli-ipv6-port" aria-pressed="false">Porta</button>
+            <button type="button" aria-controls="cli-ipv6-routing" aria-pressed="false">Routing</button>
+            <button type="button" aria-controls="cli-ipv6-show" aria-pressed="false">Verifica</button>
+            <button type="button" aria-controls="cli-ipv6-clients" aria-pressed="false">PC</button>
+          </div>
+          <div id="cli-ipv6-commands" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi IPv6">
+            <section id="cli-ipv6-port" class="cli-mode">
+              <h3><span>Indirizzo di una porta</span><code>R-V6(config-if)#</code></h3>
+              <dl>
+                <div><dt><code>ipv6 address &lt;indirizzo&gt;/&lt;prefisso&gt;</code></dt><dd>Assegna un indirizzo IPv6 alla porta.</dd></div>
+                <div><dt><code>no ipv6 address &lt;indirizzo&gt;/&lt;prefisso&gt;</code></dt><dd>Toglie l’indirizzo. Senza indirizzo toglie tutti quelli della porta.</dd></div>
+                <div><dt><code>ipv6 enable</code></dt><dd>Attiva sulla porta soltanto l’indirizzo link-local.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-ipv6-routing" class="cli-mode">
+              <h3><span>Annunci e rotte</span><code>R-V6(config)#</code></h3>
+              <dl>
+                <div><dt><code>ipv6 unicast-routing</code></dt><dd>Inoltra il traffico IPv6 tra le reti e attiva gli annunci del router.</dd></div>
+                <div><dt><code>ipv6 route &lt;rete&gt;/&lt;prefisso&gt; &lt;next-hop&gt;</code></dt><dd>Aggiunge una rotta statica.</dd></div>
+                <div><dt><code>ipv6 route ::/0 &lt;next-hop&gt;</code></dt><dd>Aggiunge la rotta predefinita.</dd></div>
+                <div><dt><code>no ipv6 route &lt;rete&gt;/&lt;prefisso&gt; &lt;next-hop&gt;</code></dt><dd>Elimina una rotta statica.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-ipv6-show" class="cli-mode">
+              <h3><span>Verifica sul router</span><code>R-V6#</code></h3>
+              <dl>
+                <div><dt><code>show ipv6 interface brief</code></dt><dd>Mostra gli indirizzi IPv6 di ogni porta.</dd></div>
+                <div><dt><code>show ipv6 route</code></dt><dd>Mostra la tabella di routing IPv6.</dd></div>
+                <div><dt><code>show ipv6 neighbors</code></dt><dd>Elenca i dispositivi vicini conosciuti dal router.</dd></div>
+                <div><dt><code>ping &lt;indirizzo-IPv6&gt;</code></dt><dd>Prova un collegamento partendo dal router.</dd></div>
+                <div><dt><code>show running-config</code></dt><dd>Mostra la configurazione in uso.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-ipv6-clients" class="cli-mode">
+              <h3><span>Verifica dal PC</span><code>C:\&gt;</code></h3>
+              <dl>
+                <div><dt><code>ipconfig</code></dt><dd>Mostra indirizzi e gateway, IPv4 e IPv6.</dd></div>
+                <div><dt><code>ping &lt;indirizzo-IPv6&gt;</code></dt><dd>Verifica se un dispositivo risponde in IPv6.</dd></div>
+                <div><dt><code>ping -4 &lt;nome&gt;</code></dt><dd>Con un nome, usa IPv4 al posto di IPv6.</dd></div>
+                <div><dt><code>curl http://[&lt;indirizzo-IPv6&gt;]</code></dt><dd>Prova un sito. L’indirizzo IPv6 va tra parentesi quadre.</dd></div>
+                <div><dt><button id="cli-ipv6-open-pc" class="text-button" type="button" aria-controls="cli-pc-panel">Apri i comandi del PC</button></dt><dd>Consulta gli altri comandi per verificare la connettività e i servizi.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div id="cli-vpn-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-vpn-tab" tabindex="0" inert>
+          <div class="cli-mode-picker" role="group" aria-label="Filtra i comandi VPN">
+            <button type="button" aria-controls="cli-vpn-commands" aria-pressed="true">Tutti i comandi</button>
+            <button type="button" aria-controls="cli-vpn-tunnel" aria-pressed="false">Tunnel</button>
+            <button type="button" aria-controls="cli-vpn-ipsec" aria-pressed="false">Cifratura</button>
+            <button type="button" aria-controls="cli-vpn-access" aria-pressed="false">Da casa</button>
+            <button type="button" aria-controls="cli-vpn-show" aria-pressed="false">Verifica</button>
+            <button type="button" aria-controls="cli-vpn-clients" aria-pressed="false">PC</button>
+          </div>
+          <div id="cli-vpn-commands" class="cli-command-list" tabindex="0" role="region" aria-label="Tabella dei comandi VPN">
+            <section id="cli-vpn-tunnel" class="cli-mode">
+              <h3><span>Tunnel tra due sedi</span><code>R-VPN(config-if)#</code></h3>
+              <dl>
+                <div><dt><code>interface tunnel 0</code></dt><dd>Dal prompt <code>R-VPN(config)#</code> crea il tunnel o ne apre la configurazione.</dd></div>
+                <div><dt><code>ip address &lt;indirizzo&gt; &lt;maschera&gt;</code></dt><dd>Assegna un indirizzo alla porta del tunnel.</dd></div>
+                <div><dt><code>tunnel source &lt;porta&gt;</code></dt><dd>Indica la porta da cui parte il tunnel.</dd></div>
+                <div><dt><code>tunnel destination &lt;IP-pubblico&gt;</code></dt><dd>Indica l’indirizzo pubblico dell’altro router.</dd></div>
+                <div><dt><code>tunnel protection ipsec profile &lt;nome&gt;</code></dt><dd>Cifra il tunnel. Con <code>no tunnel protection ipsec</code> torna in chiaro.</dd></div>
+                <div><dt><code>ip route &lt;rete&gt; &lt;maschera&gt; &lt;next-hop&gt;</code></dt><dd>Dal prompt <code>R-VPN(config)#</code> manda nel tunnel il traffico per l’altra sede. Con <code>no</code> davanti elimina la rotta.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-vpn-ipsec" class="cli-mode">
+              <h3><span>Accordo e protezione dei dati</span><code>R-VPN(config)#</code></h3>
+              <dl>
+                <div><dt><code>crypto isakmp policy &lt;numero&gt;</code></dt><dd>Apre le regole dell’accordo, con il prompt <code>R-VPN(config-isakmp)#</code>.</dd></div>
+                <div><dt><code>encryption aes 256</code></dt><dd>Nelle regole, sceglie la cifratura.</dd></div>
+                <div><dt><code>hash sha256</code></dt><dd>Nelle regole, sceglie il controllo delle modifiche.</dd></div>
+                <div><dt><code>authentication pre-share</code></dt><dd>Nelle regole, usa una chiave comune.</dd></div>
+                <div><dt><code>group &lt;numero&gt;</code></dt><dd>Nelle regole, sceglie il gruppo per la chiave di sessione.</dd></div>
+                <div><dt><code>crypto isakmp key &lt;chiave&gt; address &lt;IP-pubblico&gt;</code></dt><dd>Associa la chiave comune all’altro router. Con <code>no</code> davanti la elimina.</dd></div>
+                <div><dt><code>crypto ipsec transform-set &lt;nome&gt; esp-aes 256 esp-sha256-hmac</code></dt><dd>Sceglie la protezione dei dati.</dd></div>
+                <div><dt><code>crypto ipsec profile &lt;nome&gt;</code></dt><dd>Crea un profilo, con il prompt <code>R-VPN(ipsec-profile)#</code>.</dd></div>
+                <div><dt><code>set transform-set &lt;nome&gt;</code></dt><dd>Nel profilo, indica la protezione da usare.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-vpn-access" class="cli-mode">
+              <h3><span>Accesso per chi lavora da casa</span><code>R-VPN(config)#</code></h3>
+              <dl>
+                <div><dt><code>ip local pool &lt;nome&gt; &lt;primo-IP&gt; &lt;ultimo-IP&gt;</code></dt><dd>Prepara gli indirizzi per chi si collega.</dd></div>
+                <div><dt><code>crypto isakmp client configuration group &lt;gruppo&gt;</code></dt><dd>Crea il gruppo, con il prompt <code>R-VPN(config-isakmp-group)#</code>.</dd></div>
+                <div><dt><code>key &lt;chiave&gt;</code></dt><dd>Nel gruppo, imposta la chiave.</dd></div>
+                <div><dt><code>pool &lt;nome&gt;</code></dt><dd>Nel gruppo, indica gli indirizzi da assegnare.</dd></div>
+                <div><dt><code>username &lt;nome&gt; secret &lt;password&gt;</code></dt><dd>Crea un utente. Con <code>no username &lt;nome&gt;</code> lo elimina.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-vpn-show" class="cli-mode">
+              <h3><span>Verifica sul router</span><code>R-VPN#</code></h3>
+              <dl>
+                <div><dt><code>show ip interface brief</code></dt><dd>Mostra lo stato di porte e tunnel.</dd></div>
+                <div><dt><code>show interfaces tunnel 0</code></dt><dd>Mostra partenza, arrivo e protezione del tunnel.</dd></div>
+                <div><dt><code>show ip route</code></dt><dd>Mostra la tabella di routing.</dd></div>
+                <div><dt><code>show crypto isakmp sa</code></dt><dd>Mostra se l’accordo tra i router è riuscito.</dd></div>
+                <div><dt><code>show crypto ipsec sa</code></dt><dd>Conta i pacchetti cifrati e decifrati.</dd></div>
+                <div><dt><code>show crypto session</code></dt><dd>Elenca i collegamenti VPN attivi.</dd></div>
+                <div><dt><code>show running-config</code></dt><dd>Mostra la configurazione in uso.</dd></div>
+              </dl>
+            </section>
+            <section id="cli-vpn-clients" class="cli-mode">
+              <h3><span>Verifica dai PC</span><code>C:\&gt;</code></h3>
+              <dl>
+                <div><dt><code>vpnclient connect &lt;gruppo&gt;</code></dt><dd>Dal PC di chi lavora da casa apre la VPN.</dd></div>
+                <div><dt><code>vpnclient disconnect</code></dt><dd>Chiude la VPN.</dd></div>
+                <div><dt><code>tshark</code></dt><dd>Dal PC in ascolto mostra i pacchetti che passano sulla linea.</dd></div>
+                <div><dt><button id="cli-vpn-open-pc" class="text-button" type="button" aria-controls="cli-pc-panel">Apri i comandi del PC</button></dt><dd>Consulta gli altri comandi per verificare la connettività e i servizi.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
         <div id="cli-switch-panel" class="cli-device-panel" role="tabpanel" aria-labelledby="cli-switch-tab" tabindex="0" inert>
           <div class="cli-mode-picker" role="group" aria-label="Filtra per modalità dello switch">
             <button type="button" aria-controls="cli-switch-modes" aria-pressed="true">Tutti i comandi</button>
@@ -518,34 +688,49 @@
     <h2 id="restart-title">Ricomincia</h2>
     <fieldset>
       <legend>Da quale capitolo vuoi ripartire?</legend>
-      <label><input type="radio" name="chapter" value="1" required>
-        <span class="restart-chapter">Cap. 01</span><span><strong>Formazione di base</strong><small>Azzera tutti i progressi di gioco.</small></span>
-      </label>
-      <label><input type="radio" name="chapter" value="2" required>
-        <span class="restart-chapter">Cap. 02</span><span><strong>Oltre la rete locale</strong><small id="restart-chapter-two-note"></small></span>
-      </label>
-      <label hidden><input type="radio" name="chapter" value="3" disabled>
-        <span class="restart-chapter">Cap. 03</span><span><strong>Un palazzo, quattro VLAN</strong><small>Azzera le prove VLAN e l’intervento al Palazzo dei servizi.</small></span>
-      </label>
-      <label hidden><input type="radio" name="chapter" value="4" disabled>
-        <span class="restart-chapter">Cap. 04</span><span><strong>Un indirizzo per tutti</strong><small>Azzera i progressi del capitolo DHCP.</small></span>
-      </label>
-      <label hidden><input type="radio" name="chapter" value="5" disabled>
-        <span class="restart-chapter">Cap. 05</span><span><strong>Dal nome alla pagina</strong><small>Azzera i progressi della formazione DNS e HTTP.</small></span>
-      </label>
-      <label hidden><input type="radio" name="chapter" value="6" disabled>
-        <span class="restart-chapter">Cap. 06</span><span><strong>Posta e trasferimento file</strong><small>Azzera le quattro prove e i due interventi del capitolo 6.</small></span>
-      </label>
-      <label hidden><input type="radio" name="chapter" value="7" disabled>
-        <span class="restart-chapter">Cap. 07</span><span><strong>Chi può passare</strong><small>Azzera la formazione sulle ACL e gli interventi del Capitolo 7.</small></span>
-      </label>
-      <label hidden><input type="radio" name="chapter" value="8" disabled>
-        <span class="restart-chapter">Cap. 08</span><span><strong>Un indirizzo per uscire</strong><small>Azzera la formazione su NAT e PAT e l’intervento del Capitolo 8.</small></span>
-      </label>
-      <label hidden><input type="radio" name="chapter" value="9" disabled>
-        <span class="restart-chapter">Cap. 09</span><span><strong>Le chiavi della rete</strong><small>Azzera la formazione sulla sicurezza e l’intervento del Capitolo 9.</small></span>
-      </label>
+      <div class="restart-chapters">
+        <label><input type="radio" name="chapter" value="1" required>
+          <span class="restart-chapter">01</span><span><strong>Formazione di base</strong><small>Reti locali</small></span>
+        </label>
+        <label><input type="radio" name="chapter" value="2" required>
+          <span class="restart-chapter">02</span><span><strong>Oltre la rete locale</strong><small>Router e RIP</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="3" disabled>
+          <span class="restart-chapter">03</span><span><strong>Un palazzo, quattro VLAN</strong><small>Switch, trunk e gateway</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="4" disabled>
+          <span class="restart-chapter">04</span><span><strong>Un indirizzo per tutti</strong><small>DHCP</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="5" disabled>
+          <span class="restart-chapter">05</span><span><strong>Dal nome alla pagina</strong><small>DNS e HTTP</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="6" disabled>
+          <span class="restart-chapter">06</span><span><strong>Posta e trasferimento file</strong><small>SMTP, POP3 e FTP</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="7" disabled>
+          <span class="restart-chapter">07</span><span><strong>Chi può passare</strong><small>ACL</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="8" disabled>
+          <span class="restart-chapter">08</span><span><strong>Un indirizzo per uscire</strong><small>NAT e PAT</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="9" disabled>
+          <span class="restart-chapter">09</span><span><strong>Le chiavi della rete</strong><small>SSH e firewall</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="10" disabled>
+          <span class="restart-chapter">10</span><span><strong>Senza fili</strong><small>Wi-Fi</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="11" disabled>
+          <span class="restart-chapter">11</span><span><strong>Indirizzi per tutti</strong><small>IPv6</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="12" disabled>
+          <span class="restart-chapter">12</span><span><strong>La strada sicura</strong><small>VPN</small></span>
+        </label>
+        <label hidden><input type="radio" name="chapter" value="13" disabled>
+          <span class="restart-chapter">Finale</span><span><strong>La notte del temporale</strong></span>
+        </label>
+      </div>
     </fieldset>
+    <p id="restart-effect" aria-live="polite"></p>
     <p>Il tesserino e l’accesso ai capitoli già raggiunti restano salvati.</p>
     <div class="practice-actions">
       <button type="button" class="secondary" id="cancel-restart" autofocus>Annulla</button>
