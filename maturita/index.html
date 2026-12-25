@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DomeCose · Dentro la traccia</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Crect width='32' height='32' rx='5' fill='%23101020'/%3E%3Cpath fill='%23a6ffe5' fill-rule='evenodd' d='M4 4h14v2h4v4h4v12h-4v4h-4v2H4zm6 6v12h8v-2h2v-8h-2v-2z'/%3E%3Cpath fill='%23ffcc80' d='M26 24h4v4h-4z'/%3E%3C/svg%3E">
+<meta name="description" content="Impara ad analizzare una traccia della seconda prova di Informatica: leggi, ragiona, svolgi.">
+<script>try{var t=localStorage.getItem('domecose-home-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<header class="testata">
+  <div class="marchio">
+    <a href="https://www.domecose.it/" aria-label="DomeCose, vai alla home" title="Vai alla home"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="5" fill="#101020"/><path fill="#a6ffe5" fill-rule="evenodd" d="M4 4h14v2h4v4h4v12h-4v4h-4v2H4zm6 6v12h8v-2h2v-8h-2v-2z"/><path fill="#ffcc80" d="M26 24h4v4h-4z"/></svg><span><b>D</b>OME<b>C</b>OSE</span></a>
+    <h1>Dentro la traccia</h1>
+  </div>
+  <button type="button" id="apriTracce" class="scelta-traccia"></button>
+  <button type="button" id="riepilogoBtn" aria-label="Riepilogo" title="Riepilogo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span>Riepilogo</span></button>
+  <button type="button" id="ricomincia" aria-label="Ricomincia" title="Ricomincia"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4h4"/></svg><span>Ricomincia</span></button>
+  <button type="button" id="tema" class="icona" aria-label="Cambia tema" title="Cambia tema"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8h5.6M12 12h8M12 16h5.6"/></svg></button>
+</header>
+<nav class="fasi" id="fasi" aria-label="Fasi"></nav>
+<nav class="attivita" aria-label="Attività"><button type="button" id="mostraTraccia" aria-pressed="false">Traccia</button><div id="attivita"></div></nav>
+<main id="area">
+  <section class="traccia" aria-label="Testo della traccia">
+    <div class="colori"><div id="colori" role="group" aria-label="Colore per evidenziare"></div><button type="button" id="apriAppunti" aria-pressed="false">Appunti</button></div>
+    <div class="testo" id="testo"></div>
+    <div class="appunti" id="lato" hidden></div>
+  </section>
+  <section class="lavoro" id="lavoro" aria-label="Attività"></section>
+</main>
+<div class="riscontro" id="fascia"><div id="riscontro" role="status" aria-live="polite" tabindex="0"></div><button type="button" id="chiudiRiscontro" class="icona" aria-label="Chiudi il messaggio" title="Chiudi">×</button></div>
+<footer class="barra">
+  <button type="button" id="indietro" aria-label="Indietro"><svg viewBox="0 0 8 14" width="7" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg><i>Indietro</i></button>
+  <button type="button" id="aiuto"></button>
+  <button type="button" id="verifica" class="forte">Verifica</button>
+  <button type="button" id="soluzione">Soluzione</button>
+  <button type="button" id="avanti" aria-label="Avanti"><i>Avanti</i><svg viewBox="0 0 8 14" width="7" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></button>
+</footer>
+<dialog id="finestra"><div class="finestra-testa"><h2 id="finestraTitolo"></h2><button type="button" id="chiudi">Chiudi</button></div><div id="finestraCorpo"></div></dialog>
+<script src="tracce/indice.js"></script>
+<script src="controlli.js"></script>
+<script src="motore-php.js"></script>
+<script src="percorso.js"></script>
+</body>
+</html>

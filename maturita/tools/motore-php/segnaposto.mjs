@@ -1,0 +1,1 @@
+const nulla = () => {}; self.window ??= self; self.document ??= { addEventListener: nulla, removeEventListener: nulla, getElementById: () => null, querySelector: () => null, body: null, baseURI: 'https://motore.invalid/' };

@@ -1,0 +1,125 @@
+<h3>I. Monitorare le due fasi dell’etichettatura</h3>
+<p><b>News al giorno per esperto.</b> Le date di etichettatura e di validazione ci sono già: basta contarle. Il lavoro dei junior e quello dei senior si uniscono in un solo elenco.</p>
+<pre>SELECT s.cognome, s.nome, s.ruolo, l.giorno, COUNT(*) AS numero
+FROM esperto s
+JOIN (
+  SELECT id_junior AS id_esperto, data_etichettatura AS giorno
+  FROM etichetta
+  UNION ALL
+  SELECT id_senior, data_validazione
+  FROM etichetta
+  WHERE id_senior IS NOT NULL
+) l ON l.id_esperto = s.id_esperto
+GROUP BY s.id_esperto, s.cognome, s.nome, s.ruolo, l.giorno
+ORDER BY l.giorno, s.cognome;</pre>
+<p><b>Tempo impiegato.</b> Le date non bastano: serve sapere quando un esperto apre una news e quando salva. Si aggiunge una tabella con una riga per ogni lavorazione.</p>
+<pre>CREATE TABLE lavorazione (
+  id_lavorazione INT AUTO_INCREMENT PRIMARY KEY,
+  id_news INT NOT NULL,
+  id_esperto INT NOT NULL,
+  inizio DATETIME NOT NULL,
+  fine DATETIME,
+  CHECK (fine IS NULL OR fine &gt;= inizio),
+  FOREIGN KEY (id_news) REFERENCES news(id_news),
+  FOREIGN KEY (id_esperto) REFERENCES esperto(id_esperto)
+);</pre>
+<p>La piattaforma inserisce la riga quando l’esperto apre la scheda della news e scrive la fine quando salva. Il ruolo dell’esperto dice a quale fase appartiene. Il totale per gruppo, in ore, è questo:</p>
+<pre>SELECT s.ruolo,
+       SUM(TIMESTAMPDIFF(MINUTE, l.inizio, l.fine)) / 60 AS ore
+FROM lavorazione l
+JOIN esperto s ON s.id_esperto = l.id_esperto
+WHERE l.fine IS NOT NULL
+GROUP BY s.ruolo;</pre>
+<p>Ipotesi: conta il tempo di lavoro, non i giorni passati dall’inizio alla fine del progetto. Se un esperto lascia aperta la pagina senza lavorare il tempo è falsato: si può chiudere la lavorazione dopo qualche minuto di inattività.</p>
+<h3>II. Tenere traccia delle correzioni dei senior</h3>
+<p>Nella nostra soluzione la correzione sostituisce l’etichetta del junior. Per non perderla si aggiunge una tabella che conserva i valori di prima.</p>
+<pre>CREATE TABLE correzione (
+  id_news INT NOT NULL,
+  id_topic_prima INT NOT NULL,
+  result_prima VARCHAR(10) NOT NULL
+    CHECK (result_prima IN ('Fake', 'Vera', 'Dubbia')),
+  id_motivazione_prima INT,
+  nota_prima VARCHAR(500),
+  PRIMARY KEY (id_news),
+  FOREIGN KEY (id_news) REFERENCES etichetta(id_news),
+  FOREIGN KEY (id_topic_prima) REFERENCES topic(id_topic),
+  FOREIGN KEY (id_motivazione_prima)
+    REFERENCES motivazione(id_motivazione)
+);</pre>
+<p>Ogni news è validata una volta sola, quindi la chiave è id_news. Chi ha corretto e quando sono già in etichetta. Il salvataggio dei valori vecchi e la modifica avvengono nella stessa transazione, così non può riuscirne solo una. Se la news non compare in correzione, il senior ha confermato l’etichetta.</p>
+<p>Questa query mostra i giudizi cambiati:</p>
+<pre>SELECT n.titolo, c.result_prima, e.result AS result_dopo,
+       e.id_senior, e.data_validazione
+FROM correzione c
+JOIN etichetta e ON e.id_news = c.id_news
+JOIN news n ON n.id_news = c.id_news
+WHERE c.result_prima &lt;&gt; e.result;</pre>
+<p>Se avevi già deciso di conservare un’etichetta per fase, la modifica non serve: basta confrontare le due righe della stessa news.</p>
+<h3>III. Autenticazione a due fattori</h3>
+<p>Il primo fattore è una cosa che l’utente sa, la password. Il secondo è una cosa che possiede, per esempio la casella di posta o il telefono su cui arriva un codice valido per pochi minuti.</p>
+<pre>CREATE TABLE utente (
+  id_utente INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  codice_hash VARCHAR(255),
+  codice_scadenza DATETIME,
+  tentativi INT NOT NULL DEFAULT 0
+);</pre>
+<ul>
+<li>Il server riceve username e password, cerca l’utente con una query preparata e controlla la password con password_verify.</li>
+<li>Se è giusta, genera un codice casuale di sei cifre con random_int, ne salva l’hash e la scadenza, azzera i tentativi e invia il codice. L’utente non è ancora entrato: nella sessione c’è solo che ha superato il primo passo.</li>
+<li>L’utente scrive il codice in una seconda pagina.</li>
+<li>Il server controlla che il primo passo sia stato superato, che il codice non sia scaduto, che i tentativi siano meno di cinque e che il codice corrisponda.</li>
+<li>Se tutto torna, cancella il codice, rinnova l’identificativo della sessione con session_regenerate_id e registra l’accesso. Altrimenti aumenta i tentativi.</li>
+</ul>
+<p>Questa è la parte che controlla il codice:</p>
+<pre>&lt;?php
+// verifica_codice.php
+session_start();
+if (!isset($_SESSION['in_attesa'])) {
+    header('Location: login.php');
+    exit;
+}
+$pdo = new PDO('mysql:host=localhost;dbname=news;charset=utf8mb4',
+    'utente', 'password', [PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION]);
+$id = $_SESSION['in_attesa'];
+
+$cerca = $pdo-&gt;prepare('SELECT codice_hash FROM utente
+    WHERE id_utente = ? AND codice_scadenza &gt; NOW() AND tentativi &lt; 5');
+$cerca-&gt;execute([$id]);
+$hash = $cerca-&gt;fetchColumn();
+
+if (!$hash || !password_verify($_POST['codice'] ?? '', $hash)) {
+    $pdo-&gt;prepare('UPDATE utente SET tentativi = tentativi + 1
+        WHERE id_utente = ?')-&gt;execute([$id]);
+    http_response_code(401);
+    exit('Codice errato o scaduto');
+}
+$pdo-&gt;prepare('UPDATE utente SET codice_hash = NULL,
+    codice_scadenza = NULL, tentativi = 0
+    WHERE id_utente = ?')-&gt;execute([$id]);
+unset($_SESSION['in_attesa']);
+session_regenerate_id(true);
+$_SESSION['id_utente'] = $id;
+header('Location: home.php');</pre>
+<h3>IV. Accessi contemporanei, integrità e consistenza</h3>
+<p>Quando più utenti lavorano insieme sugli stessi dati possono nascere questi problemi.</p>
+<ul>
+<li><b>Aggiornamento perso:</b> due senior aprono la stessa etichetta, la modificano e salvano. La seconda modifica cancella la prima.</li>
+<li><b>Lettura sporca:</b> un utente legge un dato che un altro sta cambiando e che poi viene annullato.</li>
+<li><b>Lettura non ripetibile:</b> durante un’analisi lo stesso dato, letto due volte, dà valori diversi.</li>
+<li><b>Operazione a metà:</b> la rete cade tra due modifiche che dovevano avvenire insieme.</li>
+</ul>
+<p><b>Transazioni.</b> Raggruppano più operazioni in una sola: COMMIT le conferma tutte, ROLLBACK le annulla tutte. Rispettano le proprietà ACID: atomicità, consistenza, isolamento, durabilità.</p>
+<p><b>Blocchi e isolamento.</b> Con SELECT … FOR UPDATE il DBMS blocca la riga finché la transazione non finisce, e il secondo utente aspetta. Se due transazioni si aspettano a vicenda c’è uno stallo (deadlock): il DBMS ne annulla una. Il livello di isolamento decide quali modifiche degli altri si possono vedere.</p>
+<pre>START TRANSACTION;
+SELECT result FROM etichetta
+WHERE id_news = 15 AND id_senior IS NULL
+FOR UPDATE;
+UPDATE etichetta
+SET id_senior = 1, data_validazione = CURDATE()
+WHERE id_news = 15 AND id_senior IS NULL;
+COMMIT;</pre>
+<p><b>Vincoli.</b> Chiavi primarie, chiavi esterne, NOT NULL, UNIQUE e CHECK impediscono dati sbagliati da qualunque programma arrivino.</p>
+<p><b>Protezione dell’accesso.</b> Ogni utente ha solo i permessi che gli servono (GRANT e REVOKE), la connessione è cifrata e le copie di sicurezza permettono di tornare a uno stato corretto dopo un guasto.</p>

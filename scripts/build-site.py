@@ -14,7 +14,7 @@ from site_seo import LEGACY_REDIRECTS, ORIGIN, VERBATIM, nonpublic_path, optimiz
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist"
 GOATCOUNTER_SNIPPET = '<script data-goatcounter="https://domecose.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
-STANDARD_SECTIONS = {"home", "legale", "lezioni", "exam-lab"}
+STANDARD_SECTIONS = {"home", "legale", "lezioni", "exam-lab", "maturita"}
 _IGNORED_PATTERNS = shutil.ignore_patterns(
     ".DS_Store", ".*", "__pycache__", "tests", "test", "scripts", "tools", "docs",
     "node_modules", "*.md", "*.sql",

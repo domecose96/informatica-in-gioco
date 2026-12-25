@@ -1,0 +1,36 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Le monete contate una volta sola per gioco</h3>
+<p>Nello schema E-R l’associazione «raccoglie» collega solo STUDENTE e VIDEOGIOCO. La tabella risultato perde id_classe:</p>
+<pre>CREATE TABLE risultato (
+  id_studente INT NOT NULL,
+  id_gioco INT NOT NULL,
+  monete INT NOT NULL DEFAULT 0 CHECK (monete &gt;= 0),
+  PRIMARY KEY (id_studente, id_gioco),
+  FOREIGN KEY (id_studente) REFERENCES studente(id_studente),
+  FOREIGN KEY (id_gioco) REFERENCES videogioco(id_gioco)
+);</pre>
+<p>Nella query b la classe si controlla solo tra gli iscritti:</p>
+<pre>SELECT s.cognome, s.nome, COALESCE(r.monete, 0) AS monete
+FROM iscrizione i
+JOIN studente s ON s.id_studente = i.id_studente
+LEFT JOIN risultato r ON r.id_studente = i.id_studente
+                     AND r.id_gioco = 1
+WHERE i.id_classe = 1
+ORDER BY monete DESC, s.cognome, s.nome;</pre>
+<p>Il database non può più controllare da solo che il gioco sia proposto in una classe dello studente: lo fa l’applicazione.</p>
+<h3>Un solo argomento per gioco</h3>
+<p>Nello schema E-R un videogioco partecipa a «riguarda» con (1,1). La tabella classificazione non serve: in videogioco si aggiunge la chiave esterna id_argomento, obbligatoria. La query a ha un collegamento in meno:</p>
+<pre>SELECT v.titolo
+FROM videogioco v
+JOIN argomento a ON a.id_argomento = v.id_argomento
+WHERE a.nome = 'triangoli'
+ORDER BY v.titolo;</pre>
+<h3>Le immagini in tre colonne</h3>
+<p>L’entità IMMAGINE e l’associazione «illustra» non ci sono più. In videogioco si aggiungono immagine1, immagine2 e immagine3, che possono restare vuote. Le tre query non cambiano.</p>
+<h3>In classifica solo chi ha giocato</h3>
+<p>Lo schema non cambia. La query b parte da risultato, e chi non ha ancora giocato non compare:</p>
+<pre>SELECT s.cognome, s.nome, r.monete
+FROM risultato r
+JOIN studente s ON s.id_studente = r.id_studente
+WHERE r.id_classe = 1 AND r.id_gioco = 1
+ORDER BY r.monete DESC, s.cognome, s.nome;</pre>

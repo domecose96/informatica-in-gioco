@@ -150,6 +150,13 @@ PAGES = {
         "LearningResource", "home/assets/previews/assembly-preview-1200.webp",
         "Emulatore 8086 di DomeCose", "Assembly 8086",
     ),
+    "maturita/index.html": Metadata(
+        "Seconda prova di Informatica, tracce guidate | DomeCose",
+        "Dentro la traccia: analizza le seconde prove di Informatica 2023 e 2025 passo dopo passo, "
+        "con schema E-R, query SQL, PHP e aiuti graduali.",
+        image="home/assets/previews/dentro-la-traccia-preview-1500.webp",
+        image_alt="Dentro la traccia, guida alla seconda prova di Informatica",
+    ),
     "legale/privacy.html": Metadata(
         "Informativa privacy · Dati e servizi di DomeCose",
         "Informazioni sul trattamento dei dati in Informatica in Gioco, sui servizi "

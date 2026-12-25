@@ -1,0 +1,88 @@
+<h3>I. Classifica generale di una classe</h3>
+<p>È la query b senza il filtro sul gioco: si sommano le monete di tutti i giochi della classe, raggruppando per studente. La pagina è la stessa del punto 6, con gli stessi controlli di accesso; cambia l’interrogazione.</p>
+<pre>$query = $pdo->prepare('SELECT s.cognome, s.nome,
+           COALESCE(SUM(r.monete), 0) AS totale
+    FROM iscrizione i
+    JOIN studente s ON s.id_studente = i.id_studente
+    LEFT JOIN risultato r ON r.id_studente = i.id_studente
+                         AND r.id_classe = i.id_classe
+    WHERE i.id_classe = ?
+    GROUP BY s.id_studente, s.cognome, s.nome
+    ORDER BY totale DESC, s.cognome, s.nome');
+$query->execute([$classe]);</pre>
+<h3>II. Feedback degli studenti</h3>
+<p>Il feedback collega studente e videogioco. Ipotesi: ogni studente lascia un solo feedback per gioco, quindi la chiave è la coppia.</p>
+<pre>CREATE TABLE feedback (
+  id_studente INT NOT NULL,
+  id_gioco INT NOT NULL,
+  punteggio INT NOT NULL CHECK (punteggio BETWEEN 1 AND 5),
+  descrizione VARCHAR(160) NOT NULL,
+  PRIMARY KEY (id_studente, id_gioco),
+  FOREIGN KEY (id_studente) REFERENCES studente(id_studente),
+  FOREIGN KEY (id_gioco) REFERENCES videogioco(id_gioco)
+);</pre>
+<p>Servono due pagine: un modulo per lo studente, con punteggio e descrizione, e la scheda del gioco, con la media e l’elenco dei feedback. Questo codice riceve i dati del modulo.</p>
+<pre>&lt;?php
+// salva_feedback.php
+session_start();
+if (!isset($_SESSION['id_studente'])) {
+    http_response_code(401);
+    exit('Accesso richiesto');
+}
+$gioco = filter_input(INPUT_POST, 'gioco', FILTER_VALIDATE_INT);
+$punteggio = filter_input(INPUT_POST, 'punteggio', FILTER_VALIDATE_INT,
+    ['options' => ['min_range' => 1, 'max_range' => 5]]);
+$testo = trim($_POST['descrizione'] ?? '');
+if (!$gioco || !$punteggio || $testo === '' || mb_strlen($testo) > 160) {
+    http_response_code(400);
+    exit('Dati non validi');
+}
+$pdo = new PDO('mysql:host=localhost;dbname=giochi;charset=utf8mb4',
+    'utente', 'password', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+
+// Lo studente valuta solo giochi proposti in una sua classe
+$controllo = $pdo->prepare('SELECT 1 FROM iscrizione i
+    JOIN proposta p ON p.id_classe = i.id_classe
+    WHERE i.id_studente = ? AND p.id_gioco = ?');
+$controllo->execute([$_SESSION['id_studente'], $gioco]);
+if (!$controllo->fetch()) {
+    http_response_code(403);
+    exit('Gioco non disponibile');
+}
+
+$salva = $pdo->prepare('INSERT INTO feedback
+        (id_studente, id_gioco, punteggio, descrizione)
+    VALUES (?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE punteggio = VALUES(punteggio),
+                            descrizione = VALUES(descrizione)');
+$salva->execute([$_SESSION['id_studente'], $gioco, $punteggio, $testo]);
+echo 'Feedback salvato';</pre>
+<h3>III. Raggruppamento, funzioni di aggregazione e HAVING</h3>
+<p>GROUP BY riunisce in un gruppo le righe con gli stessi valori nelle colonne indicate. Le funzioni di aggregazione (COUNT, SUM, AVG, MIN, MAX) calcolano un solo valore per ogni gruppo. Nella SELECT possono comparire solo le colonne del raggruppamento e le funzioni di aggregazione.</p>
+<p>WHERE filtra le righe prima del raggruppamento, HAVING filtra i gruppi dopo il calcolo. Esempio: gli studenti che nella classe 1 hanno raccolto più di 40 monete in tutto.</p>
+<pre>SELECT id_studente, SUM(monete) AS totale
+FROM risultato
+WHERE id_classe = 1
+GROUP BY id_studente
+HAVING SUM(monete) > 40;</pre>
+<h3>IV. Normalizzazione della tabella «Progetti»</h3>
+<p><b>Prima forma normale:</b> rispettata, perché ogni campo contiene un solo valore. <b>Seconda:</b> rispettata, perché la chiave ID è di una sola colonna. <b>Terza:</b> non rispettata, perché il telefono dipende dal tutor e non direttamente dalla chiave: ID determina Tutor, Tutor determina TelTutor.</p>
+<p>Il telefono di Rossi e quello di Bianchi sono ripetuti: per cambiarne uno bisogna modificare più righe. Ipotesi: ogni tutor ha un solo telefono. Si separa il tutor, con un identificativo proprio perché due persone possono avere lo stesso nome.</p>
+<ul><li>TUTOR (<b>id_tutor</b>, nominativo, telefono)</li><li>PROGETTO (<b>id_progetto</b>, titolo, budget, tipo, data_inizio, data_fine, <i>id_tutor</i>)</li></ul>
+<pre>CREATE TABLE tutor (
+  id_tutor INT AUTO_INCREMENT PRIMARY KEY,
+  nominativo VARCHAR(100) NOT NULL,
+  telefono VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE progetto (
+  id_progetto INT PRIMARY KEY,
+  titolo VARCHAR(100) NOT NULL,
+  budget DECIMAL(10,2) NOT NULL CHECK (budget >= 0),
+  tipo VARCHAR(20) NOT NULL,
+  data_inizio DATE NOT NULL,
+  data_fine DATE,
+  id_tutor INT NOT NULL,
+  CHECK (data_fine IS NULL OR data_fine >= data_inizio),
+  FOREIGN KEY (id_tutor) REFERENCES tutor(id_tutor)
+);</pre>

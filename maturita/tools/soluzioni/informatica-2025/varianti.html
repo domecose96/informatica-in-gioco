@@ -1,0 +1,60 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Un’etichetta per ogni fase</h3>
+<p>Nello schema E-R una news partecipa a «descrive» con (0,2) e l’associazione «valida» non c’è più: ogni etichetta è compilata da un solo esperto. In etichetta la chiave diventa la coppia id_news e fase:</p>
+<pre>CREATE TABLE etichetta (
+  id_news INT NOT NULL,
+  fase INT NOT NULL CHECK (fase IN (1, 2)),
+  id_topic INT NOT NULL,
+  result VARCHAR(10) NOT NULL
+    CHECK (result IN ('Fake', 'Vera', 'Dubbia')),
+  id_motivazione INT,
+  nota VARCHAR(500),
+  id_esperto INT NOT NULL,
+  data_etichettatura DATE NOT NULL,
+  PRIMARY KEY (id_news, fase),
+  FOREIGN KEY (id_news) REFERENCES news(id_news),
+  FOREIGN KEY (id_topic) REFERENCES topic(id_topic),
+  FOREIGN KEY (id_motivazione)
+    REFERENCES motivazione(id_motivazione),
+  FOREIGN KEY (id_esperto) REFERENCES esperto(id_esperto),
+  CHECK ((result = 'Fake' AND id_motivazione IS NOT NULL
+          AND nota IS NOT NULL)
+      OR (result &lt;&gt; 'Fake' AND id_motivazione IS NULL))
+);</pre>
+<p>Nelle query bisogna scegliere la fase, altrimenti la stessa news si conta due volte. Con «fase = 2» si contano solo i giudizi definitivi. La query b, per esempio, diventa:</p>
+<pre>SELECT COUNT(*) AS news_analizzate
+FROM etichetta e
+JOIN esperto s ON s.id_esperto = e.id_esperto
+WHERE e.fase = 2 AND s.nome = 'Mario' AND s.cognome = 'Rossi';</pre>
+<h3>Le sette motivazioni fissate con un vincolo</h3>
+<p>L’entità MOTIVAZIONE e l’associazione «motiva» non ci sono più. In etichetta, al posto di id_motivazione, c’è una colonna motivazione che ammette solo i sette valori e resta vuota se la news non è fake. La query c ha un collegamento in meno, ma non può mostrare le motivazioni mai usate:</p>
+<pre>SELECT e.motivazione, COUNT(*) AS numero
+FROM etichetta e
+JOIN news n ON n.id_news = e.id_news
+JOIN topic t ON t.id_topic = e.id_topic
+WHERE e.result = 'Fake'
+  AND t.nome = 'Medicina e Salute'
+  AND n.data_pubblicazione BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY e.motivazione;</pre>
+<h3>Un altro significato per «ultimo anno» e «ultimo mese»</h3>
+<p>Lo schema non cambia, cambia solo la condizione sulla data. Nella query a:</p>
+<ul>
+<li><b>Anno in corso:</b> <code>YEAR(n.data_pubblicazione) = YEAR(CURDATE())</code></li>
+<li><b>Anno scorso:</b> <code>YEAR(n.data_pubblicazione) = YEAR(CURDATE()) - 1</code></li>
+</ul>
+<p>Nella query d si confrontano anno e mese insieme. Il solo mese non basta, perché giugno torna ogni anno:</p>
+<ul>
+<li><b>Mese in corso:</b> <code>DATE_FORMAT(e.data_validazione, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')</code></li>
+<li><b>Mese scorso:</b> la stessa condizione, con <code>DATE_SUB(CURDATE(), INTERVAL 1 MONTH)</code> al posto di <code>CURDATE()</code></li>
+</ul>
+<h3>Un solo nome, anche con un pari merito</h3>
+<p>La query d diventa più corta, perché ordina i conteggi e tiene il primo:</p>
+<pre>SELECT s.nome, s.cognome
+FROM etichetta e
+JOIN esperto s ON s.id_esperto = e.id_senior
+WHERE e.result = 'Fake'
+  AND e.data_validazione &gt;= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)
+GROUP BY s.id_esperto, s.nome, s.cognome
+ORDER BY COUNT(*) DESC
+LIMIT 1;</pre>
+<p>Se i primi sono due, il nome mostrato è scelto a caso: scrivilo tra le ipotesi.</p>

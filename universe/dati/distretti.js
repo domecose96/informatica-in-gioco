@@ -12,7 +12,9 @@ window.UNIVERSE_DATI = {
       descrizione: 'Il centro della città. Qui si scrive codice vero in cinque linguaggi, da soli o durante le verifiche del docente.',
       contenuti: [
         { id: 'exam-lab', tipo: 'strumento', titolo: 'Exam Lab', testo: 'Scrivi, compila ed esegui nel browser in C, C++, Python, Java e SQL.',
-          link: 'exam-lab/index.html', immagine: 'universe/immagini/exam-lab.webp', azione: 'Apri' }
+          link: 'exam-lab/index.html', immagine: 'universe/immagini/exam-lab.webp', azione: 'Apri' },
+        { id: 'dentro-la-traccia', tipo: 'strumento', titolo: 'Dentro la traccia', testo: 'Analizza le seconde prove di Informatica, dal testo allo schema E-R, a SQL e PHP.',
+          link: 'maturita/index.html', immagine: 'universe/immagini/dentro-la-traccia.webp', azione: 'Apri' }
       ]
     },
     {

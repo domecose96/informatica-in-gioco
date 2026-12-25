@@ -7,7 +7,8 @@
     ['giochi/java-missions/index.html', 'java-missions'],
     ['lezioni/sql/index.html', 'sql'],
     ['lezioni/assembly/index.html', 'assembly'],
-    ['exam-lab/index.html', 'exam-lab']
+    ['exam-lab/index.html', 'exam-lab'],
+    ['maturita/index.html', 'dentro-la-traccia']
   ]);
   const config = window.DOMECOSE_FEEDBACK || {};
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl || '')
