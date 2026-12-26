@@ -408,16 +408,6 @@ footer a{border-radius:8px;padding:7px 12px;line-height:1.35;white-space:nowrap;
   background: #ffe4ab;
   box-shadow: 0 0 9px #ffd48796;
 }
-@media (min-width: 651px) and (max-width: 760px) {
-  .entry-feedback-card:has(> .atelier-card) > .entry-stats { top: auto; bottom: 14px; right: 55px; }
-}
-@media (max-width: 650px) {
-  .entry-feedback-card:has(> .atelier-card) { container-type: inline-size; }
-  .entry-feedback-card:has(> .atelier-card) > .entry-stats {
-    top: calc((100cqi - 22px) / 1.94 + 21px);
-    right: 19px;
-  }
-}
 
 /* The project logo uses the nav controls’ glass surface at a larger size. */
 .project-body .project-logo{width:96px;height:96px;border-radius:20px}
