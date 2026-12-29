@@ -9,7 +9,10 @@ let output='Pronto. Scrivi il codice Java e verifica gli obiettivi.',busy=false,
 const freshSim=()=>({events:[],data:null,output:'',mode:'manual',busy:false,waiting:false,started:false});
 let sim=freshSim();
 // Solo in locale: ?completa mostra l'avventura già finita, senza leggere né scrivere i progressi salvati.
-const PROVA_COMPLETA=['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('completa');
+const prova=new URLSearchParams(location.search);
+const provaLocale=['127.0.0.1','localhost'].includes(location.hostname);
+const PROVA_FINALE=provaLocale&&prova.has('finale');
+const PROVA_COMPLETA=provaLocale&&(prova.has('completa')||PROVA_FINALE);
 if(PROVA_COMPLETA){s={...fresh(),started:true,completed:MISSIONS.map(c=>c.id)};for(const c of MISSIONS)for(const f of c.files||[c.file])s.files[f]=c.starters?.[f]||c.starter||''}
 const save=()=>{if(PROVA_COMPLETA)return;try{localStorage.setItem(KEY,JSON.stringify(s))}catch{notify('Salvataggio locale non disponibile.')}}
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -134,7 +137,7 @@ async function execute(mode,stdin=null){if(busy)return;const c=chapter(current);
 function resetAdventure(){if(busy)return;$('#modal').close();modal('Ricominciare l’avventura?','<p>Tutti i file Java e i progressi salvati in questo browser saranno cancellati.</p><button class="primary" id="confirmReset">Elimina i progressi</button>');bind('confirmReset',()=>{$('#modal').close();s=fresh();save();setView('home')})}
 bind('howto',()=>{if($('#modal').open)return;modal('Come si gioca',`<div class="jm-guide"><p class="guide-lead">Costruisci il progetto Java un capitolo alla volta: ogni missione ti guida dalla prima classe alla simulazione conclusiva.</p><div class="guide-steps"><article><span>01</span><div><b>Leggi la scena</b><p>La storia introduce il problema; traccia e obiettivi indicano cosa deve fare il codice.</p></div></article><article><span>02</span><div><b>Scrivi nel laboratorio</b><p>Completa la classe richiesta. I suggerimenti sono disponibili accanto all’editor.</p></div></article><article><span>03</span><div><b>Compila e verifica</b><p>La compilazione mostra gli errori Java. La verifica esegue i controlli funzionali sul tuo progetto.</p></div></article><article><span>04</span><div><b>Avanza nella missione</b><p>Supera gli obiettivi per sbloccare il capitolo seguente. Nel finale, Orion usa il tuo programma Java.</p></div></article></div><button class="ghost guide-reset" id="reset">Azzera i progressi di Protocollo Orion</button></div>`);bind('reset',resetAdventure)});
 let audioMasterEnabled=false,audioContext=null,effectsVolume=22,volume=20;
-const soundtrack=new Audio('../shared/assets/audio/il-libro-delle-avventure.mp3');soundtrack.loop=true;soundtrack.preload='none';
+const soundtrack=new Audio('assets/segnale-di-orion.mp3');soundtrack.loop=true;soundtrack.preload='none';
 try{for(const [key,assign] of [['jm-music-volume',v=>volume=v],['jm-effects-volume',v=>effectsVolume=v]]){const val=localStorage.getItem(key);if(val!==null&&Number.isFinite(Number(val)))assign(Math.max(0,Math.min(100,Number(val))))}}catch{}
 soundtrack.volume=volume/100;$('#volume').value=volume;$('#volumeValue').value=volume+'%';$('#effectsVolume').value=effectsVolume;$('#effectsVolumeValue').value=effectsVolume+'%';
 function getAudioContext(){if(!audioContext){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;audioContext=new Ctx()}return audioContext}
@@ -144,11 +147,30 @@ function audioUI(){const master=$('#audioMaster');master.setAttribute('aria-pres
 bind('music',()=>showAudio($('#audioPanel').hidden));bind('audioClose',()=>showAudio(false));bind('audioMaster',async()=>{audioMasterEnabled=!audioMasterEnabled;if(audioMasterEnabled){try{await soundtrack.play()}catch{notify('Musica non disponibile; gli effetti restano attivi.')}}else soundtrack.pause();audioUI()});
 $('#volume').oninput=e=>{volume=Number(e.target.value);soundtrack.volume=volume/100;$('#volumeValue').value=volume+'%';try{localStorage.setItem('jm-music-volume',String(volume))}catch{}};
 $('#effectsVolume').oninput=e=>{effectsVolume=Number(e.target.value);$('#effectsVolumeValue').value=effectsVolume+'%';try{localStorage.setItem('jm-effects-volume',String(effectsVolume))}catch{}};
-function syncMusicScene(){$('#audioTrack').textContent='Il libro delle avventure · Tema condiviso';audioUI()}
+function syncMusicScene(){$('#audioTrack').textContent='Segnale di Orion';audioUI()}
 soundtrack.addEventListener('play',audioUI);soundtrack.addEventListener('pause',audioUI);
 document.addEventListener('pointerdown',e=>{if(!$('#audioPanel').hidden&&!e.target.closest('#audioPanel,#music'))showAudio(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')showAudio(false)});
 window.addEventListener('pagehide',()=>soundtrack.pause());
 document.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled),a.jm-control'))playSfx()});
 if(window.JavaEngine){JavaEngine.health().then(h=>{engineReady=h.ready;const el=$('#engine');el.classList.toggle('ready',h.ready);el.innerHTML=`<i></i> ${esc(h.ready?h.engine:'Motore Java ExamLab non collegato')}`;el.title=h.error||h.engine})}else{$('#engine').innerHTML='<i></i> Motore Java in attesa'}
-if(PROVA_COMPLETA&&new URLSearchParams(location.search).has('vittoria'))orionPreview();else render();
+async function apriProvaFinale(){
+ try{
+  const response=await fetch('soluzioni-docente.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('Soluzioni locali non disponibili.');
+  const files=await response.json();
+  const names=[...new Set(MISSIONS.flatMap(chapterFiles))];
+  if(!files||names.some(name=>typeof files[name]!=='string'||!files[name].trim())){
+   throw new Error('Il progetto Java locale è incompleto.');
+  }
+  s.files=Object.fromEntries(names.map(name=>[name,files[name]]));
+  current='orion';
+  setView('simulation');
+ }catch(error){
+  render();
+  notify(error.message||'Impossibile caricare le soluzioni locali.');
+ }
+}
+if(PROVA_FINALE)apriProvaFinale();
+else if(PROVA_COMPLETA&&prova.has('vittoria'))orionPreview();
+else render();
