@@ -285,18 +285,34 @@ html[lang=fr] .controls.controls-three button{font-size:clamp(9px,.8vw,11px)}
 .tables-tip{margin:8px 0 0;font-size:12px;color:var(--ink-soft)}
 @media(max-width:800px){.tables-panel{display:none}}
 
-/* Riferimento rapido: icona nella barra; sul telefono la barra è piena e il comando sta nell’indice.
-   Una sezione alla volta, con il pannello sempre della stessa misura. */
-#refDialog{width:min(800px,calc(100vw - 24px));max-width:none}
-.ref-body{display:grid;grid-template-columns:165px minmax(0,1fr);gap:18px;height:min(430px,62vh);margin-top:10px}
-#refTabs{display:flex;flex-direction:column;gap:3px;overflow:auto}
-#refTabs button{border:0;border-radius:7px;background:none;color:var(--ink);padding:9px 10px;font:inherit;font-size:14px;text-align:left;cursor:pointer}
-#refTabs button:hover{background:var(--paper2)}
-#refTabs [aria-selected=true]{background:var(--accent-soft);color:var(--accent)}
-#refTable{overflow:auto}
-#refTable table{width:100%;border-collapse:collapse;font-size:14px}
-#refTable :is(th,td){text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
-#refTable th{width:54%;font:600 12.5px/1.5 var(--mono);overflow-wrap:anywhere}
+/* Riferimento rapido: sezioni in alto, comandi a sinistra, spiegazione ed esempio a destra.
+   Il pannello ha sempre la stessa misura. Sul telefono il comando per aprirlo sta nell’indice. */
+#refDialog{width:min(900px,calc(100vw - 24px));max-width:none;max-height:none}
+#refTabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+#refTabs button{flex:1 0 auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink-soft);padding:8px 9px;font:inherit;font-size:13.5px;white-space:nowrap;cursor:pointer}
+#refTabs button:hover{color:var(--ink)}
+#refTabs [aria-selected=true]{border-bottom-color:var(--accent);color:var(--accent)}
+#refPanel{display:grid;grid-template-columns:176px minmax(0,1fr);height:min(470px,calc(100dvh - 190px));margin-top:12px}
+#refList{display:flex;flex-direction:column;gap:2px;overflow:auto;padding-right:12px;border-right:1px solid var(--line)}
+#refList button{flex:none;border:0;border-radius:7px;background:none;color:var(--ink);padding:8px 10px;font:600 12.5px/1.3 var(--mono);text-align:left;cursor:pointer}
+#refList button:hover{background:var(--paper2)}
+#refList [aria-current=true]{background:var(--accent-soft);color:var(--accent)}
+#refDetail{overflow:auto;padding:2px 4px 4px 20px}
+#refDetail h3{font:600 19px var(--mono);margin:0 0 6px}
+#refDetail p{margin:0;font-size:14.5px;line-height:1.45}
+#refDetail h4{margin:0 0 6px;font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+#refDetail pre{margin:0;font:13px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#refDetail pre b{color:var(--accent);font-weight:600}
+#refDetail pre i{color:var(--green);font-style:normal}
+#refDetail .ref-form{margin:12px 0 16px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--paper2)}
+.ref-example{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+#refDetail table{border-collapse:collapse;font-size:13px}
+#refDetail :is(th,td){padding:4px 14px 4px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#refDetail th{font:600 11.5px var(--mono)}
+#refDetail .ref-null{color:var(--ink-soft);font-style:italic}
+.ref-source{margin-top:18px;font-size:13px}
+.ref-source summary{color:var(--ink-soft);cursor:pointer}
+.ref-source>div{display:flex;flex-wrap:wrap;gap:14px 32px;margin-top:10px}
 .side-links #refLink{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
 @media(min-width:601px){.side-links .ref-phone{display:none}}
-@media(max-width:600px){#refBtn{display:none!important}.side-bottom.side-links{flex-wrap:wrap}.ref-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;height:min(560px,68vh)}#refTabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#refTable :is(th,td){display:block;width:auto}#refTable th{padding-bottom:0;border-bottom:0}#refTable td{padding-top:2px}}
+@media(max-width:600px){#refBtn{display:none!important}.side-bottom.side-links{flex-wrap:wrap}#refDialog{padding:14px}#refPanel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px;height:calc(100dvh - 150px)}#refList{flex-direction:row;padding:0 0 8px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}#refDetail{padding:0}.ref-example{grid-template-columns:minmax(0,1fr);gap:14px}}

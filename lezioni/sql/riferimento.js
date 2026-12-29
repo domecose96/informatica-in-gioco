@@ -1,87 +1,112 @@
-/* Riferimento rapido: la forma dei comandi del corso, con nomi generici. Non contiene soluzioni. */
+/* Riferimento rapido: per ogni comando la forma, una spiegazione e un esempio con il suo risultato.
+   Gli esempi usano due tabelle a parte (libri e autori), così non sono soluzioni degli esercizi.
+   Voce: [nome, forma, [it, en, fr], esempio, risultato]. Il risultato è [colonne, righe, tabella?] oppure una frase [it, en, fr]. */
+const dcRefTables={"libri": [["id", "titolo", "autore_id", "prezzo"], [[1, "Marcovaldo", 1, 10], [2, "Il barone rampante", 1, 12], [3, "Se questo è un uomo", 2, 11], [4, "Fiabe", null, 15]]], "autori": [["id", "nome"], [[1, "Calvino"], [2, "Levi"], [3, "Ginzburg"]]]};
 const dcReference=[
-  [['Tabelle','Tables','Tables'],[
-    ['CREATE TABLE tabella (colonna tipo vincoli, …);','Crea una tabella','Creates a table','Crée une table'],
-    ['INT, DECIMAL(8,2), CHAR(8), VARCHAR(60), DATE, BOOLEAN','Tipi di dato','Data types','Types de données'],
-    ['PRIMARY KEY','Chiave primaria: unica e mai NULL','Primary key: unique and never NULL','Clé primaire : unique et jamais NULL'],
-    ['NOT NULL, UNIQUE, DEFAULT valore','Obbligatorio, senza doppioni, valore predefinito','Required, no duplicates, default value','Obligatoire, sans doublons, valeur par défaut'],
-    ['FOREIGN KEY (colonna) REFERENCES tabella(colonna)','Collega la tabella a un’altra','Links the table to another one','Relie la table à une autre']]],
-  [['Modifiche','Changes','Modifications'],[
-    ['ALTER TABLE tabella ADD COLUMN colonna tipo;','Aggiunge una colonna','Adds a column','Ajoute une colonne'],
-    ['ALTER TABLE tabella DROP COLUMN colonna;','Elimina una colonna','Removes a column','Supprime une colonne'],
-    ['ALTER TABLE tabella RENAME TO nuovo_nome;','Cambia nome alla tabella','Renames the table','Renomme la table'],
-    ['TRUNCATE TABLE tabella;','Svuota la tabella, che resta','Empties the table, which remains','Vide la table, qui reste'],
-    ['DROP TABLE tabella;','Elimina la tabella e i suoi dati','Deletes the table and its data','Supprime la table et ses données'],
-    ['INSERT INTO tabella (colonne) VALUES (valori);','Inserisce una riga','Inserts a row','Insère une ligne'],
-    ['UPDATE tabella SET colonna = valore WHERE condizione;','Modifica le righe scelte; senza WHERE le modifica tutte','Changes the chosen rows; without WHERE, all of them','Modifie les lignes choisies ; sans WHERE, toutes'],
-    ['DELETE FROM tabella WHERE condizione;','Elimina le righe scelte; senza WHERE le elimina tutte','Deletes the chosen rows; without WHERE, all of them','Supprime les lignes choisies ; sans WHERE, toutes']]],
-  [['Interrogazioni','Queries','Requêtes'],[
-    ['SELECT colonne FROM tabella;','Legge i dati; * indica tutte le colonne','Reads the data; * means all columns','Lit les données ; * désigne toutes les colonnes'],
-    ['colonna AS nome','Dà un nome al risultato','Names the result','Donne un nom au résultat'],
-    ['SELECT DISTINCT colonna','Toglie i doppioni','Removes duplicates','Supprime les doublons'],
-    ['ORDER BY colonna ASC | DESC','Ordina in modo crescente o decrescente','Sorts ascending or descending','Trie par ordre croissant ou décroissant'],
-    ['LIMIT n OFFSET m','Mostra n righe, dopo averne saltate m','Shows n rows after skipping m','Affiche n lignes après en avoir sauté m']]],
-  [['Condizioni','Conditions','Conditions'],[
-    ['WHERE condizione','Tiene solo le righe che rispettano la condizione','Keeps only the rows that match','Garde seulement les lignes qui respectent la condition'],
-    ['=  <>  <  <=  >  >=','Confronti','Comparisons','Comparaisons'],
-    ['AND, OR, NOT','Uniscono o negano le condizioni; le parentesi decidono l’ordine','Combine or negate conditions; parentheses set the order','Combinent ou nient les conditions ; les parenthèses fixent l’ordre'],
-    ['BETWEEN a AND b','Compreso tra a e b, estremi inclusi','Between a and b, both included','Entre a et b, bornes comprises'],
-    ['IN (valore1, valore2)','Uguale a uno dei valori','Equal to one of the values','Égal à l’une des valeurs'],
-    ["LIKE 'M%'",'% vale qualsiasi testo, _ un solo carattere','% matches any text, _ a single character','% remplace tout texte, _ un seul caractère'],
-    ['IS NULL, IS NOT NULL','Valore mancante o presente','Missing or present value','Valeur absente ou présente']]],
-  [['Aggregazioni','Aggregation','Agrégations'],[
-    ['COUNT(*), COUNT(colonna)','Conta le righe, oppure solo i valori non NULL','Counts the rows, or only non-NULL values','Compte les lignes, ou seulement les valeurs non NULL'],
-    ['SUM, AVG, MIN, MAX','Somma, media, minimo, massimo','Sum, average, minimum, maximum','Somme, moyenne, minimum, maximum'],
-    ['GROUP BY colonna','Un risultato per ogni gruppo','One result for each group','Un résultat par groupe'],
-    ['HAVING condizione','Filtra i gruppi; WHERE filtra le righe','Filters groups; WHERE filters rows','Filtre les groupes ; WHERE filtre les lignes']]],
-  [['JOIN e sottoquery','JOIN, subqueries','JOIN, sous-requêtes'],[
-    ['a INNER JOIN b ON a.colonna = b.colonna','Solo le righe che si corrispondono','Only matching rows','Seulement les lignes qui correspondent'],
-    ['LEFT JOIN, RIGHT JOIN','Anche le righe senza corrispondenza della tabella a sinistra o a destra','Also the unmatched rows of the left or right table','Aussi les lignes sans correspondance de la table de gauche ou de droite'],
-    ['FULL OUTER JOIN','Le righe senza corrispondenza di entrambe','The unmatched rows of both','Les lignes sans correspondance des deux'],
-    ['CROSS JOIN','Tutte le combinazioni','Every combination','Toutes les combinaisons'],
-    ['WHERE colonna = (SELECT …)','Confronta con un solo valore calcolato','Compares with one computed value','Compare avec une seule valeur calculée'],
-    ['IN (SELECT …), > ANY (…), > ALL (…)','Confronta con un elenco di valori','Compares with a list of values','Compare avec une liste de valeurs'],
-    ['EXISTS (SELECT …)','Vero se la sottoquery trova almeno una riga','True if the subquery finds at least one row','Vrai si la sous-requête trouve au moins une ligne']]],
-  [['SQL avanzato','Advanced SQL','SQL avancé'],[
-    ['UNION, UNION ALL','Unisce due risultati, senza o con i doppioni','Joins two results, without or with duplicates','Réunit deux résultats, sans ou avec doublons'],
-    ['INTERSECT, EXCEPT','Righe comuni; righe solo nel primo','Common rows; rows only in the first','Lignes communes ; lignes du premier seulement'],
-    ['CREATE VIEW nome AS SELECT …;','Salva un’interrogazione con un nome','Saves a query under a name','Enregistre une requête sous un nom'],
-    ['UPPER, LOWER, TRIM, CHAR_LENGTH','Maiuscolo, minuscolo, senza spazi ai lati, lunghezza','Uppercase, lowercase, trimmed, length','Majuscules, minuscules, sans espaces aux bords, longueur'],
-    ['ROUND(numero, decimali), ABS(numero)','Arrotonda; valore assoluto','Rounds; absolute value','Arrondit ; valeur absolue'],
-    ['EXTRACT(YEAR FROM data)','Prende anno, mese (MONTH) o giorno (DAY)','Takes the year, month (MONTH) or day (DAY)','Prend l’année, le mois (MONTH) ou le jour (DAY)'],
-    ['COALESCE(colonna, valore)','Usa il valore quando la colonna è NULL','Uses the value when the column is NULL','Utilise la valeur quand la colonne est NULL'],
-    ['CASE WHEN condizione THEN valore ELSE valore END','Sceglie un valore in base alla condizione','Chooses a value based on the condition','Choisit une valeur selon la condition']]],
-  [['Gestione','Management','Gestion'],[
-    ['CREATE INDEX nome ON tabella (colonna);','Rende più veloce la ricerca','Makes searching faster','Accélère la recherche'],
-    ['CREATE USER utente;','Crea un utente','Creates a user','Crée un utilisateur'],
-    ['GRANT SELECT ON tabella TO utente;','Dà un permesso','Gives a permission','Donne un droit'],
-    ['REVOKE SELECT ON tabella FROM utente;','Toglie un permesso','Removes a permission','Retire un droit'],
-    ['START TRANSACTION;','Inizia un gruppo di modifiche','Starts a group of changes','Commence un groupe de modifications'],
-    ['COMMIT; ROLLBACK;','Conferma le modifiche; le annulla','Confirms the changes; undoes them','Valide les modifications ; les annule'],
-    ['SAVEPOINT nome; ROLLBACK TO SAVEPOINT nome;','Segna un punto a cui tornare','Marks a point to go back to','Marque un point où revenir']]]
+  [["Tabelle", "Tables", "Tables"],[
+    ["CREATE TABLE","CREATE TABLE tabella (\n  colonna tipo vincoli,\n  …\n);",["Crea una tabella nuova, all’inizio vuota.","Creates a new table, empty at first.","Crée une nouvelle table, vide au départ."],"CREATE TABLE editori (\n  id INT PRIMARY KEY,\n  nome VARCHAR(40) NOT NULL\n);",[["id","nome"],[],"editori"]],
+    [["Tipi di dato","Data types","Types de données"],"INT   DECIMAL(8,2)\nCHAR(8)   VARCHAR(60)\nDATE   BOOLEAN",["Dicono che cosa può contenere una colonna: numeri interi o con decimali, testo, date, vero o falso.","They say what a column can hold: whole or decimal numbers, text, dates, true or false.","Ils indiquent ce qu’une colonne peut contenir : nombres entiers ou décimaux, texte, dates, vrai ou faux."],"CREATE TABLE prestiti (\n  id INT,\n  lettore VARCHAR(60),\n  data DATE,\n  multa DECIMAL(5,2)\n);",[["id","lettore","data","multa"],[],"prestiti"]],
+    ["PRIMARY KEY","colonna tipo PRIMARY KEY",["La chiave primaria identifica ogni riga: è unica e non può mancare.","The primary key identifies each row: it is unique and cannot be missing.","La clé primaire identifie chaque ligne : elle est unique et obligatoire."],"CREATE TABLE editori (\n  id INT PRIMARY KEY,\n  nome VARCHAR(40)\n);",["Due editori non possono avere lo stesso id.","Two publishers cannot have the same id.","Deux éditeurs ne peuvent pas avoir le même id."]],
+    ["NOT NULL","colonna tipo NOT NULL",["Il valore è obbligatorio.","The value is required.","La valeur est obligatoire."],"CREATE TABLE editori (\n  id INT PRIMARY KEY,\n  nome VARCHAR(40) NOT NULL\n);",["Un editore senza nome viene rifiutato.","A publisher without a name is rejected.","Un éditeur sans nom est refusé."]],
+    ["UNIQUE","colonna tipo UNIQUE",["Non ammette due valori uguali nella colonna.","Two equal values are not allowed in the column.","Deux valeurs égales sont interdites dans la colonne."],"CREATE TABLE lettori (\n  id INT PRIMARY KEY,\n  email VARCHAR(80) UNIQUE\n);",["Due lettori non possono usare la stessa email.","Two readers cannot use the same email.","Deux lecteurs ne peuvent pas utiliser le même e-mail."]],
+    ["DEFAULT","colonna tipo DEFAULT valore",["Valore usato quando non ne scrivi uno.","The value used when you do not write one.","Valeur utilisée quand tu n’en écris pas."],"CREATE TABLE lettori (\n  id INT PRIMARY KEY,\n  prestiti INT DEFAULT 0\n);",["Un lettore nuovo parte da 0 prestiti.","A new reader starts with 0 loans.","Un nouveau lecteur commence avec 0 prêt."]],
+    ["FOREIGN KEY","FOREIGN KEY (colonna)\n  REFERENCES tabella(colonna)",["La chiave esterna collega una tabella a un’altra.","The foreign key links one table to another.","La clé étrangère relie une table à une autre."],"CREATE TABLE copie (\n  id INT PRIMARY KEY,\n  libro_id INT,\n  FOREIGN KEY (libro_id)\n    REFERENCES libri(id)\n);",["Una copia può indicare solo un libro che esiste.","A copy can only point to a book that exists.","Un exemplaire ne peut indiquer qu’un livre existant."]]]],
+  [["Modifiche", "Changes", "Modifications"],[
+    ["INSERT","INSERT INTO tabella (colonne)\nVALUES (valori);",["Aggiunge una riga.","Adds a row.","Ajoute une ligne."],"INSERT INTO autori (id, nome)\nVALUES (4, 'Eco');",[["id","nome"],[[1,"Calvino"],[2,"Levi"],[3,"Ginzburg"],[4,"Eco"]],"autori"]],
+    ["UPDATE","UPDATE tabella\nSET colonna = valore\nWHERE condizione;",["Cambia i valori delle righe scelte. Senza WHERE le cambia tutte.","Changes the values of the chosen rows. Without WHERE, it changes them all.","Change les valeurs des lignes choisies. Sans WHERE, elle les change toutes."],"UPDATE libri\nSET prezzo = 9\nWHERE id = 1;",[["id","titolo","autore_id","prezzo"],[[1,"Marcovaldo",1,9],[2,"Il barone rampante",1,12],[3,"Se questo è un uomo",2,11],[4,"Fiabe",null,15]],"libri"]],
+    ["DELETE","DELETE FROM tabella\nWHERE condizione;",["Elimina le righe scelte. Senza WHERE le elimina tutte.","Deletes the chosen rows. Without WHERE, it deletes them all.","Supprime les lignes choisies. Sans WHERE, elle les supprime toutes."],"DELETE FROM libri\nWHERE prezzo > 11;",[["id","titolo","autore_id","prezzo"],[[1,"Marcovaldo",1,10],[3,"Se questo è un uomo",2,11]],"libri"]],
+    ["ADD COLUMN","ALTER TABLE tabella\nADD COLUMN colonna tipo;",["Aggiunge una colonna alla tabella.","Adds a column to the table.","Ajoute une colonne à la table."],"ALTER TABLE autori\nADD COLUMN nato INT;",[["id","nome","nato"],[[1,"Calvino",null],[2,"Levi",null],[3,"Ginzburg",null]],"autori"]],
+    ["DROP COLUMN","ALTER TABLE tabella\nDROP COLUMN colonna;",["Toglie una colonna, con i suoi dati.","Removes a column and its data.","Retire une colonne et ses données."],"ALTER TABLE libri\nDROP COLUMN autore_id;",[["id","titolo","prezzo"],[[1,"Marcovaldo",10],[2,"Il barone rampante",12],[3,"Se questo è un uomo",11],[4,"Fiabe",15]],"libri"]],
+    ["RENAME TO","ALTER TABLE tabella\nRENAME TO nuovo_nome;",["Cambia nome alla tabella.","Renames the table.","Renomme la table."],"ALTER TABLE autori\nRENAME TO scrittori;",[["id","nome"],[[1,"Calvino"],[2,"Levi"],[3,"Ginzburg"]],"scrittori"]],
+    ["TRUNCATE","TRUNCATE TABLE tabella;",["Svuota la tabella, che però resta.","Empties the table, which still exists.","Vide la table, qui existe toujours."],"TRUNCATE TABLE libri;",[["id","titolo","autore_id","prezzo"],[],"libri"]],
+    ["DROP TABLE","DROP TABLE tabella;",["Elimina la tabella e tutti i suoi dati.","Deletes the table and all its data.","Supprime la table et toutes ses données."],"DROP TABLE libri;",["La tabella libri non esiste più.","The libri table no longer exists.","La table libri n’existe plus."]],
+    ["CREATE INDEX","CREATE INDEX nome\nON tabella (colonna);",["Rende più veloce la ricerca su una colonna.","Makes searching a column faster.","Accélère la recherche sur une colonne."],"CREATE INDEX idx_titolo\nON libri (titolo);",["I dati non cambiano: cambia il tempo per trovarli.","The data does not change: finding it gets faster.","Les données ne changent pas : on les trouve plus vite."]]]],
+  [["Interrogazioni", "Queries", "Requêtes"],[
+    ["SELECT","SELECT colonne\nFROM tabella;",["Legge le colonne scelte. Con * le legge tutte.","Reads the chosen columns. With * it reads them all.","Lit les colonnes choisies. Avec *, elle les lit toutes."],"SELECT titolo, prezzo\nFROM libri;",[["titolo","prezzo"],[["Marcovaldo",10],["Il barone rampante",12],["Se questo è un uomo",11],["Fiabe",15]]]],
+    ["AS","SELECT colonna AS nome\nFROM tabella;",["Dà un nome nuovo a una colonna del risultato.","Gives a new name to a column of the result.","Donne un nouveau nom à une colonne du résultat."],"SELECT titolo, prezzo * 2 AS doppio\nFROM libri;",[["titolo","doppio"],[["Marcovaldo",20],["Il barone rampante",24],["Se questo è un uomo",22],["Fiabe",30]]]],
+    ["DISTINCT","SELECT DISTINCT colonna\nFROM tabella;",["Toglie i doppioni dal risultato.","Removes duplicates from the result.","Supprime les doublons du résultat."],"SELECT DISTINCT autore_id\nFROM libri;",[["autore_id"],[[1],[2],[null]]]],
+    ["ORDER BY","ORDER BY colonna ASC\nORDER BY colonna DESC",["Ordina: ASC dal più piccolo, DESC dal più grande.","Sorts: ASC from the smallest, DESC from the largest.","Trie : ASC du plus petit, DESC du plus grand."],"SELECT titolo, prezzo\nFROM libri\nORDER BY prezzo DESC;",[["titolo","prezzo"],[["Fiabe",15],["Il barone rampante",12],["Se questo è un uomo",11],["Marcovaldo",10]]]],
+    ["LIMIT","LIMIT quante OFFSET salta",["Mostra solo le prime righe. OFFSET ne salta alcune.","Shows only the first rows. OFFSET skips some.","Affiche seulement les premières lignes. OFFSET en saute."],"SELECT titolo\nFROM libri\nORDER BY id\nLIMIT 2 OFFSET 1;",[["titolo"],[["Il barone rampante"],["Se questo è un uomo"]]]]]],
+  [["Condizioni", "Conditions", "Conditions"],[
+    ["WHERE","SELECT colonne\nFROM tabella\nWHERE condizione;",["Tiene solo le righe che rispettano la condizione.","Keeps only the rows that meet the condition.","Garde seulement les lignes qui respectent la condition."],"SELECT titolo, prezzo\nFROM libri\nWHERE prezzo < 12;",[["titolo","prezzo"],[["Marcovaldo",10],["Se questo è un uomo",11]]]],
+    [["Confronti","Comparisons","Comparaisons"],"=   <>   <   <=   >   >=",["Uguale, diverso, minore, minore o uguale, maggiore, maggiore o uguale.","Equal, different, less, less or equal, greater, greater or equal.","Égal, différent, inférieur, inférieur ou égal, supérieur, supérieur ou égal."],"SELECT titolo, prezzo\nFROM libri\nWHERE prezzo <> 10;",[["titolo","prezzo"],[["Il barone rampante",12],["Se questo è un uomo",11],["Fiabe",15]]]],
+    ["AND","condizione1 AND condizione2",["Devono essere vere tutte e due.","Both must be true.","Les deux doivent être vraies."],"SELECT titolo, prezzo\nFROM libri\nWHERE autore_id = 1 AND prezzo > 10;",[["titolo","prezzo"],[["Il barone rampante",12]]]],
+    ["OR","condizione1 OR condizione2",["Basta che sia vera una delle due.","One of the two is enough.","Il suffit que l’une des deux soit vraie."],"SELECT titolo, prezzo\nFROM libri\nWHERE prezzo = 10 OR prezzo = 15;",[["titolo","prezzo"],[["Marcovaldo",10],["Fiabe",15]]]],
+    ["NOT","NOT (condizione)",["Capovolge la condizione.","Reverses the condition.","Inverse la condition."],"SELECT titolo, prezzo\nFROM libri\nWHERE NOT (prezzo > 11);",[["titolo","prezzo"],[["Marcovaldo",10],["Se questo è un uomo",11]]]],
+    ["BETWEEN","colonna BETWEEN a AND b",["Compreso tra a e b, estremi inclusi.","Between a and b, both included.","Entre a et b, bornes comprises."],"SELECT titolo, prezzo\nFROM libri\nWHERE prezzo BETWEEN 11 AND 12;",[["titolo","prezzo"],[["Il barone rampante",12],["Se questo è un uomo",11]]]],
+    ["IN","colonna IN (valore1, valore2)",["Uguale a uno dei valori dell’elenco.","Equal to one of the values in the list.","Égal à l’une des valeurs de la liste."],"SELECT titolo\nFROM libri\nWHERE id IN (1, 4);",[["titolo"],[["Marcovaldo"],["Fiabe"]]]],
+    ["LIKE","colonna LIKE 'modello'",["Cerca un testo per forma: % vale qualsiasi testo, _ un solo carattere.","Finds text by pattern: % is any text, _ a single character.","Cherche un texte par motif : % vaut tout texte, _ un seul caractère."],"SELECT nome\nFROM autori\nWHERE nome LIKE '%vi%';",[["nome"],[["Calvino"],["Levi"]]]],
+    ["IS NULL","colonna IS NULL\ncolonna IS NOT NULL",["Trova i valori mancanti, o quelli presenti. Con = non funziona.","Finds missing values, or present ones. It does not work with =.","Trouve les valeurs absentes, ou présentes. Avec =, cela ne marche pas."],"SELECT titolo\nFROM libri\nWHERE autore_id IS NULL;",[["titolo"],[["Fiabe"]]]]]],
+  [["Aggregazioni", "Aggregation", "Agrégations"],[
+    ["COUNT","COUNT(*)\nCOUNT(colonna)",["Con * conta le righe, con una colonna solo i valori presenti.","With * it counts rows, with a column only the present values.","Avec *, compte les lignes ; avec une colonne, seulement les valeurs présentes."],"SELECT COUNT(*) AS libri,\n  COUNT(autore_id) AS con_autore\nFROM libri;",[["libri","con_autore"],[[4,3]]]],
+    ["SUM, AVG","SUM(colonna)\nAVG(colonna)",["Somma e media dei valori.","Sum and average of the values.","Somme et moyenne des valeurs."],"SELECT SUM(prezzo) AS somma,\n  AVG(prezzo) AS media\nFROM libri;",[["somma","media"],[[48,12]]]],
+    ["MIN, MAX","MIN(colonna)\nMAX(colonna)",["Il valore più piccolo e il più grande.","The smallest and the largest value.","La plus petite et la plus grande valeur."],"SELECT MIN(prezzo) AS minimo,\n  MAX(prezzo) AS massimo\nFROM libri;",[["minimo","massimo"],[[10,15]]]],
+    ["GROUP BY","SELECT colonna, COUNT(*)\nFROM tabella\nGROUP BY colonna;",["Riunisce le righe con lo stesso valore e dà un risultato per gruppo.","Gathers rows with the same value and gives one result per group.","Réunit les lignes de même valeur et donne un résultat par groupe."],"SELECT autore_id, COUNT(*) AS quanti\nFROM libri\nGROUP BY autore_id;",[["autore_id","quanti"],[[1,2],[2,1],[null,1]]]],
+    ["HAVING","GROUP BY colonna\nHAVING condizione",["Filtra i gruppi. WHERE invece filtra le righe, prima di raggrupparle.","Filters groups. WHERE filters rows, before grouping.","Filtre les groupes. WHERE filtre les lignes, avant de les grouper."],"SELECT autore_id, COUNT(*) AS quanti\nFROM libri\nGROUP BY autore_id\nHAVING COUNT(*) > 1;",[["autore_id","quanti"],[[1,2]]]]]],
+  [["JOIN", "JOIN", "JOIN"],[
+    ["INNER JOIN","FROM a\nINNER JOIN b ON a.colonna = b.colonna",["Unisce due tabelle e tiene solo le righe che si corrispondono.","Joins two tables and keeps only the matching rows.","Joint deux tables et garde seulement les lignes qui correspondent."],"SELECT l.titolo, a.nome\nFROM libri AS l\nINNER JOIN autori AS a\n  ON l.autore_id = a.id;",[["titolo","nome"],[["Marcovaldo","Calvino"],["Il barone rampante","Calvino"],["Se questo è un uomo","Levi"]]]],
+    ["LEFT JOIN","FROM a\nLEFT JOIN b ON a.colonna = b.colonna",["Tiene tutte le righe della tabella a sinistra, anche senza corrispondenza.","Keeps every row of the left table, even without a match.","Garde toutes les lignes de la table de gauche, même sans correspondance."],"SELECT l.titolo, a.nome\nFROM libri AS l\nLEFT JOIN autori AS a\n  ON l.autore_id = a.id;",[["titolo","nome"],[["Marcovaldo","Calvino"],["Il barone rampante","Calvino"],["Se questo è un uomo","Levi"],["Fiabe",null]]]],
+    ["RIGHT JOIN","FROM a\nRIGHT JOIN b ON a.colonna = b.colonna",["Tiene tutte le righe della tabella a destra, anche senza corrispondenza.","Keeps every row of the right table, even without a match.","Garde toutes les lignes de la table de droite, même sans correspondance."],"SELECT l.titolo, a.nome\nFROM libri AS l\nRIGHT JOIN autori AS a\n  ON l.autore_id = a.id;",[["titolo","nome"],[["Marcovaldo","Calvino"],["Il barone rampante","Calvino"],["Se questo è un uomo","Levi"],[null,"Ginzburg"]]]],
+    ["FULL OUTER JOIN","FROM a\nFULL OUTER JOIN b\n  ON a.colonna = b.colonna",["Tiene tutte le righe di tutte e due le tabelle.","Keeps every row of both tables.","Garde toutes les lignes des deux tables."],"SELECT l.titolo, a.nome\nFROM libri AS l\nFULL OUTER JOIN autori AS a\n  ON l.autore_id = a.id;",[["titolo","nome"],[["Marcovaldo","Calvino"],["Il barone rampante","Calvino"],["Se questo è un uomo","Levi"],["Fiabe",null],[null,"Ginzburg"]]]],
+    ["CROSS JOIN","FROM a CROSS JOIN b",["Tutte le combinazioni tra le righe delle due tabelle.","Every combination of the rows of the two tables.","Toutes les combinaisons entre les lignes des deux tables."],"SELECT l.id, a.nome\nFROM libri AS l\nCROSS JOIN autori AS a\nWHERE l.id < 3;",[["id","nome"],[[1,"Calvino"],[1,"Levi"],[1,"Ginzburg"],[2,"Calvino"],[2,"Levi"],[2,"Ginzburg"]]]]]],
+  [["Sottoquery", "Subqueries", "Sous-requêtes"],[
+    [["Un valore","One value","Une valeur"],"WHERE colonna > (SELECT …)",["La query tra parentesi calcola un valore, che poi si confronta.","The query in parentheses computes a value, which is then compared.","La requête entre parenthèses calcule une valeur, ensuite comparée."],"SELECT titolo, prezzo\nFROM libri\nWHERE prezzo > (\n  SELECT AVG(prezzo) FROM libri\n);",[["titolo","prezzo"],[["Fiabe",15]]]],
+    ["IN","WHERE colonna IN (SELECT …)",["Cerca il valore nell’elenco trovato dalla sottoquery.","Looks for the value in the list found by the subquery.","Cherche la valeur dans la liste trouvée par la sous-requête."],"SELECT nome\nFROM autori\nWHERE id IN (\n  SELECT autore_id FROM libri\n);",[["nome"],[["Calvino"],["Levi"]]]],
+    ["ANY","WHERE colonna > ANY (SELECT …)",["Basta che il confronto sia vero con uno dei valori.","The comparison must be true for at least one value.","Il suffit que la comparaison soit vraie avec une des valeurs."],"SELECT titolo, prezzo\nFROM libri\nWHERE prezzo > ANY (\n  SELECT prezzo FROM libri\n  WHERE autore_id = 1\n);",[["titolo","prezzo"],[["Il barone rampante",12],["Se questo è un uomo",11],["Fiabe",15]]]],
+    ["ALL","WHERE colonna > ALL (SELECT …)",["Il confronto deve essere vero con tutti i valori.","The comparison must be true for every value.","La comparaison doit être vraie avec toutes les valeurs."],"SELECT titolo, prezzo\nFROM libri\nWHERE prezzo > ALL (\n  SELECT prezzo FROM libri\n  WHERE autore_id = 1\n);",[["titolo","prezzo"],[["Fiabe",15]]]],
+    ["EXISTS","WHERE EXISTS (SELECT …)\nWHERE NOT EXISTS (SELECT …)",["Vero se la sottoquery trova almeno una riga. Con NOT, se non ne trova.","True if the subquery finds at least one row. With NOT, if it finds none.","Vrai si la sous-requête trouve au moins une ligne. Avec NOT, si elle n’en trouve aucune."],"SELECT a.nome\nFROM autori AS a\nWHERE NOT EXISTS (\n  SELECT 1 FROM libri AS l\n  WHERE l.autore_id = a.id\n);",[["nome"],[["Ginzburg"]]]]]],
+  [["Funzioni", "Functions", "Fonctions"],[
+    ["UPPER, LOWER","UPPER(testo)\nLOWER(testo)",["Trasforma in maiuscolo o in minuscolo.","Turns text to uppercase or lowercase.","Met en majuscules ou en minuscules."],"SELECT UPPER(nome) AS grande,\n  LOWER(nome) AS piccolo\nFROM autori;",[["grande","piccolo"],[["CALVINO","calvino"],["LEVI","levi"],["GINZBURG","ginzburg"]]]],
+    ["TRIM, CHAR_LENGTH","TRIM(testo)\nCHAR_LENGTH(testo)",["TRIM toglie gli spazi ai lati, CHAR_LENGTH conta i caratteri.","TRIM removes spaces at the ends, CHAR_LENGTH counts characters.","TRIM retire les espaces aux bords, CHAR_LENGTH compte les caractères."],"SELECT nome,\n  CHAR_LENGTH(nome) AS lettere\nFROM autori;",[["nome","lettere"],[["Calvino",7],["Levi",4],["Ginzburg",8]]]],
+    ["ROUND, ABS","ROUND(numero, decimali)\nABS(numero)",["ROUND arrotonda, ABS toglie il segno.","ROUND rounds, ABS removes the sign.","ROUND arrondit, ABS retire le signe."],"SELECT ROUND(12.345, 1) AS arrotondato,\n  ABS(-7) AS senza_segno;",[["arrotondato","senza_segno"],[[12.3,7]]]],
+    ["EXTRACT","EXTRACT(YEAR FROM data)",["Prende una parte della data: YEAR anno, MONTH mese, DAY giorno.","Takes part of a date: YEAR, MONTH or DAY.","Prend une partie de la date : YEAR année, MONTH mois, DAY jour."],"SELECT EXTRACT(YEAR FROM DATE '2027-06-17') AS anno,\n  EXTRACT(MONTH FROM DATE '2027-06-17') AS mese;",[["anno","mese"],[[2027,6]]]],
+    ["COALESCE","COALESCE(colonna, valore)",["Usa il valore indicato quando la colonna è NULL.","Uses the given value when the column is NULL.","Utilise la valeur indiquée quand la colonne est NULL."],"SELECT titolo,\n  COALESCE(autore_id, 0) AS autore\nFROM libri;",[["titolo","autore"],[["Marcovaldo",1],["Il barone rampante",1],["Se questo è un uomo",2],["Fiabe",0]]]],
+    ["CASE","CASE\n  WHEN condizione THEN valore\n  ELSE valore\nEND",["Sceglie un valore in base a una condizione.","Chooses a value based on a condition.","Choisit une valeur selon une condition."],"SELECT titolo,\n  CASE WHEN prezzo > 11 THEN 'caro'\n    ELSE 'economico' END AS fascia\nFROM libri;",[["titolo","fascia"],[["Marcovaldo","economico"],["Il barone rampante","caro"],["Se questo è un uomo","economico"],["Fiabe","caro"]]]]]],
+  [["Avanzato", "Advanced", "Avancé"],[
+    ["UNION","SELECT …\nUNION\nSELECT …;",["Unisce due risultati senza doppioni. UNION ALL li tiene.","Combines two results without duplicates. UNION ALL keeps them.","Réunit deux résultats sans doublons. UNION ALL les garde."],"SELECT autore_id FROM libri\nWHERE prezzo < 12\nUNION\nSELECT id FROM autori;",[["autore_id"],[[1],[2],[3]]]],
+    ["INTERSECT","SELECT …\nINTERSECT\nSELECT …;",["Tiene le righe presenti in tutti e due i risultati.","Keeps the rows found in both results.","Garde les lignes présentes dans les deux résultats."],"SELECT id FROM autori\nINTERSECT\nSELECT autore_id FROM libri;",[["id"],[[1],[2]]]],
+    ["EXCEPT","SELECT …\nEXCEPT\nSELECT …;",["Tiene le righe del primo risultato che mancano nel secondo.","Keeps the rows of the first result missing from the second.","Garde les lignes du premier résultat absentes du second."],"SELECT id FROM autori\nEXCEPT\nSELECT autore_id FROM libri;",[["id"],[[3]]]],
+    ["CREATE VIEW","CREATE VIEW nome AS\nSELECT …;",["Salva una query con un nome. Poi si usa come una tabella.","Saves a query under a name. Then you use it like a table.","Enregistre une requête sous un nom. On l’utilise ensuite comme une table."],"CREATE VIEW economici AS\nSELECT titolo, prezzo\nFROM libri\nWHERE prezzo < 12;",[["titolo","prezzo"],[["Marcovaldo",10],["Se questo è un uomo",11]],"economici"]],
+    ["GRANT","CREATE USER utente;\nGRANT permesso ON tabella\nTO utente;",["Dà a un utente il permesso di usare una tabella.","Gives a user permission to use a table.","Donne à un utilisateur le droit d’utiliser une table."],"CREATE USER bibliotecario;\nGRANT SELECT, INSERT ON libri\nTO bibliotecario;",["bibliotecario può leggere e aggiungere libri, ma non eliminarli.","bibliotecario can read and add books, but not delete them.","bibliotecario peut lire et ajouter des livres, mais pas les supprimer."]],
+    ["REVOKE","REVOKE permesso ON tabella\nFROM utente;",["Toglie un permesso dato con GRANT.","Removes a permission given with GRANT.","Retire un droit donné avec GRANT."],"REVOKE INSERT ON libri\nFROM bibliotecario;",["bibliotecario può ancora leggere, ma non aggiungere.","bibliotecario can still read, but not add.","bibliotecario peut encore lire, mais pas ajouter."]],
+    ["COMMIT","START TRANSACTION;\n…\nCOMMIT;",["Conferma insieme tutte le modifiche della transazione.","Confirms all the changes of the transaction together.","Valide ensemble toutes les modifications de la transaction."],"START TRANSACTION;\nDELETE FROM libri WHERE id = 4;\nCOMMIT;",[["id","titolo","autore_id","prezzo"],[[1,"Marcovaldo",1,10],[2,"Il barone rampante",1,12],[3,"Se questo è un uomo",2,11]],"libri"]],
+    ["ROLLBACK","START TRANSACTION;\n…\nROLLBACK;",["Annulla tutte le modifiche della transazione. Con SAVEPOINT si torna a un punto preciso.","Undoes all the changes of the transaction. With SAVEPOINT you go back to a set point.","Annule toutes les modifications de la transaction. Avec SAVEPOINT, on revient à un point précis."],"START TRANSACTION;\nDELETE FROM libri WHERE id = 4;\nROLLBACK;",[["id","titolo","autore_id","prezzo"],[[1,"Marcovaldo",1,10],[2,"Il barone rampante",1,12],[3,"Se questo è un uomo",2,11],[4,"Fiabe",null,15]],"libri"]]]]
 ];
-const dcReferenceText=text=>text[{it:0,en:1,fr:2}[SQL_I18N.lang]??0];
-function dcShowReference(n){
-  $('refTabs').innerHTML=dcReference.map(([title],i)=>`<button type="button" role="tab" id="refTab${i}" aria-controls="refTable" aria-selected="${i===n}" tabindex="${i===n?0:-1}">${esc(dcReferenceText(title))}</button>`).join('');
-  $('refTable').setAttribute('aria-labelledby','refTab'+n);
-  $('refTable').innerHTML='<table><tbody>'+dcReference[n][1].map(([form,...text])=>`<tr><th scope="row">${esc(form)}</th><td>${esc(dcReferenceText(text))}</td></tr>`).join('')+'</tbody></table>';
-  $('refTable').scrollTop=0;
+const dcRefText=text=>Array.isArray(text)?text[{it:0,en:1,fr:2}[SQL_I18N.lang]??0]:text;
+let dcRefSection=0,dcRefItem=0;
+const dcRefCode=code=>esc(code).replace(/&#0?39;|'/g,"'").replace(/('[^']*')|\b([A-Z][A-Z_]+)\b/g,(all,text,word)=>text?`<i>${text}</i>`:`<b>${word}</b>`);
+const dcRefGrid=([cols,rows])=>`<table><thead><tr>${cols.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>v===null?'<td class="ref-null">NULL</td>':`<td>${esc(String(typeof v==='number'?Math.round(v*100)/100:v))}</td>`).join('')}</tr>`).join('')||`<tr><td class="ref-null" colspan="${cols.length}">${esc(dcText('Nessuna riga','No rows','Aucune ligne'))}</td></tr>`}</tbody></table>`;
+function dcRefShow(section,item=0){
+  dcRefSection=section;dcRefItem=item;
+  const items=dcReference[section][1],[name,form,text,sql,result]=items[item];
+  $('refTabs').innerHTML=dcReference.map(([title],i)=>`<button type="button" role="tab" data-section="${i}" aria-controls="refPanel" aria-selected="${i===section}" tabindex="${i===section?0:-1}">${esc(dcRefText(title))}</button>`).join('');
+  $('refList').innerHTML=items.map(([label],i)=>`<button type="button" data-item="${i}" aria-current="${i===item}">${esc(dcRefText(label))}</button>`).join('');
+  const note=typeof result[0]==='string',label=note?dcText('Che cosa succede','What happens','Ce qui se passe')
+    :result[2]?dcText('La tabella dopo','The table afterwards','La table après')+' · '+result[2]:dcText('Risultato','Result','Résultat');
+  $('refDetail').innerHTML=`<h3>${esc(dcRefText(name))}</h3><p>${esc(dcRefText(text))}</p><pre class="ref-form">${dcRefCode(form)}</pre>
+    <div class="ref-example"><div><h4>${esc(dcText('Esempio','Example','Exemple'))}</h4><pre>${dcRefCode(sql)}</pre></div><div><h4>${esc(label)}</h4>${note?`<p>${esc(dcRefText(result))}</p>`:dcRefGrid(result)}</div></div>
+    <details class="ref-source"><summary>${esc(dcText('Tabelle usate negli esempi','Tables used in the examples','Tables utilisées dans les exemples'))}</summary><div>${Object.entries(dcRefTables).map(([n,t])=>`<div><h4>${n}</h4>${dcRefGrid(t)}</div>`).join('')}</div></details>`;
+  $('refDetail').scrollTop=0;
 }
 // Si apre sulla sezione della lezione in corso.
-function dcReferenceStart(){
+function dcRefStart(){
   const id=currentLesson().id;
-  if(id===3||id===4)return 3;
-  return [0,1,2,4,5,6,7][groups.findIndex(([,start,end])=>lessons.slice(start,end).some(l=>l.id===id))]??0;
+  const byLesson={3:3,4:3,10:6,32:7};
+  return byLesson[id]??[0,1,2,4,5,8,8][groups.findIndex(([,start,end])=>lessons.slice(start,end).some(l=>l.id===id))]??0;
 }
-$('refTabs').onclick=e=>{const tab=e.target.closest('button');if(tab){const n=+tab.id.slice(6);dcShowReference(n);$('refTab'+n).focus();}};
-$('refTabs').onkeydown=e=>{
-  const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key],n=+e.target.id?.slice(6);
-  if(!step||Number.isNaN(n))return;
-  e.preventDefault();e.stopPropagation();
-  const next=(n+step+dcReference.length)%dcReference.length;dcShowReference(next);$('refTab'+next).focus();
+const dcRefFocus=()=>{const tab=document.querySelector('#refTabs [aria-selected=true]');tab.focus();tab.scrollIntoView({block:'nearest',inline:'nearest'});};
+$('refTabs').onclick=e=>{const tab=e.target.closest('button');if(tab){dcRefShow(+tab.dataset.section);dcRefFocus();}};
+$('refList').onclick=e=>{const item=e.target.closest('button');if(item){dcRefShow(dcRefSection,+item.dataset.item);document.querySelector('#refList [aria-current=true]').focus();}};
+$('refDialog').onkeydown=e=>{
+  const tabs=e.target.closest('#refTabs'),list=e.target.closest('#refList');
+  const step=tabs?{ArrowRight:1,ArrowLeft:-1}[e.key]:list?{ArrowDown:1,ArrowUp:-1}[e.key]:0;
+  if(e.key.startsWith('Arrow'))e.stopPropagation();
+  if(!step)return;
+  e.preventDefault();
+  if(tabs){dcRefShow((dcRefSection+step+dcReference.length)%dcReference.length);dcRefFocus();}
+  else{const n=dcReference[dcRefSection][1].length;dcRefShow(dcRefSection,(dcRefItem+step+n)%n);document.querySelector('#refList [aria-current=true]').focus();}
 };
 $('refBtn').onclick=$('refLink').onclick=()=>{
   $('refTitle').textContent=dcText('Riferimento rapido','Quick reference','Aide-mémoire');
-  dcShowReference(dcReferenceStart());$('refDialog').showModal();
-  document.querySelector('#refTabs [aria-selected=true]').focus();
+  dcRefShow(dcRefStart());$('refDialog').showModal();dcRefFocus();
 };
