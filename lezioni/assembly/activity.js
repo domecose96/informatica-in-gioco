@@ -17,7 +17,7 @@ function support(what){
   else if(!tries){say('','La soluzione si sblocca dopo la prima verifica: prova a scrivere il programma, premi Emula, eseguilo e verifica il risultato.');return}
   else{example=true;send('solution',a.solution);say('','Soluzione di esempio mostrata nell’editor. Puoi provare a riscriverla o usare una variante equivalente.')}
   buttons();return}
- if(!confirm('Vuoi ricominciare dal codice iniziale? Quello che hai scritto verrà cancellato.'))return;
+ if(!confirm(ASM_I18N.t('Vuoi ricominciare dal codice iniziale? Quello che hai scritto verrà cancellato.')))return;
  example=false;shown=0;send('restore');say('','');buttons();
 }
 const send=(command,source)=>frame?.contentWindow?.postMessage({type:'assembly-command',command,source},location.origin);

@@ -89,7 +89,7 @@ pre{background:#13213a;color:#e6edf9}:root[data-theme=dark] pre{background:#0a12
 .ac-course-header .language-menu>summary{min-height:34px}
 .ac-course-header .language-list button{cursor:pointer}
 @media(max-width:600px){
-  .ac-course-header .ac-brand-course{display:none}
+  .ac-course-header .ac-brand-course,.ac-course-header .brand>span{display:none}
   .ac-course-header nav{gap:3px}
   .ac-course-header nav a{font-size:9px;padding:3px 4px;min-height:26px}
   .ac-course-header .language-menu>summary{min-height:28px;padding:3px 5px;gap:3px}
@@ -99,3 +99,4 @@ pre{background:#13213a;color:#e6edf9}:root[data-theme=dark] pre{background:#0a12
 
 .ac-brand-group .brand .mark{display:block;width:30px;height:30px;flex:none}
 .lessons .tag{font:12px var(--mono);color:var(--ink-soft);margin-left:6px}
+@media(max-width:350px){.ac-course-header nav a{font-size:8px;padding:3px 2px}.ac-course-header nav{gap:2px}}

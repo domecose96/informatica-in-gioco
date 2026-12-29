@@ -447,7 +447,7 @@ body[data-page=course] .topbar .nav .iconbtn,body[data-page=course] .topbar #sid
 body[data-page=course] .topbar .nav .iconbtn:hover:not(:disabled){background:var(--shell-hover);border-color:var(--shell-edge);color:var(--shell-accent)}
 body[data-page=course] .topbar .nav .iconbtn svg{width:19px;height:19px}
 body[data-page=course] .tool-divider{height:23px;width:1px;background:var(--shell-edge);margin:0 5px}
-.course-language{position:relative;flex:none;font:600 11px var(--mono)}.course-language summary{display:flex;align-items:center;gap:7px;list-style:none;padding:6px 9px;border:1px solid var(--shell-edge);border-radius:8px;cursor:pointer;height:34px}.course-language summary::-webkit-details-marker{display:none}.course-language svg{width:17px;height:17px}.course-language svg.lang-chevron{width:12px;height:12px}.course-language[open] .lang-chevron{transform:rotate(180deg)}.language-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;width:200px;padding:12px;border:1px solid var(--shell-edge);background:var(--shell-paper);border-radius:8px;box-shadow:0 8px 24px #0002;display:grid;gap:6px}.language-menu small{font:11px/1.5 system-ui;color:var(--shell-muted)}
+.course-language{position:relative;flex:none;font:600 11px var(--mono)}.course-language summary{display:flex;align-items:center;gap:7px;list-style:none;padding:6px 9px;border:1px solid var(--shell-edge);border-radius:8px;cursor:pointer;height:34px}.course-language summary::-webkit-details-marker{display:none}.course-language svg{width:17px;height:17px}.course-language svg.lang-chevron{width:12px;height:12px}.course-language[open] .lang-chevron{transform:rotate(180deg)}
 body[data-page=course] .layout{grid-template-columns:var(--shell-width) minmax(0,1fr);height:100%;min-height:0;flex:1;overflow:hidden}
 body[data-page=course] .sidebar{display:flex;flex-direction:column;position:relative;inset:auto;z-index:2;width:auto;height:auto;min-width:0;min-height:0;padding:0;gap:0;box-shadow:none;border-right:1px solid var(--shell-edge);background:var(--shell-side);color:var(--shell-ink);overflow:hidden}
 body[data-page=course].sidebar-hidden .layout{grid-template-columns:minmax(0,1fr)}body[data-page=course].sidebar-hidden .sidebar{display:none}
@@ -1954,6 +1954,18 @@ body[data-page=course] #shortcutsDialog{width:min(760px,92vw)}
 .keycap{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 10px;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;background:var(--panel);color:var(--ink);font:12px var(--mono)}
 .shortcut-note{margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
 @media(max-width:760px){.shortcut-grid,.shortcut-item{grid-template-columns:1fr}}
+
+/* Menu della lingua, come nel corso SQL */
+.course-language[open] .language-chevron{transform:rotate(180deg)}
+.course-language svg.language-chevron{width:10px;height:10px}
+.language-list{position:absolute;top:calc(100% + 9px);right:0;z-index:80;display:grid;gap:3px;width:198px;padding:7px;border:1px solid var(--shell-edge);border-radius:12px;background:var(--shell-paper);box-shadow:0 12px 30px #0003}
+.language-heading{padding:8px 8px 6px;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--shell-muted)}
+.language-list button{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;align-items:center;gap:9px;width:100%;padding:8px 7px;border:1px solid transparent;border-radius:7px;background:transparent;box-shadow:none;font:13px system-ui,sans-serif;text-align:left;color:var(--tb-ink);cursor:pointer}
+.language-list button:hover,.language-list button[aria-pressed=true]{background:var(--tb-hover);color:var(--tb-ink)}
+.language-check{color:var(--tb-accent);font-weight:700;text-align:center}
+@media(max-width:650px){.course-language .language-chevron{display:none}.language-list{right:-60px}}
+
+body[data-page=course] .topbar{overflow:visible!important}
 
 /* Misure comuni ai corsi SQL e Assembly: barra, pulsanti, pannelli e X. Questo blocco è uguale nei due fogli di stile. */
 :root{--barra:45px;--tasto:34px}
