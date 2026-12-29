@@ -1700,7 +1700,7 @@ html:not([data-theme=dark]) body[data-page=course] .workspace{background:#fbfdff
  body[data-page=course] .topbar{display:flex!important;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px!important;overflow:hidden}
  body[data-page=course] .topbar .brand{flex:none;min-width:0}body[data-page=course] .topbar .brand-course{display:none}
  body[data-page=course] .topbar .nav{flex:none;display:flex;align-items:center;gap:4px;margin:0;position:static}
- body[data-page=course] .topbar #shortcutsBtn,body[data-page=course] .topbar #fullscreen,body[data-page=course] .topbar .tool-divider{display:none!important}
+ body[data-page=course] .topbar #refBtn,body[data-page=course] .topbar #shortcutsBtn,body[data-page=course] .topbar #fullscreen,body[data-page=course] .topbar .tool-divider{display:none!important}
  body[data-page=course] .topbar .iconbtn{width:32px;min-width:32px;height:32px}
  body[data-page=course] .g31-address .g31-cells b{font-size:10px}
 }
@@ -1817,7 +1817,7 @@ body[data-page=course] .order-strip .chip.more{border-style:dashed;padding-inlin
 .g31-mission table{width:100%;border-collapse:collapse;font:13px var(--mono)}.g31-mission th{font-size:10.5px;text-align:left;color:var(--stage-muted)}.g31-mission :is(td,th){padding:6px 4px;border-bottom:1px solid var(--stage-edge)}
 @container(max-width:640px){.g31-mission{grid-template-columns:1fr}}
 #refDialog table{width:100%;border-collapse:collapse;font-size:13.5px}#refDialog :is(th,td){text-align:left;padding:6px 8px;border-bottom:1px solid var(--line,#8884)}#refDialog th{font:650 13px var(--mono);white-space:nowrap}#refTable{max-height:62vh;overflow:auto}
-.side-links #refBtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:inherit}
+.side-links #refLink{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:inherit}
 body[data-page=course] .cfr code{background:none;padding:0;border:0;color:inherit}
 body[data-page=course] .g33 .g33-note .g18-part p{margin:0;font:inherit;color:inherit}body[data-page=course] .g33 .g33-note .g18-part p+p{margin-top:6px}
 body[data-page=course] #lessonBar>#modes.modes button[hidden]{display:none!important}
@@ -1892,3 +1892,6 @@ body[data-page=course] .g33 .g33-body h3{align-self:stretch}
 @media(max-height:790px) and (min-width:561px){.g33 .g33-body{padding-top:8px}.g33 .g33-head{margin:7px 7px 0;padding:0 9px 7px}.path-index summary{padding:5px 0}.path-heading{font-size:11px;gap:1px}.path-heading small{font-size:9.5px}.path-segments{gap:4px}body[data-page=course] .path-segments .path-segment{height:6px}}
 @media(max-width:560px){.g33 .g33-head{margin:0;padding:8px 13px 0;border:0;background:none}.path-index summary{padding:0;cursor:default;pointer-events:none}.path-heading small,.path-index-label,.path-segments,.path-list{display:none}}
 @media(prefers-reduced-motion:reduce){.path-chevron{transition:none}}
+
+/* Riferimento: icona nella barra; sul telefono la barra è piena e resta nell’indice. */
+@media(min-width:561px){.side-links .ref-phone{display:none}}
