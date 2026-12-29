@@ -1,5 +1,5 @@
 /* Pagine statiche del corso Assembly: programma, lezioni e guida per i docenti. Stessa struttura del corso SQL, palette del corso Assembly. */
-:root{--paper:#f0ede7;--paper2:#e7e3da;--ink:#192a43;--ink-soft:#5e6d80;--line:#d5d3cf;--accent:#2d5fa8;--accent-dark:#234b86;--accent-soft:#dce8f8;--green-soft:#e3f1ea;--mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace}
+:root{--paper:#eef5ff;--paper2:#e2ecfa;--ink:#183250;--ink-soft:#566c89;--line:#cfddf1;--accent:#2d5fa8;--accent-dark:#234b86;--accent-soft:#dce8f8;--green-soft:#e3f1ea;--mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}

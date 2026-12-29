@@ -149,7 +149,44 @@ function toggleSidebar(force){const mobile=matchMedia('(max-width:1050px)').matc
 let treeLesson=-1;
 function refreshTree(){const prev=Object.fromEntries([...$('sqlTree').querySelectorAll('details')].map(d=>[d.dataset.group,d.open]));const scroll=$('sqlTree').parentElement.scrollTop;const changed=treeLesson!==lessonIndex;treeLesson=lessonIndex;$('sqlTree').innerHTML=groups.map(([name,start,end],g)=>{const active=lessonIndex>=start&&lessonIndex<end;const open=(changed&&active)||(g in prev?prev[g]:active);const done=lessons.slice(start,end).filter((_,j)=>lessonDone(start+j)).length;return `<details data-group="${g}" ${open?'open':''}><summary><i class="folder-icon" aria-hidden="true"></i><span class="folder-name">${esc(name)}</span><span class="group-count">${done}/${end-start}</span></summary><div class="tree-list">${lessons.slice(start,end).map((l,j)=>{const i=start+j,p=!!saved.completed[lessons[i].id+':practice'],c=!!saved.completed[lessons[i].id+':challenge'];return `<button data-lesson="${i}" class="${i===lessonIndex?'active':''}" ${i===lessonIndex?'aria-current="page"':''}><span class="tree-number">${String(i+1).padStart(2,'0')}</span><span class="lesson-name">${esc(l.topic)}</span><span class="lesson-mark ${p&&c?'done':p||c?'partial':''}" title="${Number(p)+Number(c)}/2 attività completate">${p&&c?'✓':p||c?'◐':''}</span></button>`;}).join('')}</div></details>`;}).join('');$('sqlTree').querySelectorAll('button').forEach(b=>b.onclick=()=>{goLesson(+b.dataset.lesson);if(matchMedia('(max-width:1050px)').matches)toggleSidebar(false);});$('sqlTree').parentElement.scrollTop=scroll;if(changed){$('sqlTree').querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest'});}}
 
-$('sidebarToggle').onclick=()=>toggleSidebar();$('shortcutsBtn').onclick=()=>$('shortcutsDialog').showModal();document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}});function searchLessons(){const term=$('searchInput').value.toLowerCase().trim();const found=lessons.map((l,i)=>({l,i})).filter(({l})=>[l.topic,l.title,l.scenario,...l.steps.map(s=>s.name+' '+s.text+' '+s.sql)].join(' ').toLowerCase().includes(term));$('searchResults').innerHTML=found.length?found.map(({l,i})=>`<button data-index="${i}">${String(i+1).padStart(2,'0')} · ${esc(l.topic)} — ${esc(l.title)}</button>`).join(''):'Nessuna lezione trovata.';$('searchResults').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('searchDialog').close();goLesson(+b.dataset.index);});}function openSearch(){$('searchDialog').showModal();$('searchInput').value='';searchLessons();$('searchInput').focus();}$('searchBtn').onclick=openSearch;$('searchInput').oninput=searchLessons;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch();}if(e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();toggleSidebar();}if(e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();$('fullscreen').click();}});
+$('sidebarToggle').onclick=()=>toggleSidebar();$('shortcutsBtn').onclick=()=>$('shortcutsDialog').showModal();document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}});
+const FIND=s=>[...s].map(c=>c.normalize('NFD')[0]).join('').toLowerCase();
+// Evidenzia le parole cercate senza badare ad accenti e maiuscole.
+function findMark(text,words){
+  const plain=FIND(text),on=new Uint8Array(text.length);
+  for(const w of words)for(let i=plain.indexOf(w);i>=0;i=plain.indexOf(w,i+w.length))on.fill(1,i,i+w.length);
+  let html='';for(let i=0;i<text.length;){let j=i;while(j<text.length&&on[j]===on[i])j++;const part=esc(text.slice(i,j));html+=on[i]?`<mark>${part}</mark>`:part;i=j;}
+  return html;
+}
+// Il punto del testo in cui compare la parola, con qualche parola intorno.
+function findSnippet(text,words){
+  const at=FIND(text).indexOf(words[0]);if(at<0)return '';
+  let from=Math.max(0,at-45),to=Math.min(text.length,at+75);
+  if(from)from=text.indexOf(' ',from)+1;if(from>at)from=at;
+  if(to<text.length){const end=text.lastIndexOf(' ',to);if(end>at+words[0].length)to=end;}
+  return (from?'… ':'')+findMark(text.slice(from,to),words)+(to<text.length?' …':'');
+}
+function searchLessons(){
+  const words=FIND($('searchInput').value).split(/\s+/).filter(Boolean);
+  const all=lessons.map((l,i)=>({i,title:l.topic,sub:l.title,group:groups.findIndex(([,a,b])=>i>=a&&i<b),text:[l.scenario,...l.steps.map(s=>s.name+'. '+s.text+' '+(s.sql||''))].join(' ').replace(/<[^>]+>|`/g,'').replace(/\s+/g,' ')}));
+  const has=(...parts)=>{const t=FIND(parts.join(' '));return words.every(w=>t.includes(w));};
+  const row=(l,text)=>`<button type="button" data-index="${l.i}"><span class="find-number">${String(l.i+1).padStart(2,'0')}</span><span class="find-title">${findMark(l.title,words)}</span>${words.length?`<span class="find-module">${esc(groups[l.group][0])}</span>`:'<span></span>'}<span class="find-text">${text||findMark(l.sub,words)}</span></button>`;
+  const block=(title,rows)=>rows.length?`<h4>${esc(title)}</h4>${rows.join('')}`:'';
+  const byTitle=all.filter(l=>has(l.title,l.sub)),byText=all.filter(l=>!byTitle.includes(l)&&has(l.title,l.sub,l.text));
+  $('searchResults').innerHTML=(words.length?block(dcText('Nel titolo','In the title','Dans le titre'),byTitle.map(l=>row(l)))+block(dcText('Nel testo della lezione','In the lesson text','Dans le texte de la leçon'),byText.map(l=>row(l,findSnippet(l.text,words))))
+    :groups.map(([name],g)=>block(name,all.filter(l=>l.group===g).map(l=>row(l)))).join(''))||'<p class="find-empty">Nessuna lezione trovata.</p>';
+  $('searchResults').scrollTop=0;
+}
+$('searchResults').onclick=e=>{const b=e.target.closest('[data-index]');if(b){$('searchDialog').close();goLesson(+b.dataset.index);}};
+// Frecce per scorrere i risultati, Invio apre il primo.
+$('searchDialog').addEventListener('keydown',e=>{
+  if(e.key.startsWith('Arrow'))e.stopPropagation();
+  const rows=[...document.querySelectorAll('#searchResults button')],at=rows.indexOf(document.activeElement);
+  if(e.key==='Enter'&&at<0&&e.target.id==='searchInput'){e.preventDefault();rows[0]?.click();}
+  if(e.key==='ArrowDown'){e.preventDefault();rows[Math.min(at+1,rows.length-1)]?.focus();}
+  if(e.key==='ArrowUp'){e.preventDefault();(at>0?rows[at-1]:document.getElementById('searchInput')).focus();}
+});
+function openSearch(){$('searchDialog').showModal();$('searchInput').value='';searchLessons();$('searchInput').focus();}$('searchBtn').onclick=openSearch;$('searchInput').oninput=searchLessons;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch();}if(e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();toggleSidebar();}if(e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();$('fullscreen').click();}});
 function drawDDLOrder(){const active=mode==='guide'?currentLesson().steps[stepIndex].active:'';const index=({'CREATE TABLE':0,'TIPI':2,'VINCOLI':3,'PRIMARY KEY':3,'FOREIGN KEY':3,'SCHEMA':4})[active];$('orderStrip').innerHTML='<span class="label">Definizione della tabella →</span>'+['Nome','Attributi','Tipi','Vincoli','Schema'].map((n,i)=>`<span class="chip ${i===index?'on':i<index?'past':''}">${n}</span>`).join('');}
 // Spazi da completare (___): un clic li seleziona, la scrittura o un pulsante li sostituiscono, così non restano trattini nella query.
 const BLANK=/_{3,}/g;

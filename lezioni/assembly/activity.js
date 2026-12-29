@@ -63,5 +63,7 @@ function paint(s){
  if(c?.ok)box.querySelector('.act-done').hidden=false;
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!frame||!box||e.source!==frame.contentWindow)return;if(e.data?.type==='assembly-attempt'){tries++;buttons();return}if(e.data?.type!=='assembly-state')return;clearTimeout(timer);cover?.classList.add('gone');paint(e.data)});
-return{mount,unmount};
+/* Verifica da tastiera: solo quando il pulsante è attivo. */
+function key(command){if(!box)return;const b=box.querySelector(`[data-cmd=${command}]`);if(!b||!b.disabled)send(command)}
+return{mount,unmount,key};
 })();
