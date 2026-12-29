@@ -1954,3 +1954,32 @@ body[data-page=course] #shortcutsDialog{width:min(760px,92vw)}
 .keycap{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 10px;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;background:var(--panel);color:var(--ink);font:12px var(--mono)}
 .shortcut-note{margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
 @media(max-width:760px){.shortcut-grid,.shortcut-item{grid-template-columns:1fr}}
+
+/* Misure comuni ai corsi SQL e Assembly: barra, pulsanti, pannelli e X. Questo blocco è uguale nei due fogli di stile. */
+:root{--barra:45px;--tasto:34px}
+html body .topbar{height:var(--barra)!important;min-height:var(--barra)!important;max-height:var(--barra)!important;padding:0 18px!important}
+html body .topbar .nav{gap:6px!important}
+html body .topbar .nav .iconbtn:not(.shell-studio),html body .topbar .nav #sidebarToggle{width:var(--tasto)!important;min-width:var(--tasto)!important;height:var(--tasto)!important;padding:0!important;border-radius:6px!important}
+html body .topbar .nav .iconbtn svg{width:19px!important;height:19px!important}
+html body .topbar .nav details>summary{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;width:72px!important;height:var(--tasto)!important;padding:0!important;border-radius:6px!important}
+html body .topbar .nav .shell-studio{height:var(--tasto)!important;border-radius:6px!important}
+html body .topbar .nav .tool-divider{height:22px;margin:0 5px!important}
+html body :is(#searchDialog,#refDialog,#shortcutsDialog){box-sizing:border-box;max-width:none!important;max-height:none!important;padding:19px!important;border-width:1px;border-radius:12px;overflow:hidden}
+html body :is(#searchDialog,#refDialog,#shortcutsDialog)[open]{display:flex;flex-direction:column}
+html body :is(#searchDialog,#refDialog){width:min(900px,calc(100vw - 24px))!important;height:min(610px,calc(100dvh - 24px))}
+html body #shortcutsDialog{width:min(760px,calc(100vw - 24px))!important;height:min(400px,calc(100dvh - 24px))}
+html body dialog .dialog-head{flex:none;display:flex;align-items:center;justify-content:space-between;height:var(--tasto);margin:0 0 12px;padding:0;border:0}
+html body dialog .dialog-head strong{font-size:16px;line-height:1.2}
+html body dialog .dialog-head button{display:grid;place-items:center;flex:none;width:var(--tasto);height:var(--tasto);margin:0;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;box-shadow:none;color:inherit;font:20px/1 system-ui,sans-serif}
+html body dialog .dialog-head button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+html body #searchDialog .find-field{flex:none;height:44px}
+html body #searchDialog .find-field input{height:44px;margin:0}
+html body #refTabs{flex:none;height:44px}
+html body #refTabs button:focus-visible{outline-offset:-2px}
+html body #shortcutsDialog .shortcut-item{font-size:14px;line-height:1.45}
+html body #searchDialog #searchResults,html body #refPanel{flex:1 1 0;min-height:0;height:auto!important;margin-top:8px}
+html body #refDialog .shortcut-note{flex:none;margin:10px 0 0}
+html body #shortcutsDialog .shortcut-grid{flex:1 1 0;min-height:0;align-content:start;overflow-y:auto}
+@media(max-width:760px){html body #shortcutsDialog{height:min(700px,calc(100dvh - 24px))}}
+@media(max-width:650px){:root{--tasto:32px}html body .topbar{padding:0 8px!important}html body .topbar .nav{gap:4px!important}html body .topbar .nav details>summary{width:58px!important;gap:4px}html body .topbar .nav .shell-studio{width:var(--tasto)!important;padding:0!important}html body .topbar .nav .tool-divider{display:none!important}html body .topbar .brand-link>span:last-child{display:none}}
+@media(max-width:350px){:root{--tasto:28px}html body .topbar .nav{gap:2px!important}}
