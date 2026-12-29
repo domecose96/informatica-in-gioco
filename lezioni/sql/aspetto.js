@@ -14,7 +14,8 @@ function dcDrawTheme(){
 document.getElementById('themeToggle')?.addEventListener('click',()=>{
   const root=document.documentElement;root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
   try{localStorage.setItem('domecose-home-theme',root.dataset.theme);}catch(e){}
-  });
+  dcDrawTheme();
+});
 
 // Medaglie: un modulo è completato quando tutte le sue attività (esercitazione e sfida) sono superate.
 function dcMedal(n,size=18){
