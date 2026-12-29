@@ -1,0 +1,89 @@
+<h3>Quesito 1: il BYOD per le classi quinte</h3>
+<p><b>Hardware e servizi.</b> Servono access point professionali nelle aule delle quinte, uno per aula, a doppia banda, alimentati dal cavo di rete (PoE) e gestiti da un controller. Un access point domestico non regge 25 dispositivi insieme. Si aggiunge una VLAN 50. Se le quinte sono 8, con 25 studenti e a volte due dispositivi a testa, servono fino a 400 indirizzi: usiamo 192.168.50.0/23, che ne ha 510. Il DHCP usa un prestito breve, per esempio 4 ore. Serve anche un server RADIUS collegato all’elenco degli utenti.</p>
+<p><b>Chi può entrare.</b> Il Wi-Fi usa WPA2-Enterprise (802.1X): ognuno entra con il proprio nome utente e la propria password, non con una password uguale per tutti. Il RADIUS controlla che la persona appartenga al gruppo «docenti» o al gruppo «quinte». Gli altri vengono rifiutati. A fine anno basta aggiornare i gruppi. Si può limitare l’accesso anche per orario.</p>
+<table><thead><tr><th>Problema</th><th>Soluzione</th></tr></thead><tbody>
+<tr><td>Dispositivi con virus o non aggiornati</td><td>La VLAN 50 raggiunge solo Internet e la piattaforma. I dispositivi non si vedono tra loro (client isolation).</td></tr>
+<tr><td>Troppi dispositivi sulla stessa linea</td><td>Un limite di banda per ogni dispositivo e la precedenza alla piattaforma.</td></tr>
+<tr><td>Siti non adatti</td><td>Filtro DNS e registro degli accessi, con un’informativa a studenti e famiglie.</td></tr>
+<tr><td>Uso della rete mobile al posto del Wi-Fi</td><td>La tecnica non basta: serve un regolamento.</td></tr>
+<tr><td>Studenti senza dispositivo</td><td>Alcuni tablet della scuola in prestito.</td></tr>
+<tr><td>Batterie scariche, schermi e sistemi diversi</td><td>Prese o carrelli di ricarica, e attività che funzionano in un browser.</td></tr>
+</tbody></table>
+<h3>Quesito 2: le news della scuola</h3>
+<p><b>Schema concettuale.</b> Le entità sono due: REDATTORE e NEWS. L’associazione è «scrive»: un redattore scrive da zero a molte news (0, N), una news ha un solo autore (1, 1). Il contenuto multimediale è facoltativo, quindi è un attributo che può mancare. Ipotesi: ogni news ha al massimo un file.</p>
+<p><b>Schema logico.</b> In grassetto le chiavi primarie, in corsivo le chiavi esterne.</p>
+<ul><li>REDATTORE (<b>id_redattore</b>, nome, cognome, email, password_hash)</li><li>NEWS (<b>id_news</b>, titolo, testo, file_media, tipo_media, data_inserimento, <i>id_redattore</i>)</li></ul>
+<p>Nel database si salva il nome del file, non il file: il video resta in una cartella del server. Il quesito non chiede le tabelle: qui ci sono per provare la pagina sul tuo computer.</p><pre>CREATE TABLE redattore (
+  id_redattore INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(50) NOT NULL,
+  cognome VARCHAR(50) NOT NULL,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL
+);</pre><pre>CREATE TABLE news (
+  id_news INT AUTO_INCREMENT PRIMARY KEY,
+  titolo VARCHAR(150) NOT NULL,
+  testo TEXT NOT NULL,
+  file_media VARCHAR(200) NULL,
+  tipo_media ENUM('immagine', 'video', 'audio') NULL,
+  data_inserimento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id_redattore INT NOT NULL,
+  FOREIGN KEY (id_redattore) REFERENCES redattore(id_redattore)
+);</pre>
+<p><b>Le pagine.</b> La pagina <code>news.php</code> mostra titoli e date, dalla più recente. Ogni titolo porta ad <code>articolo.php?id=…</code>, che mostra un solo articolo. Ecco la seconda:</p>
+<pre>&lt;?php
+$pdo = new PDO('mysql:host=localhost;dbname=scuola;charset=utf8mb4', 'sito', getenv('DB_PASSWORD'),
+               [PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION]);
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$q = $pdo-&gt;prepare('SELECT n.titolo, n.testo, n.file_media, n.tipo_media, n.data_inserimento, r.nome, r.cognome
+                    FROM news n JOIN redattore r ON r.id_redattore = n.id_redattore
+                    WHERE n.id_news = ?');
+$q-&gt;execute([$id ?: 0]);
+$news = $q-&gt;fetch(PDO::FETCH_ASSOC);
+if (!$news) {
+    http_response_code(404);
+}
+$h = fn($testo) =&gt; htmlspecialchars($testo ?? '');
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang="it"&gt;
+&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;&lt;?= $news ? $h($news['titolo']) : 'Articolo non trovato' ?&gt;&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;?php if (!$news): ?&gt;
+  &lt;p&gt;Questo articolo non esiste.&lt;/p&gt;
+&lt;?php else: ?&gt;
+  &lt;article&gt;
+    &lt;h1&gt;&lt;?= $h($news['titolo']) ?&gt;&lt;/h1&gt;
+    &lt;p&gt;Di &lt;?= $h($news['nome'] . ' ' . $news['cognome']) ?&gt;, &lt;?= date('d/m/Y', strtotime($news['data_inserimento'])) ?&gt;&lt;/p&gt;
+    &lt;?php $file = 'media/' . rawurlencode($news['file_media'] ?? ''); ?&gt;
+    &lt;?php if ($news['tipo_media'] === 'immagine'): ?&gt;
+      &lt;img src="&lt;?= $file ?&gt;" alt=""&gt;
+    &lt;?php elseif ($news['tipo_media'] === 'video'): ?&gt;
+      &lt;video src="&lt;?= $file ?&gt;" controls&gt;&lt;/video&gt;
+    &lt;?php elseif ($news['tipo_media'] === 'audio'): ?&gt;
+      &lt;audio src="&lt;?= $file ?&gt;" controls&gt;&lt;/audio&gt;
+    &lt;?php endif; ?&gt;
+    &lt;p&gt;&lt;?= nl2br($h($news['testo'])) ?&gt;&lt;/p&gt;
+  &lt;/article&gt;
+&lt;?php endif; ?&gt;
+&lt;p&gt;&lt;a href="news.php"&gt;Tutte le news&lt;/a&gt;&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+<p>Se l’articolo non esiste la pagina lo dice e risponde con il codice 404. La query preparata e <code>htmlspecialchars</code> impediscono che un testo diventi un comando.</p>
+<h3>Quesito 3: crittografia simmetrica e asimmetrica</h3>
+<p><b>Simmetrica.</b> La stessa chiave cifra e decifra. L’algoritmo più usato è AES, con chiavi da 128 o 256 bit. DES è superato perché la sua chiave da 56 bit si trova per tentativi. È veloce e adatta a grandi quantità di dati: dischi, video, traffico di rete. Il problema è la chiave: bisogna farla avere all’altro senza che nessuno la legga. Inoltre, con n persone che vogliono parlare a due a due, servono n × (n − 1) / 2 chiavi: per 10 persone sono 45.</p>
+<p><b>Asimmetrica.</b> Ogni persona ha due chiavi: una pubblica, che dà a tutti, e una privata, che tiene per sé. Ciò che si cifra con una si apre solo con l’altra. L’algoritmo più noto è RSA, con chiavi da almeno 2048 bit. Quelli basati sulle curve ellittiche hanno chiavi più corte. Per 10 persone bastano 20 chiavi, e nessuna chiave segreta deve viaggiare. È però molto più lenta.</p>
+<table><thead><tr><th>Scopo</th><th>Che cosa fa il mittente</th><th>Che cosa ottiene</th></tr></thead><tbody>
+<tr><td><b>Riservatezza</b></td><td>Cifra con la chiave pubblica del destinatario.</td><td>Solo il destinatario può leggere.</td></tr>
+<tr><td><b>Firma digitale</b></td><td>Cifra l’impronta (hash) del messaggio con la propria chiave privata.</td><td>Tutti possono controllare chi ha scritto e che il testo non è cambiato.</td></tr>
+</tbody></table>
+<p><b>Insieme.</b> In pratica si usano tutte e due. In HTTPS il server dimostra la sua identità con un certificato, che contiene la sua chiave pubblica ed è firmato da un’autorità. Browser e server concordano poi una chiave simmetrica nuova, con lo scambio Diffie-Hellman. Da quel momento i dati viaggiano cifrati con AES, che è veloce. Il certificato serve a sapere che la chiave pubblica è davvero di quel sito.</p>
+<h3>Quesito 4: collegare sedi lontane e personale in trasferta</h3>
+<p><b>Le soluzioni.</b> Una linea dedicata o una rete MPLS di un operatore sono affidabili, ma costose e non raggiungono chi viaggia. Una VPN crea invece un canale protetto dentro Internet: costa poco e arriva ovunque. La qualità dipende però dalla linea.</p>
+<table><thead><tr><th>Tipo</th><th>Tra chi</th><th>Protocollo adatto</th></tr></thead><tbody>
+<tr><td><b>Da sede a sede</b></td><td>Due router, sempre collegati. I computer non se ne accorgono.</td><td>IPsec in modalità tunnel</td></tr>
+<tr><td><b>Accesso remoto</b></td><td>Il computer di una persona e la sede.</td><td>VPN su TLS, oppure IPsec con un programma sul computer</td></tr>
+</tbody></table>
+<p><b>IPsec</b> lavora al livello di rete, quindi protegge qualunque programma. È formato da più protocolli. IKE usa la porta UDP 500: fa riconoscere i due estremi, con una chiave condivisa o con i certificati, e concorda le chiavi. ESP cifra i pacchetti e ne controlla l’integrità. AH controlla solo integrità e origine, senza cifrare, e non funziona attraverso il NAT. In modalità tunnel si cifra tutto il pacchetto originale e si aggiunge una nuova intestazione. In modalità trasporto si protegge solo il contenuto. Se c’è un NAT in mezzo, ESP viaggia dentro UDP sulla porta 4500.</p>
+<p><b>Le VPN su TLS</b>, come OpenVPN, lavorano sopra il livello di trasporto. Possono usare la porta 443, aperta quasi ovunque, anche in albergo. Il server si identifica con un certificato, la persona con nome, password e secondo fattore.</p>
+<p><b>PPTP</b> è superato: la sua cifratura è stata violata. <b>L2TP</b> da solo non cifra, quindi si usa insieme a IPsec.</p>
+<p><b>Tempo reale.</b> Per voce e video contano ritardo e perdita di pacchetti. Conviene UDP, perché rispedire un pacchetto vocale in ritardo non serve. Voce e video usano RTP, e la versione cifrata è SRTP. Dentro la VPN si dà la precedenza a questo traffico (QoS).</p>

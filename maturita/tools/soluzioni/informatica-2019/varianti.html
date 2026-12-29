@@ -1,0 +1,24 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Server nel cloud</h3>
+<p>Il disegno resta uguale: firewall e switch dei server diventano il firewall virtuale e la rete privata del fornitore. Le VPN dei POI arrivano lì. Nella motivazione si scrive che la potenza cresce nei mesi con più turisti e che il Comune non cura una sala. Gli svantaggi sono il canone, la dipendenza dalla linea e la scelta di un fornitore con i dati nell’Unione europea.</p>
+<h3>Anche nome e numero del documento</h3>
+<p>In biglietto ci sono due colonne in più. Quando il minitablet torna, i dati personali si cancellano:</p>
+<pre>ALTER TABLE biglietto
+  ADD nome VARCHAR(100),
+  ADD documento VARCHAR(20);
+
+UPDATE biglietto
+SET id_ritorno = ?, nome = NULL, documento = NULL
+WHERE id_biglietto = ?;</pre>
+<h3>I tre POI scelti all’acquisto</h3>
+<p>Le tabelle non cambiano: le tre righe di scelta si inseriscono insieme al biglietto. Durante la visita il server deve solo leggere. Nella pagina di base sparisce il pulsante per usare una scelta.</p>
+<h3>La lingua scelta in ogni pagina</h3>
+<p>La colonna lingua di biglietto non serve. La lingua arriva nell’indirizzo della pagina avanzata, quindi va controllata:</p>
+<pre>$lingue = ['it', 'en', 'fr', 'de', 'es', 'zh', 'ja'];
+$lingua = $_GET['lingua'] ?? 'it';
+if (!in_array($lingua, $lingue, true)) $lingua = 'it';</pre>
+<h3>Una colonna per ogni lingua</h3>
+<p>Senza la tabella descrizione, immagine ha sette colonne: testo_it, testo_en e così via. Nella pagina di base bastano una tabella e nessun collegamento:</p>
+<pre>SELECT file, testo_it, testo_en
+FROM immagine
+WHERE id_poi = ? AND formato = 'base';</pre>

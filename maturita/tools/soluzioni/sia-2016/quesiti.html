@@ -1,0 +1,104 @@
+<h3>1. Entità Cliente e registrazione</h3>
+<p><b>a. Lo schema.</b> CLIENTE si collega a VIAGGIO con l’associazione «prenota»: un cliente (0,N) prenota molti viaggi, un viaggio (0,N) è prenotato da molti clienti. L’associazione ha due attributi: data della prenotazione e numero di posti. Gli interessi sono più di uno per persona, quindi diventano un’entità INTERESSE, collegata a CLIENTE con «ha» (0,N) e (0,N).</p>
+<p><b>b. Gli attributi e il perché.</b></p>
+<table><tbody>
+<tr><td><b>nome, cognome, email</b></td><td>Servono per riconoscere il cliente e scrivergli. L’email è anche il nome utente, quindi non si ripete.</td></tr>
+<tr><td><b>data_nascita</b></td><td>Permette offerte per fasce di età. Si salva la data e non l’età, che cambia ogni anno.</td></tr>
+<tr><td><b>nucleo</b></td><td>Solo, coppia o famiglia: è la realtà famigliare di cui parla il testo. Una famiglia riceve proposte diverse da chi viaggia da solo.</td></tr>
+<tr><td><b>interessi</b></td><td>Arte, musica, sport, cucina: collegano il cliente a una città o a un evento.</td></tr>
+<tr><td><b>consenso_marketing</b></td><td>Senza consenso non si mandano offerte personali. Va chiesto a parte e si deve poter ritirare.</td></tr>
+</tbody></table>
+<p>Non si chiedono dati che non servono, come religione o salute: la legge chiede di raccogliere solo il necessario.</p>
+<p>Schema logico: CLIENTE(<b>id_cliente</b>, nome, cognome, email, password_hash, data_nascita, nucleo, consenso_marketing), INTERESSE(<b>id_interesse</b>, nome), CLIENTE_INTERESSE(<b>id_cliente, id_interesse</b>), PRENOTAZIONE(<b>id_prenotazione</b>, data_prenotazione, posti, id_cliente, id_viaggio). Una prenotazione riguarda un viaggio futuro: la riga di VIAGGIO si crea quando la data viene messa in vendita, e gli orari effettivi si aggiungono dopo. La partenza effettiva deve quindi poter restare vuota, e serve una colonna data_prevista.</p>
+<pre>ALTER TABLE viaggio
+  ADD data_prevista DATE,
+  MODIFY partenza_effettiva DATETIME NULL;
+
+CREATE TABLE cliente (
+  id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(50) NOT NULL,
+  cognome VARCHAR(50) NOT NULL,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  data_nascita DATE NOT NULL,
+  nucleo VARCHAR(10) NOT NULL
+    CHECK (nucleo IN ('solo', 'coppia', 'famiglia')),
+  consenso_marketing BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE interesse (
+  id_interesse INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(40) NOT NULL UNIQUE
+);
+CREATE TABLE cliente_interesse (
+  id_cliente INT NOT NULL,
+  id_interesse INT NOT NULL,
+  PRIMARY KEY (id_cliente, id_interesse),
+  FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente),
+  FOREIGN KEY (id_interesse) REFERENCES interesse(id_interesse)
+);
+CREATE TABLE prenotazione (
+  id_prenotazione INT AUTO_INCREMENT PRIMARY KEY,
+  data_prenotazione DATETIME NOT NULL,
+  posti INT NOT NULL CHECK (posti > 0),
+  id_cliente INT NOT NULL,
+  id_viaggio INT NOT NULL,
+  FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente),
+  FOREIGN KEY (id_viaggio) REFERENCES viaggio(id_viaggio)
+);</pre>
+<p><b>c. Le pagine.</b> È registrazione.php del capitolo precedente. Per gli interessi si aggiunge al modulo una casella per ognuno, con nome <code>interessi[]</code>, e dopo l’INSERT del cliente:</p>
+<pre>$id = $pdo-&gt;lastInsertId();
+$query = $pdo-&gt;prepare('INSERT INTO cliente_interesse VALUES (?, ?)');
+foreach (array_unique($_POST['interessi'] ?? []) as $interesse) {
+    $query-&gt;execute([$id, (int) $interesse]);
+}</pre>
+<p>Cliente e interessi vanno salvati nella stessa transazione: se qualcosa va storto, non resta un cliente a metà.</p>
+<h3>2. Rete per una piccola azienda</h3>
+<p>Prendiamo come esempio un’azienda di arredamento con 25 dipendenti: uffici, magazzino e negozio.</p>
+<p><b>Perché lavorare in rete.</b></p>
+<ul>
+<li>Tutti usano gli stessi dati aggiornati, senza copie che girano su chiavette.</li>
+<li>Stampanti, dischi e connessione si condividono, quindi costano meno.</li>
+<li>Copie di sicurezza e aggiornamenti si fanno da un punto solo.</li>
+<li>Clienti e fornitori si raggiungono in fretta, e si può lavorare anche da casa.</li>
+</ul>
+<p><b>L’hardware.</b> Si parte dai bisogni: quante postazioni, quali servizi, quanta crescita. Poi si progetta:</p>
+<ul>
+<li>cablaggio strutturato a stella, con un armadio per piano e prese in più per il futuro;</li>
+<li>switch per collegare le postazioni, e access point per il magazzino, dove si usano palmari;</li>
+<li>router e firewall verso Internet, con una seconda linea se il negozio non può fermarsi;</li>
+<li>un server con dischi ridondanti e gruppo di continuità, oppure servizi in cloud.</li>
+</ul>
+<p>Le reti di uffici, negozio e ospiti si tengono separate con le VLAN: chi usa il Wi-Fi del negozio non deve vedere la contabilità.</p>
+<p><b>Il software.</b> Sistema operativo dei server, gestione centrale degli utenti, database, gestionale, posta, antivirus e copie di sicurezza. Per ogni programma si valuta se comprarlo, usarlo in cloud o scegliere una soluzione libera. Contano il costo delle licenze, l’assistenza e la possibilità di esportare i dati.</p>
+<p><b>I problemi da affrontare.</b> Budget limitato, tecnici interni che spesso mancano, vecchi programmi da collegare, sicurezza. Conviene procedere per fasi, provando ogni servizio con pochi utenti.</p>
+<p><b>L’impatto sull’organizzazione.</b> Cambia il modo di lavorare: il magazziniere registra le uscite sul palmare e l’ufficio smette di ricopiarle. Servono formazione, ruoli chiari su chi può vedere e modificare i dati, regole sulle password e una persona di riferimento. Senza questo passo anche una rete ben fatta viene usata male.</p>
+<h3>3. Sistemi ERP e un modulo</h3>
+<p><b>La filosofia.</b> Un ERP gestisce tutta l’azienda con un solo sistema. Si basa su tre idee:</p>
+<ul>
+<li><b>base di dati unica:</b> ogni dato si scrive una volta e lo usano tutti;</li>
+<li><b>moduli:</b> l’azienda attiva solo le parti che le servono e può aggiungerne altre;</li>
+<li><b>processi e non reparti:</b> il sistema segue un ordine dall’inizio alla fine, anche se passa da uffici diversi.</li>
+</ul>
+<p>Il programma è già pronto e si adatta con le impostazioni. Più lo si modifica, più diventa difficile aggiornarlo.</p>
+<p><b>I moduli principali.</b> Contabilità, acquisti, magazzino, produzione, vendite, personale, controllo di gestione. Spesso si collega un CRM per i clienti.</p>
+<p><b>Un modulo da vicino: il magazzino.</b></p>
+<ul>
+<li><b>Funzioni:</b> anagrafica degli articoli, carichi e scarichi, giacenza in tempo reale, posizione sugli scaffali, inventario, lotti e scadenze.</li>
+<li><b>Scorta minima:</b> quando un articolo scende sotto un certo livello, il sistema propone di riordinarlo.</li>
+<li><b>Valore delle scorte:</b> si calcola con regole come il costo medio o il FIFO, e finisce in bilancio.</li>
+<li><b>Campo di applicazione:</b> commercio, industria, ma anche ospedali e officine. Per City2City gestirebbe riviste, bevande e tablet.</li>
+</ul>
+<p><b>Come si integra.</b> Un ordine di vendita prenota la merce. Se manca, il modulo acquisti prepara l’ordine al fornitore. All’arrivo il carico aggiorna la giacenza e la fattura passa in contabilità. Il controllo di gestione legge quanto rendono gli articoli. Nessuno ha riscritto lo stesso dato.</p>
+<h3>4. Ricetta elettronica e dati sanitari</h3>
+<p><b>Che cosa cambia per i cittadini.</b> Con la ricetta elettronica il documento vero è nel sistema, e il foglio è solo un promemoria con un codice. La farmacia legge il codice, consegna il farmaco e segna la ricetta come usata. Non si può falsificare con facilità, e lo Stato conosce subito la spesa.</p>
+<p>Lo stesso cambiamento riguarda altri servizi: identità digitale (SPID, e oggi anche la carta d’identità elettronica), pagamenti con pagoPA, fascicolo sanitario elettronico, certificati e iscrizioni scolastiche on-line.</p>
+<p><b>Efficienza.</b> Meno file, meno carta, meno errori di copiatura, uffici sempre aperti. Le amministrazioni possono scambiarsi i dati senza chiederli ogni volta al cittadino.</p>
+<p><b>I limiti.</b> Chi è anziano o non ha una buona connessione rischia di restare fuori: serve sempre un’alternativa, come il promemoria su carta. Se il sistema si ferma, si ferma tutto.</p>
+<p><b>La riservatezza.</b> Un farmaco può rivelare una malattia, e l’esenzione può rivelare il reddito. Nel 2016 la norma di riferimento era il Codice della privacy (d.lgs. 196/2003), che li chiamava dati sensibili. Dal 2018 si applica il GDPR, che parla di categorie particolari di dati. I principi da ricordare sono:</p>
+<ul>
+<li>raccogliere solo i dati necessari e per uno scopo preciso;</li>
+<li>informare il paziente e permettergli di vedere e correggere i suoi dati;</li>
+<li>far accedere solo chi ne ha bisogno: il farmacista vede la ricetta, non tutta la storia clinica;</li>
+<li>registrare ogni accesso, per sapere chi ha letto che cosa.</li>
+</ul>
+<p><b>La sicurezza.</b> Durante la trasmissione i dati viaggiano cifrati con TLS, che unisce chiavi asimmetriche e chiavi simmetriche. Medico e farmacia si autenticano con credenziali forti. La firma digitale dimostra chi ha scritto un documento e che nessuno lo ha cambiato. Nella conservazione servono dischi cifrati, copie in luoghi diversi, aggiornamenti e un piano per ripartire dopo un guasto. Dove è possibile, i dati sulla salute si tengono separati da nome e cognome e si collegano con un codice.</p>

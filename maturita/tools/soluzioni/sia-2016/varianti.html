@@ -1,0 +1,39 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Il ruolo cambia a ogni viaggio</h3>
+<p>La colonna ruolo passa da personale a impiego. Un vincolo in più garantisce una sola persona per ruolo in ogni viaggio:</p>
+<pre>CREATE TABLE impiego (
+  id_viaggio INT NOT NULL,
+  id_personale INT NOT NULL,
+  ruolo VARCHAR(25) NOT NULL,
+  PRIMARY KEY (id_viaggio, id_personale),
+  UNIQUE (id_viaggio, ruolo),
+  FOREIGN KEY (id_viaggio) REFERENCES viaggio(id_viaggio),
+  FOREIGN KEY (id_personale) REFERENCES personale(id_personale)
+);</pre>
+<h3>Data di partenza e due orari</h3>
+<p>In viaggio ci sono data_partenza, ora_partenza e ora_arrivo. Se l’ora di arrivo è minore di quella di partenza, il viaggio è finito il giorno dopo e si aggiungono 24 ore, cioè 1440 minuti:</p>
+<pre>SELECT c.citta,
+       AVG(TIME_TO_SEC(v.ora_arrivo) / 60
+           - TIME_TO_SEC(v.ora_partenza) / 60
+           + CASE WHEN v.ora_arrivo &lt; v.ora_partenza
+                  THEN 1440 ELSE 0 END) AS durata_media
+FROM collegamento c
+JOIN viaggio v ON v.id_collegamento = c.id_collegamento
+WHERE c.verso = 'andata'
+  AND MONTH(v.data_partenza) = 8
+  AND YEAR(v.data_partenza) = YEAR(CURDATE())
+GROUP BY c.citta;</pre>
+<p>Un ritardo che porta il viaggio oltre le 24 ore non si può registrare: è il limite di questa scelta.</p>
+<h3>Solo il nome della ditta</h3>
+<p>La tabella ditta non c’è. In manutenzione, al posto di id_ditta, c’è una colonna ditta con il nome. Le query non cambiano.</p>
+<h3>Conta il mese di arrivo</h3>
+<p>Lo schema non cambia. Nella query b le due condizioni usano arrivo_effettivo:</p>
+<pre>SELECT c.citta,
+       AVG(TIMESTAMPDIFF(MINUTE, v.partenza_effettiva,
+                                 v.arrivo_effettivo)) AS durata_media
+FROM collegamento c
+JOIN viaggio v ON v.id_collegamento = c.id_collegamento
+WHERE c.verso = 'andata'
+  AND MONTH(v.arrivo_effettivo) = 8
+  AND YEAR(v.arrivo_effettivo) = YEAR(CURDATE())
+GROUP BY c.citta;</pre>

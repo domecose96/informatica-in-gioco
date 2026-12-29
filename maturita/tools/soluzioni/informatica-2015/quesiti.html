@@ -1,0 +1,121 @@
+<h3>I. Inserzioni pubblicitarie</h3>
+<p>Allo schema concettuale si aggiunge l’entità INSERZIONE, con codice, testo e link, e l’associazione «è correlata a» verso CATEGORIA, che esiste già.</p>
+<ul>
+<li><b>INSERZIONE, (1,N):</b> il testo dice che può essere correlata a una o più categorie. Supponiamo che almeno una sia obbligatoria, altrimenti non sapremmo dove mostrarla.</li>
+<li><b>CATEGORIA, (0,N):</b> una categoria può non avere inserzioni.</li>
+</ul>
+<p>L’associazione è molti a molti, quindi nello schema logico serve una tabella in più:</p>
+<pre>CREATE TABLE inserzione (
+  id_inserzione INT AUTO_INCREMENT PRIMARY KEY,
+  testo VARCHAR(500) NOT NULL,
+  link VARCHAR(255) NOT NULL
+);
+CREATE TABLE correlazione (
+  id_inserzione INT NOT NULL,
+  id_categoria INT NOT NULL,
+  PRIMARY KEY (id_inserzione, id_categoria),
+  FOREIGN KEY (id_inserzione) REFERENCES inserzione(id_inserzione),
+  FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria)
+);</pre>
+<p><b>In funzione dei contenuti visitati.</b> La pagina conosce la categoria dell’evento aperto. Vale per tutti, anche per gli anonimi:</p>
+<pre>SELECT n.testo, n.link
+FROM inserzione n
+JOIN correlazione r ON r.id_inserzione = n.id_inserzione
+WHERE r.id_categoria = 1;</pre>
+<p><b>In funzione delle preferenze.</b> Le categorie scelte dal membro sono già in interesse, quindi non serve chiedere altro:</p>
+<pre>SELECT DISTINCT n.testo, n.link
+FROM inserzione n
+JOIN correlazione r ON r.id_inserzione = n.id_inserzione
+JOIN interesse i ON i.id_categoria = r.id_categoria
+WHERE i.id_membro = 1;</pre>
+<p>DISTINCT serve perché un’inserzione può essere correlata a due categorie scelte dallo stesso membro.</p>
+<h3>II. Layout comune e fogli di stile</h3>
+<p><b>Il progetto.</b> Ogni pagina ha le stesse quattro zone, sempre nello stesso posto:</p>
+<ul>
+<li><b>Testata:</b> nome della community e accesso.</li>
+<li><b>Menu:</b> eventi, inserisci un evento, commenta, profilo.</li>
+<li><b>Contenuto:</b> l’unica parte che cambia.</li>
+<li><b>Piè di pagina:</b> contatti e informativa sulla privacy.</li>
+</ul>
+<p><b>Come si garantisce l’aspetto comune.</b> Lo stile sta in un solo file, stile.css, collegato da tutte le pagine: si cambia un colore una volta e cambia ovunque. Testata, menu e piè di pagina sono in file separati, inclusi da PHP, così non si ricopiano.</p>
+<pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="it"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Eventi dal vivo&lt;/title&gt;
+  &lt;link rel="stylesheet" href="stile.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;?php include 'testata.php'; ?&gt;
+  &lt;?php include 'menu.php'; ?&gt;
+  &lt;main&gt;&lt;!-- il contenuto della pagina --&gt;&lt;/main&gt;
+  &lt;?php include 'piede.php'; ?&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+<p>Alcuni elementi di stile.css:</p>
+<pre>:root { --principale: #1d4e63; --chiaro: #f4f7f8; }
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-areas: "testata testata"
+                       "menu    contenuto"
+                       "piede   piede";
+  font-family: Verdana, sans-serif;
+}
+header { grid-area: testata; padding: 16px;
+         background: var(--principale); color: white; }
+nav    { grid-area: menu; padding: 16px; background: var(--chiaro); }
+main   { grid-area: contenuto; padding: 16px; }
+footer { grid-area: piede; padding: 16px; text-align: center; }
+nav a  { display: block; padding: 8px 0; color: var(--principale); }
+@media (max-width: 600px) {
+  body { grid-template-columns: 1fr;
+         grid-template-areas: "testata" "menu" "contenuto" "piede"; }
+}</pre>
+<p>Colori e spazi sono decisi nel foglio di stile, non nelle pagine. Sul telefono le zone si mettono una sotto l’altra.</p>
+<h3>III. Normalizzare una tabella</h3>
+<p><b>La chiave.</b> Neri Enrico compare due volte, con due livelli diversi: la persona da sola non basta. Supponiamo che il telefono identifichi lo studente, perché due studenti possono avere lo stesso nome. La chiave è la coppia <b>Telefono, Livello</b>.</p>
+<p><b>Le dipendenze</b>, che i dati della tabella confermano:</p>
+<ul>
+<li>Telefono determina Cognome e Nome.</li>
+<li>Tutor determina Tel-tutor.</li>
+<li>Telefono e Livello, insieme, determinano Tutor e Anticipo versato. Il livello da solo non basta: per «avanzato» ci sono sia Bianca sia Carlo.</li>
+</ul>
+<p><b>Le forme normali.</b></p>
+<ul>
+<li><b>Prima: rispettata.</b> Ogni casella contiene un solo valore e c’è una chiave.</li>
+<li><b>Seconda: non rispettata.</b> Cognome e Nome dipendono solo da Telefono, che è una parte della chiave. Infatti i dati di Neri sono scritti due volte.</li>
+<li><b>Terza: non rispettata.</b> Tel-tutor dipende da Tutor, che non è una chiave. Il numero di Carlo è scritto tre volte: se cambia, bisogna correggerlo ovunque.</li>
+</ul>
+<p><b>Lo schema in terza forma normale.</b> Aggiungiamo un codice a studenti e tutor, più comodo del telefono e del nome:</p>
+<pre>STUDENTE (id_studente, cognome, nome, telefono)
+  chiave: id_studente; telefono non si ripete
+TUTOR (id_tutor, nome, telefono)
+  chiave: id_tutor
+ISCRIZIONE (id_studente, livello, id_tutor, anticipo)
+  chiave: id_studente, livello
+  id_studente si riferisce a STUDENTE, id_tutor a TUTOR</pre>
+<p>In ogni tabella i dati dipendono dalla chiave, da tutta la chiave e solo dalla chiave. Lo schema è equivalente: collegando le tre tabelle si ottengono di nuovo le sei righe di partenza. In SQL:</p>
+<pre>SELECT s.cognome, s.nome, s.telefono, i.livello,
+       t.nome AS tutor, t.telefono AS tel_tutor, i.anticipo
+FROM iscrizione i
+JOIN studente s ON s.id_studente = i.id_studente
+JOIN tutor t ON t.id_tutor = i.id_tutor;</pre>
+<h3>IV. Le cardinalità delle associazioni</h3>
+<p><b>Il significato.</b> La cardinalità dice a quante occorrenze di un’associazione può partecipare ogni occorrenza di un’entità. Si scrive come coppia (minimo, massimo), accanto all’entità.</p>
+<ul>
+<li><b>Minimo 0:</b> la partecipazione è facoltativa. Un membro può non aver mai inserito eventi.</li>
+<li><b>Minimo 1:</b> la partecipazione è obbligatoria. Un evento ha sempre un membro che lo ha registrato.</li>
+<li><b>Massimo 1:</b> al più un collegamento. Un evento ha una sola categoria.</li>
+<li><b>Massimo N:</b> nessun limite. Una categoria può avere molti eventi. Se il limite si conosce si può scrivere il numero, per esempio (0,2).</li>
+</ul>
+<p><b>I casi.</b> Guardando i due massimi, le associazioni tra due entità sono di tre tipi:</p>
+<ul>
+<li><b>Uno a uno.</b> Una provincia ha un solo prefetto e un prefetto guida una sola provincia. Nello schema logico basta una chiave esterna che non si ripete.</li>
+<li><b>Uno a molti.</b> Un membro inserisce più eventi, ogni evento è inserito da un membro. La chiave esterna va nella tabella dalla parte del massimo 1: evento.</li>
+<li><b>Molti a molti.</b> Un membro sceglie più categorie, una categoria è scelta da più membri. Serve una tabella in più, con le due chiavi esterne.</li>
+</ul>
+<p>Il minimo ha effetto sui vincoli: con minimo 1, dalla parte del massimo 1, la chiave esterna è NOT NULL. Il minimo 1 dalla parte del massimo N, come «almeno una categoria per ogni membro», non si esprime con una chiave esterna: lo controlla l’applicazione.</p>
+<p>Esistono anche associazioni di un’entità con se stessa, per esempio un membro che segue altri membri, e associazioni tra tre entità. Le cardinalità si leggono allo stesso modo, un ramo alla volta.</p>

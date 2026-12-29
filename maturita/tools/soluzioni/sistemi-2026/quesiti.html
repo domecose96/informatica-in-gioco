@@ -1,0 +1,61 @@
+<h3>I. Archivio in sede o nel cloud</h3>
+<p><b>On premise</b>: server e dischi sono della società e stanno in sede. <b>Cloud</b>: lo spazio è di un fornitore, si raggiunge da Internet e si paga in base all’uso.</p>
+<table><tbody>
+<tr><td><b>In sede: vantaggi</b></td><td>Accesso molto veloce dalla rete locale. I dati restano sotto il controllo della società. Funziona anche senza Internet.</td></tr>
+<tr><td><b>In sede: svantaggi</b></td><td>Costo iniziale alto. Manutenzione, copie di sicurezza e spazio che si esaurisce sono a carico della società. Un incendio in sede può distruggere tutto.</td></tr>
+<tr><td><b>Cloud: vantaggi</b></td><td>Lo spazio cresce quando serve. Le copie sono in luoghi diversi. I cantieri possono inviare i dati senza passare dalla sede.</td></tr>
+<tr><td><b>Cloud: svantaggi</b></td><td>Si paga ogni mese, spesso anche per scaricare i dati. Aprire file da gigabyte dipende dalla linea. Bisogna sapere dove sono conservati i dati e con quali garanzie.</td></tr>
+</tbody></table>
+<p><b>La scelta per questo progetto: una soluzione mista.</b></p>
+<ul>
+<li><b>Nuvole di punti e modelli BIM in uso:</b> in sede, su un NAS con dischi ridondanti (RAID). I tecnici li aprono molte volte al giorno.</li>
+<li><b>Foto:</b> quelle dei cantieri aperti in sede, per montare i video. Quelle dei cantieri chiusi nel cloud, in uno spazio economico per dati usati di rado.</li>
+<li><b>Misure dei sensori:</b> in un database in sede, con una copia ogni notte nel cloud.</li>
+</ul>
+<p>Il RAID protegge dal guasto di un disco, non da una cancellazione o da un virus: per questo serve comunque una copia altrove, cifrata.</p>
+<h3>II. Altre misure di sicurezza</h3>
+<p>L’autenticazione è già nel punto 4. Le altre misure:</p>
+<table><tbody>
+<tr><td><b>Nei cantieri</b></td><td>Reti separate per tablet, fotocamere e allarmi. Wi-Fi con WPA3. Router, switch e server in un armadio chiuso. Dischi dei tablet cifrati, con blocco a distanza in caso di furto. Porte dello switch non usate spente.</td></tr>
+<tr><td><b>In sede</b></td><td>Firewall con regole che vietano tutto ciò che non serve. Server in una rete diversa dagli uffici. Aggiornamenti regolari. Copie di sicurezza provate ogni tanto. Registro degli accessi controllato.</td></tr>
+<tr><td><b>Tra i due</b></td><td>VPN IPsec con cifratura e controllo dell’integrità. Protocolli cifrati anche dentro la VPN: SFTP, HTTPS, MQTT con TLS.</td></tr>
+</tbody></table>
+<p><b>La continuità del canale.</b> Se la linea principale cade:</p>
+<ul>
+<li>il router prova di continuo a raggiungere la sede e, dopo alcuni tentativi falliti, passa alla linea di riserva di un altro operatore;</li>
+<li>sulla riserva passano solo allarmi e misure, perché è più lenta;</li>
+<li>il server locale conserva scansioni e foto e le invia quando la linea torna;</li>
+<li>gli allarmi nel cantiere suonano lo stesso, perché non passano da Internet;</li>
+<li>un gruppo di continuità alimenta router, switch, server e sirene quando manca la corrente.</li>
+</ul>
+<p>Anche la sede ha bisogno di due linee: se si ferma lei, si fermano tutti i cantieri.</p>
+<h3>III. Bloccare le piattaforme di AI nei laboratori</h3>
+<p>Per ipotesi ogni laboratorio ha la sua VLAN: laboratorio 1 con 172.16.10.0/24, laboratorio 2 con 172.16.20.0/24. Così una regola può valere per un laboratorio solo.</p>
+<p><b>1. Filtro DNS.</b> Il DNS della scuola non risponde per i nomi delle piattaforme. È semplice, ma si aggira cambiando DNS: il firewall deve quindi bloccare le richieste DNS verso l’esterno (porta 53) e i servizi DNS su HTTPS più noti.</p>
+<p><b>2. Proxy con orari.</b> I computer escono sul web solo attraverso un proxy, che controlla il nome del sito, il laboratorio e l’ora. Con Squid:</p>
+<pre>acl lab1    src 172.16.10.0/24
+acl lab2    src 172.16.20.0/24
+acl ai      dstdomain .chatgpt.com .openai.com .claude.ai .gemini.google.com
+acl mattina time MTWHF 08:00-14:00
+acl verifica time W 10:00-12:00
+
+http_access deny lab1 ai mattina
+http_access deny lab2 ai verifica
+http_access allow lab1
+http_access allow lab2
+http_access deny all</pre>
+<p>Il laboratorio 1 è bloccato ogni mattina, il 2 solo il mercoledì dalle 10 alle 12. Fuori da quegli orari il blocco si toglie da solo.</p>
+<p><b>3. Firewall.</b> Impedisce di uscire senza passare dal proxy: dalle reti dei laboratori le porte 80 e 443 sono aperte solo verso il proxy. Un firewall evoluto riconosce anche la categoria dei siti e le VPN.</p>
+<p><b>I limiti.</b> L’elenco dei siti va aggiornato. Uno studente può usare il telefono con la sua rete mobile: serve anche un regolamento. Nelle verifiche è più sicuro il contrario, cioè permettere solo i siti necessari.</p>
+<h3>IV. Il comando SSH</h3>
+<pre>ssh -p 25500 administrator@200.1.1.1</pre>
+<table><tbody>
+<tr><td><code>ssh</code></td><td>Apre un terminale su un computer lontano. Tutto ciò che passa è cifrato, password compresa.</td></tr>
+<tr><td><code>-p 25500</code></td><td>Usa la porta TCP 25500 al posto della 22, quella normale di SSH.</td></tr>
+<tr><td><code>administrator</code></td><td>L’utente con cui si vuole entrare.</td></tr>
+<tr><td><code>200.1.1.1</code></td><td>Un indirizzo pubblico: è il router o il firewall all’ingresso della rete.</td></tr>
+</tbody></table>
+<p><b>Che cosa succede.</b> La richiesta arriva a 200.1.1.1 sulla porta 25500. La regola di inoltro (port forwarding, o DNAT) cambia la destinazione in 172.16.1.100, un indirizzo privato che da Internet non si può raggiungere. Il testo non dice su quale porta: per ipotesi è la 22. Risponde quindi il dispositivo interno, non il router. Le risposte ripassano dal router, che rimette il suo indirizzo pubblico.</p>
+<p>La prima volta il programma mostra l’impronta della chiave del server e chiede se fidarsi. Poi administrator si autentica, con la password o con una chiave. L’utente è quello del dispositivo 172.16.1.100.</p>
+<p><b>A che cosa serve.</b> A gestire da fuori un server o un apparato interno. Con porte diverse, lo stesso indirizzo pubblico può portare a dispositivi diversi.</p>
+<p><b>Attenzione.</b> Una porta insolita riduce i tentativi automatici, ma non è una protezione. È meglio entrare con una chiave al posto della password, accettare solo gli indirizzi conosciuti, oppure passare prima da una VPN.</p>

@@ -1,0 +1,46 @@
+/* Guida per i docenti di «Dentro la traccia». Colori di stile.css e home.css. */
+:root{color-scheme:light;--paper:#edf2f8;--paper2:#fff;--ink:#19283b;--ink-soft:#50617a;--line:#c8d3e1;--accent:#b34705;--accent-dark:#b34705;--accent-soft:#fff0df;--green-soft:#e0ecdc;--titolo:#19283b;--testata:linear-gradient(105deg,#fff,#f8faff 70%,#fff8f1);--sfondo:none;--mono:"SF Mono","Cascadia Code",Consolas,monospace}
+:root[data-theme=dark]{color-scheme:dark;--paper:#0b1019;--paper2:#192533;--ink:#d5dde8;--ink-soft:#a6b7cd;--line:#2f3d51;--accent:#ff9135;--accent-dark:#ffa45a;--accent-soft:#302720;--green-soft:#14352f;--titolo:#e5eaf2;--testata:linear-gradient(105deg,#131b28,#111822 70%,#1a1b22);--sfondo:radial-gradient(ellipse at 86% 0%,#42251d77,transparent 40%)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper) var(--sfondo) no-repeat;background-size:100% 100vh;color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+a{color:var(--accent-dark)}a:hover{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.site-head{display:flex;align-items:center;justify-content:space-between;gap:14px;height:69.6px;padding:0 clamp(12px,1.3vw,24px);border-bottom:1px solid var(--line);background:var(--testata);font:600 14px/1.2 system-ui,sans-serif}
+.marchio{display:flex;align-items:center;gap:12px;flex:none}
+.marchio a{display:flex;align-items:center;gap:9px;color:var(--titolo);text-decoration:none;font:800 16px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.09em;white-space:nowrap}
+.marchio img{display:block;width:34px;height:34px}
+.marchio em{color:var(--accent);font-style:normal}
+.marchio>span{height:24px;line-height:24px;padding-left:12px;border-left:1px solid var(--line);font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--ink-soft);white-space:nowrap}
+.site-head nav{display:flex;gap:12px}
+.site-head nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:1px solid transparent;border-radius:8px;color:var(--ink-soft);text-decoration:none;white-space:nowrap}
+.site-head nav a:is(:hover,:focus-visible){background:var(--paper2);color:var(--accent);border-color:var(--line)}
+.site-head nav a[aria-current=page]{color:var(--accent);background:var(--accent-soft)}
+.page{max-width:820px;margin:0 auto;padding:34px clamp(16px,4vw,40px) 50px}
+.kicker{margin:0 0 8px;font:12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1,h2{color:var(--titolo)}
+h1{margin:0 0 12px;font-weight:850;font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.05em}
+h2{margin:40px 0 12px;font-size:24px;font-weight:800;letter-spacing:-.035em;line-height:1.25;border-top:1px solid var(--line);padding-top:22px}
+.lede{font-size:20px;line-height:1.5;color:var(--ink-soft);margin:0 0 12px}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:22px 0}
+.button{display:inline-block;background:linear-gradient(110deg,#ff9a42,#ff8429);color:#110e0b;border:1px solid #ffab64;text-decoration:none;border-radius:10px;padding:11px 20px;font:750 16px/1.2 system-ui,sans-serif}
+.button:hover{background:#ffad66;color:#110e0b}
+li{margin-bottom:6px}
+.note,.tip{border-radius:8px;padding:12px 16px;margin:16px 0;background:var(--accent-soft)}
+.tip{background:var(--green-soft)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font:12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft)}
+td:last-child{white-space:nowrap}
+td small{display:block;font-size:14px;color:var(--ink-soft)}
+.site-foot{border-top:1px solid var(--line);padding:18px clamp(16px,4vw,40px);font:13px/1.8 system-ui,sans-serif;color:var(--ink-soft);text-align:center}
+.site-foot a{color:var(--ink-soft)}
+@media(max-width:600px){
+  .site-head{height:58px;padding:0 10px;gap:6px}.marchio a{font-size:14px}.marchio>span{display:none}.site-head nav{gap:4px}.site-head nav a{font-size:12px;padding:0 6px}
+  thead{display:none}
+  tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  td{display:block;border:0;padding:2px 0}
+  td[data-t]::before{content:attr(data-t) ": ";color:var(--ink-soft)}
+}
+@media print{.site-head nav,.cta,.site-foot{display:none}:root,:root[data-theme=dark]{--ink:#000;--titolo:#000;--ink-soft:#444;--line:#bbb;--accent:#b34705;--accent-dark:#b34705;--accent-soft:#fff;--green-soft:#fff;--testata:none}body{background:#fff;font-size:12pt}.page{padding:0;max-width:none}tr{break-inside:avoid}}

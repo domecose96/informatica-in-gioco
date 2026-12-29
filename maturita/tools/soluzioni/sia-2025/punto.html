@@ -1,0 +1,15 @@
+Punto 1: un tema tecnologico, lo streaming
+<p>Tra i temi della premessa abbiamo scelto l’operatività dello streaming. Pirateria, pagamenti e grandi volumi di dati vanno altrettanto bene.</p>
+<p><b>Il problema.</b> Un brano di quattro minuti, non compresso e in qualità CD, pesa circa 40 MB. Scaricarlo tutto prima di ascoltarlo richiede tempo e consuma traffico. Un servizio di successo deve inoltre mandare lo stesso brano a moltissime persone insieme, con reti diverse e in Paesi diversi, senza pause.</p>
+<p><b>Le soluzioni.</b></p>
+<ul>
+<li><b>Compressione con perdita.</b> Formati come MP3 e AAC eliminano i suoni che l’orecchio sente poco. A 128 kbit/s lo stesso brano pesa meno di 4 MB: 128.000 bit per 240 secondi, diviso 8.</li>
+<li><b>Divisione in segmenti.</b> Il file è spezzato in parti di pochi secondi. Il lettore le chiede una alla volta con HTTPS e suona la prima mentre arrivano le altre.</li>
+<li><b>Buffer.</b> Il lettore tiene una scorta di musica già ricevuta. Se la rete manca per poco, l’ascolto continua.</li>
+<li><b>Streaming adattivo.</b> Di ogni brano esistono versioni a qualità diversa. Il lettore misura la rete e, segmento per segmento, sceglie la migliore possibile. Protocolli come HLS e MPEG-DASH funzionano così.</li>
+<li><b>CDN.</b> Copie dei brani stanno su server vicini agli utenti. Il ritardo diminuisce e il server principale lavora meno.</li>
+<li><b>Protezione.</b> L’audio è cifrato e l’app riceve la chiave solo se il contratto è valido. Sono i sistemi DRM.</li>
+</ul>
+<p><b>I limiti.</b> La compressione riduce un po’ la qualità. Senza rete a lungo non si ascolta, a meno di salvare i brani nell’app. Server e CDN costano, e il DRM non ferma chi registra il suono in uscita.</p>
+<p><b>Il caso MusicOmega.</b> Per i brani conviene usare un servizio cloud con CDN: una società giovane paga in base all’uso. Nel database resta solo il collegamento alla traccia audio, non il file. Le dirette con gli artisti sono più difficili: il suono nasce in quel momento, quindi non si può preparare prima, e la scorta deve essere piccola per non arrivare in ritardo.</p>
+<p>C’è infine un legame con le royalties: l’app avvisa il server quando un brano viene ascoltato, e ogni avviso diventa una riga della tabella ascolto.</p>

@@ -1,0 +1,119 @@
+body:not(.in-home) #ingresso,
+.in-home > :is(.testata,.fasi,.attivita,#area,.riscontro,.barra){display:none}
+body.in-home{display:block}
+#ingresso,.in-home dialog.prove{
+  --accent:#ff9135;
+  color:#e5eaf2;font:500 16px/1.35 system-ui,sans-serif
+}
+#ingresso{
+  isolation:isolate;
+  --u:clamp(.65px,min(.05981vw,.10627dvh),1.25px);
+  height:100%;overflow:auto;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 78% 39%,#ff7d1c30,transparent 25%),
+    radial-gradient(ellipse at 86% 12%,#42251d77,transparent 37%),
+    radial-gradient(ellipse at 3% 96%,#3f291e66,transparent 28%),linear-gradient(125deg,#0d131e,#0b1019 60%,#101722)
+}
+#ingresso header,#ingresso header a,#provaHome>div{
+  display:flex;align-items:center
+}
+#ingresso a{color:inherit;text-decoration:none}
+#ingresso header{
+  flex:none;height:69.6px;padding:0 clamp(12px,1.3vw,24px);gap:13px;
+  background:linear-gradient(105deg,#131b28,#111822 70%,#1a1b22);border-bottom:1px solid #354050
+}
+#ingresso header a{height:36px;gap:9px;font:800 16px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.09em}
+#ingresso header>span{border-left:1px solid #405065;padding-left:12px;font-size:12px;line-height:24px;color:#a6b7cd;font-weight:600;letter-spacing:.03em}
+#ingresso .docenti{margin-left:auto;padding:0 10px;border-radius:8px;font:600 14px/1.2 system-ui,sans-serif;letter-spacing:0;color:#b9cce0}
+#ingresso .docenti:is(:hover,:focus-visible){background:#192533;color:#fff}
+#ingresso .docenti+#schermo{margin-left:12px}
+#ingresso b,#ingresso h1 span{color:var(--accent)}
+#ingresso button{font:inherit;min-height:0}
+#ingresso button:hover{border-color:var(--accent)}
+#ingresso #schermo::before{content:"";position:absolute;left:-12px;height:36px;border-left:1px solid #35455a}
+#ingresso #schermo{position:relative;margin-left:auto;background:#192533;border-color:#35475e;color:#b9cce0;width:36px;height:36px;border-radius:8px;padding:0;display:grid;place-items:center}
+#ingresso svg:not(header a svg){fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#ingresso #schermo svg{width:22px;height:22px}
+#ingresso main{display:block;flex:none;width:min(92%,1920px);margin:auto;padding:calc(22 * var(--u)) 0 calc(90 * var(--u))}
+.presentazione{display:flex;align-items:center;padding:0 3%;margin-bottom:calc(26 * var(--u))}
+.presentazione>div{flex:none;width:60%;padding-top:calc(45 * var(--u))}
+.presentazione img{
+  width:58%;height:auto;flex:none;margin-left:-16%;pointer-events:none;
+  mix-blend-mode:lighten;
+  mask-image:linear-gradient(to right,transparent 8%,#000 29%,#000 94%,transparent),
+    linear-gradient(to bottom,transparent,#000 13%,#000 79%,transparent 99%);
+  mask-composite:intersect
+}
+#ingresso small{display:block;text-transform:uppercase;letter-spacing:.18em;color:#aab8ca;font-size:max(11px,calc(16 * var(--u)));font-weight:600}
+.presentazione>div>small::before{content:"";display:inline-block;width:3.6em;height:3px;background:var(--accent);border-radius:3px;vertical-align:middle;margin-right:1.5em}
+#ingresso h1{font-size:min(5.25vw,calc(90 * var(--u)));font-weight:850;line-height:1.12;letter-spacing:-.065em;margin:.2em 0 .078em;outline:none}
+#ingresso p{color:#c7d0de;font-size:max(17px,calc(29 * var(--u)));font-weight:400}
+#provaHome{
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:calc(34 * var(--u));border:1px solid #536175b0;border-radius:calc(24 * var(--u));
+  background:linear-gradient(135deg,#222a36bf,#131c2a 76%);box-shadow:inset 0 1px #ffffff09,0 12px 30px #0002
+}
+.schedaTraccia{gap:calc(25 * var(--u))}
+.schedaTraccia svg{
+  flex:none;width:calc(82 * var(--u));height:auto;padding:calc(19 * var(--u));border-radius:calc(20 * var(--u));
+  color:#ff963e;border:1px solid #a2663d80;background:radial-gradient(ellipse at 15% 0%,#b45d2b88,#4a342c99 65%,#302825);
+  box-shadow:inset 0 1px #f7a76055,0 0 24px #ff852512
+}
+#provaHome small{letter-spacing:.12em;font-size:max(11px,calc(15 * var(--u)))}
+#provaHome h2{font-size:calc(32 * var(--u));letter-spacing:-.035em;margin-top:calc(7 * var(--u));line-height:1.12;text-wrap:balance}
+.azioniTraccia{gap:calc(16 * var(--u));flex:none}
+#ingresso #entraProva,#ingresso #archivioHome{
+  padding:calc(15 * var(--u)) calc(27 * var(--u));display:inline-flex;align-items:center;justify-content:center;
+  gap:calc(10 * var(--u));border-radius:calc(15 * var(--u));font:700 calc(23 * var(--u))/1.2 system-ui;
+  transition:background .15s,border-color .15s,transform .15s
+}
+#ingresso #entraProva{background:linear-gradient(110deg,#ff9a42,#ff8429);color:#110e0b;border:1px solid #ffab64;box-shadow:inset 0 1px 1px #ffd0a85c,0 6px 15px #0002;font-weight:750}
+.azioniTraccia>*::after{
+  content:"";width:1em;height:1em;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16m-7-7 7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#archivioHome{background:linear-gradient(110deg,#203044,#152130);border:1px solid #80aace;color:#e5edf7}
+#ingresso #entraProva:hover{background:#ffad66;transform:translateY(-1px)}
+#ingresso #archivioHome:hover{background:#25364b;border-color:#a6c9e8;transform:translateY(-1px)}
+#ingresso footer{flex:none;text-align:center;padding:6px;color:#93a8bf;font-size:clamp(10px,.74vw,13px)}
+#ingresso footer a{text-decoration:underline;text-underline-offset:2px}
+
+/* Solo l’archivio aperto dalla schermata iniziale. */
+.in-home dialog.prove{
+  color-scheme:dark;--paper:#121b28;--paper2:#162131;--card:#1b2737;
+  --line:#35475e;--soft:#afbed1;--accent-soft:#513324;
+  border-radius:18px;box-shadow:0 24px 80px #0007
+}
+.in-home dialog.prove::backdrop{background:#050a14b8;backdrop-filter:blur(6px)}
+.in-home .prove .finestra-testa{background:linear-gradient(110deg,#1b2635,#121a27)}
+.in-home .prove h2{font-weight:800;letter-spacing:-.04em;font-size:24px}
+.in-home .prove button{font:650 14px/1.25 system-ui,sans-serif;min-height:36px}
+.in-home #filtri button[aria-pressed=true]{background:linear-gradient(125deg,#ffa34e,#ff8524);color:#171009}
+.in-home #prove h3{color:var(--accent);font-weight:750}
+.in-home .prova-testo{font-size:15px;gap:2px}
+.in-home .prova-testo span,.in-home .prove .nota{font-size:13px}
+.in-home .stato{font-family:inherit}
+.in-home div.prova{color:var(--soft)}
+.in-home .prove :is(a,button):hover{background-color:#25364b;border-color:var(--accent)}
+@media(max-width:1000px){
+  #provaHome{align-items:flex-start;flex-direction:column;gap:18px}
+  .azioniTraccia{flex-wrap:wrap}
+}
+@media(max-width:800px){
+  #ingresso main{padding:24px 0}
+  .presentazione>div>small{letter-spacing:.12em}
+  #ingresso #entraProva,#ingresso #archivioHome{min-height:44px}
+  .presentazione{padding:0;flex-direction:column;margin-bottom:12px}
+  .presentazione>div{width:100%;padding:0}
+  .presentazione img{width:100%;max-width:480px;margin:6px 0 0 -18%}
+  #ingresso h1{font-size:clamp(32px,10vw,62px)}
+}
+@media(max-width:540px){
+  #provaHome{padding:18px}
+  .azioniTraccia,.azioniTraccia>*{width:100%}
+  .in-home #filtri{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:850px){
+  #ingresso header{height:58px;padding-inline:10px;gap:6px}
+  #ingresso header>span{display:none}
+}
+@media(max-width:480px){#ingresso header a{font-size:14px}}

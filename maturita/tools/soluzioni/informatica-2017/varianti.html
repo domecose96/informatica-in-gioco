@@ -1,0 +1,54 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Un solo utente, che può essere anche autista</h3>
+<p>I dati comuni stanno in utente. La scheda da autista esiste solo per chi guida, e la sua chiave è anche chiave esterna:</p>
+<pre>CREATE TABLE utente (
+  id_utente INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(50) NOT NULL,
+  cognome VARCHAR(50) NOT NULL,
+  documento VARCHAR(20) NOT NULL UNIQUE,
+  telefono VARCHAR(20) NOT NULL,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL
+);
+CREATE TABLE autista (
+  id_autista INT PRIMARY KEY,
+  num_patente VARCHAR(20) NOT NULL UNIQUE,
+  scadenza_patente DATE NOT NULL,
+  foto VARCHAR(255) NOT NULL,
+  auto_modello VARCHAR(50) NOT NULL,
+  auto_targa VARCHAR(10) NOT NULL,
+  FOREIGN KEY (id_autista) REFERENCES utente(id_utente)
+);</pre>
+<p>In prenotazione, id_utente prende il posto di id_passeggero. Nelle query a e b il nome dell’autista si legge da utente, con un collegamento in più. L’applicazione deve anche impedire a un autista di prenotare il proprio viaggio.</p>
+<h3>Più automobili per autista</h3>
+<p>I dati dell’auto escono da autista e diventano una tabella. Il viaggio indica quale automobile si usa:</p>
+<pre>CREATE TABLE auto (
+  targa VARCHAR(10) PRIMARY KEY,
+  modello VARCHAR(50) NOT NULL,
+  colore VARCHAR(30) NOT NULL,
+  id_autista INT NOT NULL,
+  FOREIGN KEY (id_autista) REFERENCES autista(id_autista)
+);</pre>
+<p>In viaggio si aggiunge la colonna targa, chiave esterna verso auto. La query a diventa:</p>
+<pre>SELECT a.cognome, a.nome, m.modello, m.targa, v.contributo
+FROM viaggio v
+JOIN autista a ON a.id_autista = v.id_autista
+JOIN auto m ON m.targa = v.targa
+WHERE v.citta_partenza = 'Milano'
+  AND v.citta_destinazione = 'Bologna'
+  AND v.data_partenza = '2017-07-10'
+  AND v.prenotazioni_chiuse = 0
+ORDER BY v.ora_partenza;</pre>
+<p>Che l’automobile sia proprio dell’autista del viaggio lo controlla l’applicazione.</p>
+<h3>I feedback in quattro colonne della prenotazione</h3>
+<p>L’entità FEEDBACK e l’associazione «riceve» non ci sono più. In prenotazione si aggiungono voto_autista, giudizio_autista, voto_passeggero e giudizio_passeggero, che restano vuote fino alla fine del viaggio. La query c ha un collegamento in meno:</p>
+<pre>SELECT p.cognome, p.nome, AVG(t.voto_passeggero) AS voto_medio
+FROM prenotazione r
+JOIN passeggero p ON p.id_passeggero = r.id_passeggero
+JOIN prenotazione t ON t.id_passeggero = p.id_passeggero
+WHERE r.id_viaggio = 1
+GROUP BY p.id_passeggero, p.cognome, p.nome
+HAVING AVG(t.voto_passeggero) &gt; 3;</pre>
+<p>AVG ignora i valori vuoti, quindi le prenotazioni senza feedback non abbassano la media.</p>
+<h3>Solo le prenotazioni in attesa</h3>
+<p>Lo schema non cambia. Nella query c si aggiunge una condizione nel WHERE: <code>r.stato = 'in attesa'</code>.</p>

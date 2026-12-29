@@ -10,7 +10,9 @@ $__e = [];
 register_shutdown_function(function () {
   $f = error_get_last();
   if ($f && ($f['type'] & (E_ERROR | E_PARSE | E_COMPILE_ERROR | E_CORE_ERROR))) $GLOBALS['__e'][] = ['m' => $f['message'], 'r' => $f['file'] === '/pagina.php' ? $f['line'] : 0, 'grave' => true];
-  file_put_contents('/fine.json', json_encode(['finito' => isset($GLOBALS['__finito']), 'codice' => http_response_code() ?: 200, 'intestazioni' => headers_list(), 'errori' => $GLOBALS['__e'] ?? []], JSON_INVALID_UTF8_SUBSTITUTE));
+  // Solo nelle prove di Verifica: che cosa ha lasciato la pagina nel database.
+  $db = null; if ($q = $GLOBALS['__c']['controllo'] ?? '') try { $db = array_map(fn($r) => array_map('strval', $r), (new PDO('sqlite:/tmp/prova.db', null, null, [PDO::ATTR_TIMEOUT => 1]))->query($q)->fetchAll(PDO::FETCH_NUM)); } catch (Throwable $x) {}
+  file_put_contents('/fine.json', json_encode(['db' => $db, 'finito' => isset($GLOBALS['__finito']), 'codice' => http_response_code() ?: 200, 'intestazioni' => headers_list(), 'errori' => $GLOBALS['__e'] ?? []], JSON_INVALID_UTF8_SUBSTITUTE));
 });
 foreach (['/tmp/prova.db', '/tmp/prova.db-journal'] as $__k) if (file_exists($__k)) unlink($__k);
 set_error_handler(function ($n, $m, $f, $l) { if (error_reporting() & $n) $GLOBALS['__e'][] = ['m' => $m, 'r' => $f === '/pagina.php' ? $l : 0, 'grave' => false]; return true; });
@@ -18,6 +20,7 @@ class PDO_Prova extends PDO {
   function __construct($dsn = '', $u = null, $p = null, $o = null) {
     parent::__construct('sqlite:/tmp/prova.db', null, null, $o ?: []);
     $this->sqliteCreateFunction('CONCAT', fn(...$x) => in_array(null, $x, true) ? null : implode('', $x));
+    foreach (['CURDATE' => 'Y-m-d', 'NOW' => 'Y-m-d H:i:s'] as $n => $f) $this->sqliteCreateFunction($n, fn() => date($f), 0);
   }
 }
 $__d = new PDO('sqlite:/tmp/prova.db', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -115,7 +118,7 @@ $__finito = true;`;
   // Stesso codice, stesse righe: cambia solo chi risponde alla connessione e ai parametri.
   const adatta = s => s.replace(/\bnew\s+\\?PDO\b(?!_)/gi, 'new PDO_Prova').replace(/\bfilter_input\s*\(/gi, 'prova_filter_input(').replace(/\bfilter_has_var\s*\(/gi, 'prova_has_var(');
 
-  /* corse: [{ sql, sessione, get, post }]. Restituisce per ognuna { corpo, codice, intestazioni, errori } oppure { lento: true }. */
+  /* corse: [{ sql, sessione, get, post, controllo }]. Restituisce per ognuna { corpo, codice, intestazioni, errori, db } oppure { lento: true }. */
   async function esegui(src, pagina, codice, corse) {
     const mio = ++turno; ferma?.(new Error('annullata'));
     await caricaScript(src); await avvia();
@@ -133,7 +136,7 @@ $__finito = true;`;
         si({ fatti });
       };
       limite();
-      w.postMessage({ corse: corse.map(c => ({ avvio: AVVIO, file: { '/fine.json': '', '/pagina.php': adatta(codice), '/dati.sql': c.sql, '/caso.json': JSON.stringify({ pagina, sessione: c.sessione || {}, get: c.get || {}, post: c.post || {} }) } })) });
+      w.postMessage({ corse: corse.map(c => ({ avvio: AVVIO, file: { '/fine.json': '', '/pagina.php': adatta(codice), '/dati.sql': c.sql, '/caso.json': JSON.stringify({ pagina, sessione: c.sessione || {}, get: c.get || {}, post: c.post || {}, controllo: c.controllo || '' }) } })) });
     });
   }
   window.MotorePhp = { esegui, ferma: () => { turno++; ferma?.(new Error('annullata')); } };

@@ -1,0 +1,94 @@
+<h3>I. Commenti, voti e media</h3>
+<p><b>Lo schema.</b> Un’associazione «valuta» tra BIGLIETTO (0,N) e POI (0,N), con voto, commento e data. Nello schema logico diventa una tabella. La chiave formata da biglietto e POI impedisce di votare due volte lo stesso luogo. «Ogni POI visitato» è un vincolo: il server salva il voto solo se il visitatore si trova in quel POI.</p>
+<pre>CREATE TABLE valutazione (
+  id_biglietto INT NOT NULL,
+  id_poi INT NOT NULL,
+  voto INT NOT NULL CHECK (voto BETWEEN 1 AND 5),
+  commento VARCHAR(500),
+  data DATETIME NOT NULL,
+  PRIMARY KEY (id_biglietto, id_poi),
+  FOREIGN KEY (id_biglietto) REFERENCES biglietto(id_biglietto),
+  FOREIGN KEY (id_poi) REFERENCES poi(id_poi)
+);</pre>
+<p><b>La pagina.</b> Mostra tutti i POI, anche quelli senza voti: per questo serve un LEFT JOIN.</p>
+<pre>&lt;?php
+// medie.php: media dei voti di ogni POI
+$pdo = new PDO('mysql:host=localhost;dbname=citta;charset=utf8mb4',
+    'utente', 'password', [PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION]);
+$righe = $pdo-&gt;query('SELECT p.nome, AVG(v.voto) AS media,
+        COUNT(v.voto) AS voti
+    FROM poi p
+    LEFT JOIN valutazione v ON v.id_poi = p.id_poi
+    GROUP BY p.id_poi, p.nome
+    ORDER BY media DESC, p.nome')-&gt;fetchAll();
+?&gt;
+&lt;h1&gt;I luoghi più amati&lt;/h1&gt;
+&lt;table&gt;
+  &lt;tr&gt;&lt;th&gt;Luogo&lt;/th&gt;&lt;th&gt;Media&lt;/th&gt;&lt;th&gt;Voti&lt;/th&gt;&lt;/tr&gt;
+  &lt;?php foreach ($righe as $r): ?&gt;
+  &lt;tr&gt;
+    &lt;td&gt;&lt;?= htmlspecialchars($r['nome']) ?&gt;&lt;/td&gt;
+    &lt;td&gt;&lt;?= $r['voti'] ? number_format($r['media'], 1, ',', '.')
+        : 'nessun voto' ?&gt;&lt;/td&gt;
+    &lt;td&gt;&lt;?= $r['voti'] ?&gt;&lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;?php endforeach; ?&gt;
+&lt;/table&gt;</pre>
+<h3>II. Minitablet o dispositivi personali</h3>
+<p><b>Solo i minitablet.</b> Bisogna riconoscere il dispositivo, non solo la password. Le soluzioni, dalla più debole alla più forte:</p>
+<ul>
+<li><b>Elenco degli indirizzi MAC:</b> semplice, ma un indirizzo MAC si può copiare. Da solo non basta.</li>
+<li><b>Nome della rete nascosto e password del Wi-Fi:</b> se qualcuno la scopre, entra con il suo telefono.</li>
+<li><b>Certificato su ogni minitablet (802.1X, WPA3 Enterprise):</b> il dispositivo dimostra chi è, e il certificato non si può copiare facilmente. È la soluzione scelta.</li>
+<li><b>Certificato anche verso il sito:</b> il server web accetta solo browser con un certificato valido, così il controllo c’è anche dopo il Wi-Fi.</li>
+</ul>
+<p>Il minitablet va anche bloccato: apre solo il browser del servizio, non permette di installare programmi e si può cancellare a distanza.</p>
+<p><b>Anche i dispositivi personali.</b> Il visitatore compra il biglietto e riceve un codice QR. Il servizio si integra così:</p>
+<ol>
+<li>In ogni POI c’è una seconda rete Wi-Fi per gli ospiti, separata da quella dei minitablet, che porta solo al sito del servizio.</li>
+<li>Il visitatore inquadra il codice. Il server apre la sessione e salva nel telefono un codice casuale, in un cookie protetto. Lo stesso codice si salva con il biglietto.</li>
+<li>Se lo stesso biglietto arriva da un altro telefono, il codice manca: il server rifiuta. Così il dispositivo resta uno solo.</li>
+<li>Se il visitatore cambia telefono o cancella i dati, un InfoPoint può sbloccare il biglietto.</li>
+</ol>
+<p>Tariffa e posizione si controllano come prima, perché dipendono dal biglietto e dalla rete del POI. Nel database basta una colonna in più in biglietto, <code>codice_dispositivo</code>, e id_minitablet può restare vuoto.</p>
+<p><b>Confronto.</b> I dispositivi personali fanno risparmiare l’acquisto dei minitablet, la custodia dei documenti e la restituzione. In cambio si perde il controllo del dispositivo: qualcuno può registrare lo schermo, e telefoni molto diversi vanno provati tutti. Una soluzione equilibrata offre tutte e due le possibilità.</p>
+<h3>III. Utenti e permessi nel database</h3>
+<p>Un DBMS riconosce chi si collega e gli permette solo certe operazioni su certi dati. La regola è dare a ognuno il minimo che gli serve. Gli strumenti sono quattro:</p>
+<ul>
+<li><b>Utenti:</b> ogni persona o programma ha il suo nome e la sua password.</li>
+<li><b>Permessi:</b> GRANT li dà e REVOKE li toglie. Si può scegliere l’operazione (SELECT, INSERT, UPDATE, DELETE) e l’oggetto: un database, una tabella o alcune colonne.</li>
+<li><b>Ruoli:</b> un gruppo di permessi con un nome. Si dà il ruolo alla persona, e se cambia ufficio si cambia solo il ruolo.</li>
+<li><b>Viste:</b> una query salvata che mostra solo alcune righe o colonne. L’utente vede la vista e non la tabella.</li>
+</ul>
+<p>Esempio in MySQL 8, con le tabelle alunno, docente e fornitore:</p>
+<pre>CREATE ROLE segreteria_alunni, segreteria_docenti, dirigente;
+
+GRANT SELECT, INSERT, UPDATE ON scuola.alunno TO segreteria_alunni;
+GRANT SELECT, INSERT, UPDATE ON scuola.docente TO segreteria_docenti;
+GRANT SELECT ON scuola.* TO dirigente;
+
+-- La segreteria alunni vede solo nome e materia dei docenti
+CREATE VIEW scuola.elenco_docenti AS
+  SELECT nome, cognome, materia FROM scuola.docente;
+GRANT SELECT ON scuola.elenco_docenti TO segreteria_alunni;
+
+CREATE USER 'anna'@'localhost' IDENTIFIED BY 'unaPasswordLunga';
+GRANT segreteria_alunni TO 'anna'@'localhost';
+SET DEFAULT ROLE segreteria_alunni TO 'anna'@'localhost';
+
+-- Nessuno in segreteria può modificare il codice fiscale:
+-- si concede l'UPDATE solo su alcune colonne
+REVOKE UPDATE ON scuola.alunno FROM segreteria_alunni;
+GRANT UPDATE (indirizzo, telefono, email)
+  ON scuola.alunno TO segreteria_alunni;</pre>
+<p>Se Anna scrive <code>SELECT * FROM fornitore</code>, il DBMS risponde che non ha il permesso. L’accesso libero a tutto (<code>GRANT ALL</code>) resta solo a chi amministra il database. Conviene anche tenere un registro delle operazioni.</p>
+<h3>IV. Accesso remoto e VPN</h3>
+<p><b>Le tipologie.</b> Con un terminale si danno comandi a un server lontano. Con il desktop remoto si vede e si usa lo schermo di un altro computer. Con un’applicazione web basta il browser. Con una VPN il computer entra nella rete aziendale, come se fosse in ufficio.</p>
+<p><b>I protocolli.</b> Telnet è superato: non cifra. SSH dà un terminale cifrato e trasferisce file con SFTP. RDP offre il desktop remoto, ma non va esposto su Internet: si usa dentro una VPN. HTTPS protegge le applicazioni web.</p>
+<p><b>Le VPN.</b> Una VPN crea un tunnel su una rete pubblica: i due estremi si riconoscono e tutto ciò che passa è cifrato. Costa molto meno di una linea dedicata. Ci sono due tipi:</p>
+<ul>
+<li><b>Da sede a sede (site-to-site):</b> il tunnel è tra due router o firewall ed è sempre attivo. Gli utenti non se ne accorgono. Di solito usa IPsec in modalità tunnel, con il protocollo ESP e lo scambio delle chiavi IKE.</li>
+<li><b>Ad accesso remoto (client-to-site):</b> il tunnel parte dal computer della persona quando serve. Usa IPsec oppure TLS, che passa quasi ovunque perché sfrutta la porta 443.</li>
+</ul>
+<p><b>L’esempio.</b> Un’azienda ha la sede di Milano, rete 192.168.10.0/24, con il server gestionale, e quella di Bari, rete 192.168.20.0/24. Tra i due firewall c’è una VPN da sede a sede: un impiegato di Bari apre il gestionale su 192.168.10.5 come se fosse a Milano. Le due reti devono avere indirizzi diversi, altrimenti i router non sanno dove mandare i pacchetti.</p>
+<p>Un agente è in albergo con il portatile. Apre il programma della VPN, scrive nome utente e password e conferma con un codice sul telefono. Riceve un indirizzo della rete 192.168.30.0/24, riservata agli agenti. Il firewall gli permette solo il gestionale, non i computer degli uffici. Se il portatile viene rubato, si revoca il suo certificato.</p>

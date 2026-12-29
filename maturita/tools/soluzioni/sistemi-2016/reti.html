@@ -1,0 +1,10 @@
+<h3>Le reti e le VLAN</h3>
+<table><thead><tr><th>Rete</th><th>VLAN</th><th>Indirizzi</th><th>Gateway</th></tr></thead><tbody>
+<tr><td><b>Uffici</b></td><td>10</td><td>192.168.10.0/26</td><td>192.168.10.1</td></tr>
+<tr><td><b>Didattica</b></td><td>20</td><td>192.168.20.0/23</td><td>192.168.20.1</td></tr>
+<tr><td><b>Server visibili da Internet (DMZ)</b></td><td>30</td><td>192.168.30.0/28</td><td>192.168.30.1</td></tr>
+<tr><td><b>Server interni</b></td><td>40</td><td>192.168.40.0/28</td><td>192.168.40.1</td></tr>
+<tr><td><b>Gestione degli apparati</b></td><td>99</td><td>192.168.99.0/27</td><td>192.168.99.1</td></tr>
+</tbody></table>
+<p>Le porte degli switch collegate ai computer appartengono a una sola VLAN (porte di accesso). I collegamenti tra gli switch e verso il firewall portano tutte le VLAN, con l’etichetta dello standard 802.1Q (porte trunk). Il gateway di ogni rete è il firewall: ogni passaggio da una rete all’altra attraversa le sue regole.</p>
+<h3>Le regole del firewall</h3>

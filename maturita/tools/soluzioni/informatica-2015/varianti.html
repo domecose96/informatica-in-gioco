@@ -1,0 +1,26 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Una tabella delle province</h3>
+<p>Compare l’entità PROVINCIA, collegata a MEMBRO e a EVENTO:</p>
+<pre>CREATE TABLE provincia (
+  sigla CHAR(2) PRIMARY KEY,
+  nome VARCHAR(40) NOT NULL UNIQUE
+);</pre>
+<p>In membro e in evento la colonna provincia diventa sigla_provincia, chiave esterna. La query a ha un collegamento in più, perché l’ordine è sul nome:</p>
+<pre>SELECT e.titolo, e.data_evento, e.luogo, p.nome AS provincia
+FROM evento e
+JOIN provincia p ON p.sigla = e.sigla_provincia
+WHERE e.data_evento &lt; CURDATE()
+ORDER BY p.nome, e.data_evento;</pre>
+<h3>Gli artisti in un campo dell’evento</h3>
+<p>L’entità ARTISTA e l’associazione «partecipa» non ci sono più, e con loro le tabelle artista e partecipazione. In evento si aggiunge la colonna <code>artisti VARCHAR(255) NOT NULL</code>. Le quattro query non cambiano. Nell’ipotesi conviene ammettere il limite: il campo contiene più nomi, quindi cercare un artista è lento e poco preciso.</p>
+<h3>Più post dello stesso membro su un evento</h3>
+<p>La coppia membro ed evento si può ripetere, quindi non può fare da chiave. In post si aggiunge <code>id_post INT AUTO_INCREMENT PRIMARY KEY</code>, mentre id_membro e id_evento restano solo chiavi esterne.</p>
+<p>Le query non cambiano. Nella query c, però, chi scrive tre post pesa tre volte nella media.</p>
+<h3>Un solo utente nella query d</h3>
+<p>Lo schema non cambia e la query si accorcia:</p>
+<pre>SELECT m.nickname, m.cognome, m.nome, m.email
+FROM membro m
+JOIN evento e ON e.id_membro = m.id_membro
+GROUP BY m.id_membro, m.nickname, m.cognome, m.nome, m.email
+ORDER BY COUNT(*) DESC, m.id_membro
+LIMIT 1;</pre>

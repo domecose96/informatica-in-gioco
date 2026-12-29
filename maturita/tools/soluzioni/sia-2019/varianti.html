@@ -1,0 +1,25 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>L’utile del 2017 resta in azienda</h3>
+<p>Le riserve crescono di tutto l’utile. Con i nostri numeri: riserva legale 164.000, statutaria 164.000, altre riserve 100.000 + 144.000 = 244.000. Il totale è 572.000 invece di 428.000. Il patrimonio netto sale di 144.000 e i debiti scendono della stessa cifra. Il Conto economico non cambia.</p>
+<h3>Gli indici restano quelli del 2017</h3>
+<p>Con ROI 8% e ROS 6% il risultato migliora perché l’azienda è più grande. Per esempio, con 4.500.000 di capitale investito il reddito operativo è 360.000, lo stesso di prima, e i ricavi diventano 6.000.000. Servono più investimenti e più vendite. I debiti crescono di 500.000, quindi anche gli oneri finanziari: l’utile è un po’ più basso di 216.000, ma supera quello del 2017.</p>
+<h3>Tempi e non idoneità per ogni materiale</h3>
+<p>Le due colonne passano da fornitore a fornitura:</p>
+<pre>CREATE TABLE fornitura (
+  id_fornitore INT NOT NULL,
+  id_materiale INT NOT NULL,
+  tempo_consegna INT,
+  non_idoneita DECIMAL(5,2),
+  PRIMARY KEY (id_fornitore, id_materiale),
+  FOREIGN KEY (id_fornitore) REFERENCES fornitore(id_fornitore),
+  FOREIGN KEY (id_materiale) REFERENCES materiale(id_materiale)
+);</pre>
+<p>La media di un fornitore si ottiene con AVG, raggruppando per id_fornitore. Le due query della traccia non cambiano.</p>
+<h3>Prodotti e materiali non collegati</h3>
+<p>La tabella composizione e l’associazione «usa» non ci sono. Le due query non cambiano.</p>
+<h3>Il tipo come attributo</h3>
+<p>Senza la tabella tipo, in prodotto c’è una colonna di testo. La prima query è più breve, ma il nome va scritto sempre allo stesso modo:</p>
+<pre>SELECT modello, colore, telaio
+FROM prodotto
+WHERE tipo = 'finestra'
+  AND classe_termica = 'A';</pre>

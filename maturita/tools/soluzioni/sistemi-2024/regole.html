@@ -1,0 +1,20 @@
+<h3>Le reti interne, dopo la modifica</h3>
+<table><thead><tr><th>Rete</th><th>VLAN</th><th>Indirizzi</th><th>Chi c’è</th></tr></thead><tbody>
+<tr><td><b>Uffici</b></td><td>10</td><td>192.168.1.0/24</td><td>Computer. Restano gli indirizzi di prima.</td></tr>
+<tr><td><b>Sanitaria</b></td><td>20</td><td>192.168.20.0/24</td><td>Ecografo e server dei referti.</td></tr>
+<tr><td><b>Invio</b></td><td>30</td><td>192.168.30.0/24</td><td>Server di invio, 192.168.30.10.</td></tr>
+</tbody></table>
+<h3>Le regole del firewall interno</h3>
+<table><thead><tr><th>Da</th><th>A</th><th>Porta</th><th>Azione</th></tr></thead><tbody>
+<tr><td>Server di invio</td><td>10.0.1.0/24 (data-center)</td><td>443/TCP</td><td>Permetti</td></tr>
+<tr><td>Server di invio</td><td>Server dei referti</td><td>443/TCP</td><td>Permetti</td></tr>
+<tr><td>Medici, attraverso il server di invio</td><td>10.0.1.0/24 (fascicolo)</td><td>443/TCP</td><td>Permetti</td></tr>
+<tr><td>Qualunque</td><td>10.0.0.0/8</td><td>tutte</td><td>Blocca</td></tr>
+<tr><td>Rete regionale</td><td>Reti interne</td><td>tutte</td><td>Blocca le connessioni nuove</td></tr>
+</tbody></table>
+<p>Le regole si leggono dall’alto: vale la prima che corrisponde. Verso il data-center il firewall fa anche il NAT: il server di invio, 192.168.30.10, esce come 10.100.3.26. Così le reti interne possono restare uguali in tutte le strutture senza conflitti. Per consultare il fascicolo i medici passano da un proxy installato sul server di invio.</p>
+<h3>Le rotte sul firewall interno</h3>
+<pre>ip route 10.0.1.0 255.255.255.0 10.100.3.25
+ip route 10.0.0.0 255.0.0.0 Null0
+ip route 0.0.0.0 0.0.0.0 192.168.1.1</pre>
+<p>La seconda riga scarta tutto ciò che inizia con 10 e non è il data-center: comprende anche le altre strutture. La rete 10.100.3.24/29 è collegata direttamente, quindi è più precisa e resta raggiungibile. La sintassi è quella dei router Cisco.</p>

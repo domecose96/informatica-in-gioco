@@ -1,0 +1,26 @@
+<p>L’applicazione ha tre livelli: il browser mostra le pagine, il server web esegue PHP, il database conserva i dati. Le pagine principali sono queste.</p>
+<ul>
+<li><b>Tutti, anche anonimi:</b> elenco degli eventi di una categoria, con filtro per provincia; scheda dell’evento con voto medio, commenti e voti; registrazione e accesso.</li>
+<li><b>Solo membri:</b> pagina personale con i due moduli chiesti dal punto 6, nuovo evento e nuovo post.</li>
+<li><b>Il sistema:</b> newsletter settimanale, preparata da un programma che il server avvia da solo.</li>
+</ul>
+<h3>La pagina del membro (punto 6)</h3>
+<p>In alto ci sono il nickname e il pulsante per uscire. Sotto, due moduli:</p>
+<ul>
+<li><b>Inserisci un evento:</b> titolo, categoria (menu), data (calendario), luogo, provincia (menu), artisti (uno o più campi).</li>
+<li><b>Commenta un evento:</b> scelta dell’evento, voto da 1 a 5, commento. Se il membro ha già scritto un post su quell’evento, il modulo lo mostra e permette di modificarlo.</li>
+</ul>
+<p>L’autore non è un campo del modulo: il server lo legge dalla sessione. Voto e campi obbligatori si controllano sia nel browser sia sul server.</p>
+<h3>La newsletter</h3>
+<p>Ogni domenica il programma esegue una query per ogni membro e spedisce il risultato. Per il membro 1:</p>
+<pre>SELECT e.titolo, e.data_evento, e.luogo
+FROM membro m
+JOIN interesse i ON i.id_membro = m.id_membro
+JOIN evento e ON e.id_categoria = i.id_categoria
+             AND e.provincia = m.provincia
+WHERE m.id_membro = 1
+  AND e.data_evento BETWEEN DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+                        AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+ORDER BY e.data_evento;</pre>
+<h3>Il segmento di codice (punto 7)</h3>
+<p>La parte sviluppata è l’elenco pubblico degli eventi: il visitatore sceglie la categoria e, se vuole, la provincia. La pagina verifica i valori ricevuti e usa una query con parametri.</p>

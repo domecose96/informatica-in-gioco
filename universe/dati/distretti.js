@@ -7,13 +7,13 @@ window.UNIVERSE_DATI = {
 
   distretti: [
     {
-      id: 'examlab-hq', icona: 'esame', nome: 'ExamLab HQ', disciplina: 'Laboratorio e verifiche',
+      id: 'examlab-hq', icona: 'esame', nome: 'ExamLab HQ', disciplina: 'Laboratorio e maturità',
       cella: [0, 0], cima: [-.75, -1.05, 14], struttura: 'examlab', colore: 'blu',
-      descrizione: 'Il centro della città. Qui si scrive codice vero in cinque linguaggi, da soli o durante le verifiche del docente.',
+      descrizione: 'Il centro della città. Qui si scrive codice vero in cinque linguaggi, da soli o durante le verifiche del docente, e ci si prepara alla maturità sulle tracce vere.',
       contenuti: [
         { id: 'exam-lab', tipo: 'strumento', titolo: 'Exam Lab', testo: 'Scrivi, compila ed esegui nel browser in C, C++, Python, Java e SQL.',
           link: 'exam-lab/index.html', immagine: 'universe/immagini/exam-lab.webp', azione: 'Apri' },
-        { id: 'dentro-la-traccia', tipo: 'strumento', titolo: 'Dentro la traccia', testo: 'Analizza le seconde prove di Informatica, dal testo allo schema E-R, a SQL e PHP.',
+        { id: 'dentro-la-traccia', tipo: 'strumento', titolo: 'Dentro la traccia', testo: 'Affronta le tracce vere della seconda prova di maturità, dal testo alla soluzione, con un aiuto alla volta.',
           link: 'maturita/index.html', immagine: 'universe/immagini/dentro-la-traccia.webp', azione: 'Apri' }
       ]
     },
@@ -55,7 +55,8 @@ window.UNIVERSE_DATI = {
           competenze: ['Progettare tabelle', 'Interrogazioni', 'Transazioni'] },
         { id: 'archivio-ombra', tipo: 'gioco', titolo: 'Archivio Ombra', testo: '{Numero} indagini da risolvere con vere query SQL.',
           link: 'giochi/archivio-ombra/index.html', immagine: 'home/assets/previews/archivio-ombra-preview-640.webp', progresso: 'archivio-ombra',
-          competenze: ['Indagare con le query'] }
+          competenze: ['Indagare con le query'] },
+        { rif: 'dentro-la-traccia' }
       ]
     },
     {
@@ -122,7 +123,7 @@ window.UNIVERSE_DATI = {
     { da: 'code-foundry', a: 'cpu-core', motivo: 'Dal C++ all’Assembly: if, while e for tradotti istruzione per istruzione' },
     { da: 'examlab-hq', a: 'code-foundry', motivo: 'C e C++ si eseguono in Exam Lab' },
     { da: 'examlab-hq', a: 'java-academy', motivo: 'Le missioni usano il motore Java di Exam Lab' },
-    { da: 'examlab-hq', a: 'data-district', motivo: 'Exam Lab ha un ambiente SQL' },
+    { da: 'examlab-hq', a: 'data-district', motivo: 'SQL in Exam Lab e nelle tracce di maturità' },
     { da: 'mission-portal', a: 'code-foundry', motivo: 'Programma il robot allena il C++' },
     { da: 'mission-portal', a: 'java-academy', motivo: 'Java Missions e Atelier Java' },
     { da: 'mission-portal', a: 'data-district', motivo: 'Archivio Ombra si risolve in SQL' },

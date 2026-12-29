@@ -1,0 +1,122 @@
+<h3>I. Posti disponibili calcolati in automatico</h3>
+<p>L’autista non chiude più le prenotazioni a mano: dichiara i posti quando inserisce il viaggio. La colonna prenotazioni_chiuse si toglie e al suo posto arriva posti_max.</p>
+<pre>ALTER TABLE viaggio DROP COLUMN prenotazioni_chiuse;
+ALTER TABLE viaggio ADD COLUMN posti_max INT NOT NULL
+  DEFAULT 1 CHECK (posti_max &gt; 0);</pre>
+<p>I posti liberi non si salvano, perché si calcolano: sono i posti dichiarati meno le prenotazioni accettate. Quelle in attesa si contano a parte e non occupano posto.</p>
+<pre>SELECT v.id_viaggio, a.cognome, a.nome,
+       v.ora_partenza, v.contributo,
+       v.posti_max - COUNT(CASE WHEN r.stato = 'accettata'
+                                THEN 1 END) AS posti_liberi,
+       COUNT(CASE WHEN r.stato = 'in attesa'
+                  THEN 1 END) AS in_attesa
+FROM viaggio v
+JOIN autista a ON a.id_autista = v.id_autista
+LEFT JOIN prenotazione r ON r.id_viaggio = v.id_viaggio
+WHERE v.citta_partenza = 'Milano'
+  AND v.citta_destinazione = 'Bologna'
+  AND v.data_partenza = '2017-07-10'
+GROUP BY v.id_viaggio, a.cognome, a.nome,
+         v.ora_partenza, v.contributo, v.posti_max
+HAVING posti_liberi &gt; 0
+ORDER BY v.ora_partenza;</pre>
+<p>Il LEFT JOIN tiene anche i viaggi senza prenotazioni. Per la pagina basta partire da cerca.php: la query diventa questa, con i tre parametri al posto dei valori, e la tabella ha due colonne in più.</p>
+<pre>&lt;tr&gt;&lt;th&gt;Autista&lt;/th&gt;&lt;th&gt;Ora&lt;/th&gt;&lt;th&gt;Contributo&lt;/th&gt;
+    &lt;th&gt;Posti liberi&lt;/th&gt;&lt;th&gt;In attesa&lt;/th&gt;&lt;/tr&gt;
+&lt;?php foreach ($viaggi as $v): ?&gt;
+&lt;tr&gt;
+  &lt;td&gt;&lt;?= htmlspecialchars($v['cognome'] . ' ' . $v['nome']) ?&gt;&lt;/td&gt;
+  &lt;td&gt;&lt;?= htmlspecialchars($v['ora_partenza']) ?&gt;&lt;/td&gt;
+  &lt;td&gt;&lt;?= $v['contributo'] ?&gt; euro&lt;/td&gt;
+  &lt;td&gt;&lt;?= $v['posti_liberi'] ?&gt;&lt;/td&gt;
+  &lt;td&gt;&lt;?= $v['in_attesa'] ?&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;?php endforeach; ?&gt;</pre>
+<p>Lato client restano il modulo e i controlli del browser. Quando l’autista accetta, il server ricontrolla i posti dentro una transazione, bloccando il viaggio: così due accettazioni quasi contemporanee non occupano lo stesso posto.</p>
+<pre>START TRANSACTION;
+SELECT posti_max FROM viaggio WHERE id_viaggio = 1 FOR UPDATE;
+SELECT COUNT(*) FROM prenotazione
+WHERE id_viaggio = 1 AND stato = 'accettata';
+-- solo se il numero è minore di posti_max:
+UPDATE prenotazione SET stato = 'accettata'
+WHERE id_prenotazione = 6 AND stato = 'in attesa';
+COMMIT;</pre>
+<h3>II. Relazione tecnica per il committente</h3>
+<p><b>Struttura.</b> La relazione parte da ciò che interessa a chi ha pagato il lavoro e lascia i dettagli tecnici alla fine.</p>
+<ul>
+<li><b>1. Scopo:</b> che cosa fa la piattaforma e per chi.</li>
+<li><b>2. Utenti:</b> autisti e passeggeri, e che cosa può fare ognuno.</li>
+<li><b>3. Funzioni:</b> una scheda per ogni operazione, con chi la usa, i passi e il risultato.</li>
+<li><b>4. Organizzazione delle pagine:</b> la mappa del sito.</li>
+<li><b>5. Sicurezza e dati personali:</b> quali dati si raccolgono, perché e come sono protetti.</li>
+<li><b>6. Tecnologie:</b> server, linguaggi e database, con il motivo della scelta.</li>
+<li><b>7. Gestione:</b> copie di sicurezza, assistenza, possibili sviluppi.</li>
+</ul>
+<p><b>Motivazioni.</b> Le funzioni vengono prima delle tecnologie perché il committente deve riconoscere ciò che ha chiesto. Le schede hanno tutte la stessa forma, così si confrontano e si possono usare anche per il collaudo.</p>
+<p><b>Esempio, dal capitolo 3. Accettare una prenotazione.</b></p>
+<ul>
+<li><b>Chi la usa:</b> l’autista che ha pubblicato il viaggio.</li>
+<li><b>Quando:</b> dopo aver ricevuto l’email che segnala una nuova prenotazione.</li>
+<li><b>Come funziona:</b> l’autista accede al portale, apre «Prenotazioni ricevute» e vede, per ogni passeggero, il voto medio e i giudizi lasciati da altri autisti. Può accettare o rifiutare.</li>
+<li><b>Risultato:</b> il passeggero riceve un’email. In caso di accettazione contiene il promemoria con tratta, data, orario, autista e automobile.</li>
+<li><b>Perché è fatta così:</b> la decisione resta all’autista, che viaggia con persone che non conosce, e i giudizi lo aiutano a scegliere.</li>
+</ul>
+<h3>III. Film e attori: tabelle, immagini e indici</h3>
+<p><b>La fotografia.</b> Ci sono due modi. Si può salvare l’immagine nel database, in una colonna di tipo BLOB: dati e foto restano insieme, ma il database cresce molto. Oppure si salva il file in una cartella del server e nel database si scrive solo il percorso: le pagine sono più veloci e il browser può conservare le immagini. Scegliamo il percorso. Al caricamento il server controlla tipo e dimensione del file e gli dà un nome nuovo. Le copie di sicurezza devono comprendere anche la cartella.</p>
+<pre>CREATE TABLE film (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  titolo VARCHAR(150) NOT NULL,
+  durata INT NOT NULL CHECK (durata &gt; 0),
+  anno_produzione INT NOT NULL,
+  genere VARCHAR(20) NOT NULL
+    CHECK (genere IN ('fantasy', 'giallo', 'commedia', 'horror',
+                      'drammatico', 'fantascienza', 'azione'))
+);
+CREATE TABLE attore (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(50) NOT NULL,
+  cognome VARCHAR(50) NOT NULL,
+  data_nascita DATE,
+  fotografia VARCHAR(255)
+);
+CREATE TABLE recita (
+  id_film INT NOT NULL,
+  id_attore INT NOT NULL,
+  ruolo VARCHAR(100) NOT NULL,
+  PRIMARY KEY (id_film, id_attore, ruolo),
+  FOREIGN KEY (id_film) REFERENCES film(id),
+  FOREIGN KEY (id_attore) REFERENCES attore(id)
+);</pre>
+<p>Il ruolo fa parte della chiave perché un attore può interpretare più personaggi nello stesso film.</p>
+<p><b>Gli indici.</b> Un indice è una struttura ordinata che permette di trovare le righe senza leggere tutta la tabella, come l’indice di un libro. Velocizza ricerche, collegamenti e ordinamenti, ma occupa spazio e rallenta inserimenti e modifiche, perché va aggiornato ogni volta. Conviene su colonne usate spesso nelle condizioni e con molti valori diversi.</p>
+<p>Le chiavi primarie hanno già un indice, e MySQL lo crea anche per le chiavi esterne che non ne hanno uno. Qui servono altri due indici:</p>
+<pre>CREATE INDEX idx_film_titolo ON film (titolo);
+CREATE INDEX idx_attore_nome ON attore (cognome, nome);</pre>
+<ul>
+<li><b>titolo:</b> è la ricerca più comune in un archivio di film.</li>
+<li><b>cognome, nome:</b> serve per cercare un attore e per l’elenco alfabetico. L’ordine conta: aiuta chi cerca per cognome, non chi conosce solo il nome.</li>
+<li><b>genere:</b> niente indice. I valori sono solo sette, quindi ognuno riguarda molte righe e il vantaggio è piccolo.</li>
+</ul>
+<h3>IV. Una pagina che funziona su computer e telefono</h3>
+<p>Per ogni problema c’è una misura, con un esempio sul sito degli eventi culturali.</p>
+<ul>
+<li><b>Larghezza dello schermo.</b> Un elenco di eventi su tre colonne è illeggibile sul telefono. Con le media query le colonne diventano una sola.</li>
+<li><b>Dita al posto del mouse.</b> I pulsanti piccoli si sbagliano e il passaggio del puntatore non esiste. Il pulsante «Prenota» è alto almeno 44 pixel, e le informazioni non compaiono solo al passaggio del mouse.</li>
+<li><b>Immagini e rete lenta.</b> La locandina a piena grandezza è pesante. Con srcset il telefono scarica quella piccola.</li>
+<li><b>Moduli.</b> Scrivere sul telefono è scomodo. Si chiedono pochi dati e si usano campi come date, email e tel, che aprono la tastiera adatta.</li>
+<li><b>Tabelle e mappe.</b> La pianta dei posti non entra nello schermo. Si può ingrandire e spostare, oppure si sceglie il settore da un elenco.</li>
+<li><b>Contenuti.</b> Chi usa il telefono è spesso in strada: data, luogo e biglietto stanno in alto, la descrizione lunga dopo.</li>
+</ul>
+<pre>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;style&gt;
+.eventi { display: grid; gap: 16px; }
+.eventi button { min-height: 44px; }
+.eventi img { width: 100%; height: auto; }
+@media (min-width: 700px) {
+  .eventi { grid-template-columns: repeat(3, 1fr); }
+}
+&lt;/style&gt;
+&lt;img src="concerto-400.jpg" alt="Locandina del concerto"
+     srcset="concerto-400.jpg 400w, concerto-1200.jpg 1200w"
+     sizes="(min-width: 700px) 33vw, 100vw"&gt;</pre>
+<p>L’alternativa è un’app per ogni sistema: usa meglio il dispositivo, ma costa di più e va mantenuta a parte. Per prenotare un evento un solo sito che si adatta è sufficiente. Va provato su dispositivi veri, non solo restringendo la finestra.</p>

@@ -1,0 +1,32 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Una soglia minima unica per il portale</h3>
+<p>Nello schema la soglia non compare: la colonna soglia_minima si toglie da progetto. Il valore sta nella configurazione dell’applicazione, che lo controlla prima di ogni pagamento. Le query non cambiano.</p>
+<h3>Più ricompense per progetto</h3>
+<p>La colonna ricompensa si toglie da progetto e nasce una tabella:</p>
+<pre>CREATE TABLE ricompensa (
+  id_ricompensa INT AUTO_INCREMENT PRIMARY KEY,
+  descrizione VARCHAR(200) NOT NULL,
+  importo_minimo DECIMAL(8,2) NOT NULL,
+  id_progetto INT NOT NULL,
+  UNIQUE (id_progetto, importo_minimo),
+  FOREIGN KEY (id_progetto) REFERENCES progetto(id_progetto)
+);</pre>
+<p>La ricompensa di una donazione non si memorizza, perché si ricava: è quella con l’importo minimo più alto tra quelle raggiunte.</p>
+<h3>La restituzione si ricava dal progetto</h3>
+<p>La colonna data_restituzione si toglie da donazione. Le donazioni da restituire sono quelle dei progetti scaduti senza raggiungere l’importo:</p>
+<pre>SELECT d.id_donazione, d.importo, t.email
+FROM donazione d
+JOIN donatore t ON t.id_donatore = d.id_donatore
+JOIN progetto p ON p.id_progetto = d.id_progetto
+WHERE p.data_scadenza &lt; CURDATE()
+  AND p.importo_richiesto &gt; (SELECT SUM(x.importo)
+                             FROM donazione x
+                             WHERE x.id_progetto = p.id_progetto);</pre>
+<h3>Nella query b solo le donazioni non restituite</h3>
+<p>Lo schema non cambia. La condizione va nel collegamento, non nel WHERE:</p>
+<pre>SELECT p.id_progetto, p.titolo,
+       COALESCE(SUM(d.importo), 0) AS totale
+FROM progetto p
+LEFT JOIN donazione d ON d.id_progetto = p.id_progetto
+                     AND d.data_restituzione IS NULL
+GROUP BY p.id_progetto, p.titolo;</pre>

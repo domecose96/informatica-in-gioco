@@ -1,0 +1,11 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Una dorsale a stella</h3>
+<p>Ogni nodo ha una sola fibra verso il data-center. Il piano IP non cambia. Va però previsto un rimedio al taglio di una fibra, per esempio una seconda linea affittata da un altro operatore o un ponte radio.</p>
+<h3>Sedici indirizzi per struttura</h3>
+<p>Le reti diventano /28, con maschera 255.255.255.240 e 14 indirizzi utilizzabili. In 10.100.0.0/16 ce ne stanno 4096: bastano per 2000 strutture e ne restano 2096. La struttura 100 parte da (100 − 1) × 16 = 1584, cioè 6 × 256 + 48: la sua rete è 10.100.6.48/28.</p>
+<h3>Una struttura con le reti già separate</h3>
+<p>Non serve dividere la LAN. Si aggiunge una sola VLAN per il server di invio e si collega il firewall interno al dispositivo regionale. Le regole e le rotte restano le stesse, con gli indirizzi della struttura.</p>
+<h3>Tutto di notte, a fasce orarie</h3>
+<p>I referti partono insieme alle immagini. I conti delle fasce non cambiano, perché i referti pesano pochissimo. Un medico vede il referto solo il giorno dopo: serve quindi un invio a mano per i casi urgenti.</p>
+<h3>Senza firewall interno, server di invio o VLAN</h3>
+<p>In una struttura molto piccola il router esistente può filtrare il traffico e fare il NAT, e il server dei referti può gestire la coda. Vanno scritte lo stesso le regole: verso la Regione esce solo quel server, e solo verso il data-center.</p>

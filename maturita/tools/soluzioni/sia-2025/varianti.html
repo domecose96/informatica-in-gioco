@@ -1,0 +1,46 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Più generi per brano</h3>
+<p>La colonna id_genere si toglie da brano e nasce una tabella:</p>
+<pre>CREATE TABLE classificazione (
+  id_brano INT NOT NULL,
+  id_genere INT NOT NULL,
+  PRIMARY KEY (id_brano, id_genere),
+  FOREIGN KEY (id_brano) REFERENCES brano(id_brano),
+  FOREIGN KEY (id_genere) REFERENCES genere(id_genere)
+);</pre>
+<p>La query b attraversa una tabella in più:</p>
+<pre>SELECT b.titolo, b.data_pubblicazione, a.nome AS artista
+FROM brano b
+JOIN classificazione c ON c.id_brano = b.id_brano
+JOIN genere g ON g.id_genere = c.id_genere
+JOIN artista a ON a.id_artista = b.id_artista
+WHERE g.nome = 'pop'
+  AND YEAR(b.data_pubblicazione) = YEAR(CURDATE());</pre>
+<h3>Un brano in più album</h3>
+<p>La colonna id_album si toglie da brano e nasce una tabella. Le query non cambiano:</p>
+<pre>CREATE TABLE raccolta (
+  id_album INT NOT NULL,
+  id_brano INT NOT NULL,
+  PRIMARY KEY (id_album, id_brano),
+  FOREIGN KEY (id_album) REFERENCES album(id_album),
+  FOREIGN KEY (id_brano) REFERENCES brano(id_brano)
+);</pre>
+<h3>Un like per persona</h3>
+<p>Lo schema non cambia. Nella pagina del quesito I il conteggio diventa:</p>
+<pre>SELECT b.titolo, COUNT(DISTINCT CASE WHEN x.gradito = 1
+                                     THEN x.id_utente END) AS numero
+FROM brano b
+LEFT JOIN ascolto x ON x.id_brano = b.id_brano
+WHERE b.id_brano = 1
+GROUP BY b.id_brano, b.titolo;</pre>
+<h3>«Ultimo mese» in un altro senso</h3>
+<p>Nella query c cambia solo la condizione sulla data. Per il mese scorso, già concluso:</p>
+<pre>SELECT a.nome AS artista, COUNT(*) AS ascolti
+FROM brano b
+JOIN artista a ON a.id_artista = b.id_artista
+JOIN ascolto x ON x.id_brano = b.id_brano
+WHERE b.titolo = 'Alba'
+  AND DATE_FORMAT(x.data_ora, '%Y-%m')
+      = DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m')
+GROUP BY b.id_brano, a.nome;</pre>
+<p>Per il mese in corso si confronta con <code>DATE_FORMAT(CURDATE(), '%Y-%m')</code>.</p>

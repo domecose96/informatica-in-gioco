@@ -1,0 +1,8 @@
+<p><b>Gli elementi usati.</b> Gli access point hanno la potenza regolata sul POI e, all’aperto, antenne direzionali. Ogni POI ha la sua rete IP. Il server confronta l’indirizzo da cui arriva la richiesta con la colonna <code>rete</code> della tabella POI e mette il numero del POI nella sessione:</p>
+<pre>// contesto.php: chiamato all'inizio di ogni pagina
+$rete = preg_replace('/\.\d+$/', '.0/24', $_SERVER['REMOTE_ADDR']);
+$query = $pdo-&gt;prepare('SELECT id_poi FROM poi WHERE rete = ?');
+$query-&gt;execute([$rete]);
+$_SESSION['poi'] = $query-&gt;fetchColumn() ?: null;</pre>
+<p>Funziona perché la VPN unisce le reti senza cambiare gli indirizzi: il router del POI non deve usare il NAT verso i server.</p>
+<p><b>Un limite.</b> Il segnale radio non si ferma di colpo: sulla strada davanti a una chiesa può arrivare ancora. Il testo ammette «in prossimità», quindi va bene. Se due POI sono molto vicini, il beacon dice qual è quello giusto.</p>

@@ -1,0 +1,55 @@
+<h3>Quesito I: malfunzionamenti e perdite di dati</h3>
+<p><b>La connessione cade durante un invio.</b> Il server di invio tiene ogni file in una coda su disco e lo cancella solo dopo la conferma del data-center. I file grandi si dividono in blocchi numerati: alla ripresa si riparte dal primo blocco non confermato. Se un invio fallisce si riprova dopo 1, 2, 4, 8 minuti, per non sovraccaricare una linea già in difficoltà. L’impronta SHA-256 di ogni file, calcolata prima e dopo, scopre i file rovinati. Ogni file ha un codice unico: se arriva due volte, il data-center lo riconosce e non lo duplica.</p>
+<p><b>La linea resta ferma a lungo.</b> Il dispositivo regionale passa da solo alla linea 5G. I referti continuano a partire, le immagini aspettano. Lo spazio sul server di invio deve bastare per alcuni giorni: con 4 GB al giorno, 100 GB coprono più di tre settimane.</p>
+<p><b>Si guasta un archivio.</b> Nella struttura il server usa due dischi in RAID 1. Nel data-center si usa il RAID 6, che regge il guasto di due dischi, e un secondo server pronto a prendere il posto del primo. Per incendi, errori umani e virus servono i backup, con la regola 3-2-1: tre copie, su due supporti diversi, una in un altro luogo. Nella relazione si indicano due tempi: quanti dati si accetta di perdere (RPO, per esempio 15 minuti) e in quanto tempo si riparte (RTO, per esempio 4 ore).</p>
+<h3>Quesito II: autenticazione a più fattori per il cittadino</h3>
+<p>Un’autenticazione a più fattori combina almeno due elementi di tipo diverso: qualcosa che si sa (password, PIN), qualcosa che si ha (telefono, tessera), qualcosa che si è (impronta, volto). Due password non bastano, perché sono dello stesso tipo.</p>
+<table><thead><tr><th>Forma</th><th>Fattori</th><th>Osservazioni</th></tr></thead><tbody>
+<tr><td><b>SPID di livello 2</b></td><td>password e codice o conferma sull’app</td><td>Il portale non conserva la password: riceve solo l’identità confermata dal gestore.</td></tr>
+<tr><td><b>Carta d’identità elettronica</b></td><td>tessera e PIN</td><td>Al livello più alto si legge il chip con il telefono (NFC) o con un lettore.</td></tr>
+<tr><td><b>Tessera sanitaria con CNS</b></td><td>tessera e PIN</td><td>Serve un lettore di smart card: è sicura ma più scomoda.</td></tr>
+<tr><td><b>Password e codice via SMS</b></td><td>password e telefono</td><td>È la più debole: un SMS può essere intercettato con la clonazione della SIM.</td></tr>
+</tbody></table>
+<p><b>Un accesso con SPID.</b> Il cittadino apre il portale in HTTPS e sceglie il suo gestore di identità. Il portale lo manda alla pagina del gestore, dove inserisce la password e conferma sull’app. Il gestore restituisce al portale una risposta firmata con nome e codice fiscale. Il portale controlla la firma, apre la sessione e mostra solo il fascicolo collegato a quel codice fiscale. La sessione scade dopo alcuni minuti senza attività, e ogni accesso resta nel registro. Un genitore o una persona delegata entra con la propria identità e con una delega registrata.</p>
+<h3>Quesito III: pubblicare un web server interno</h3>
+<p>Ipotesi: LAN 192.168.1.0/24, web server 192.168.1.10, porta interna del router 192.168.1.1, indirizzo pubblico 203.0.113.5. I computer interni hanno indirizzi privati, che da Internet non si raggiungono. Serve quindi un NAT statico sulle porte (port forwarding): il router riceve la richiesta sul suo indirizzo pubblico e la passa al server.</p>
+<table><thead><tr><th>Servizio</th><th>Porta pubblica</th><th>Destinazione</th></tr></thead><tbody><tr><td>HTTP</td><td>80/TCP</td><td>192.168.1.10:80</td></tr><tr><td>HTTPS</td><td>443/TCP</td><td>192.168.1.10:443</td></tr><tr><td>SSH</td><td>2222/TCP</td><td>192.168.1.10:22</td></tr></tbody></table>
+<pre>interface GigabitEthernet0/0
+ ip address 203.0.113.5 255.255.255.248
+ ip nat outside
+ ip access-group DA_INTERNET in
+interface GigabitEthernet0/1
+ ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+
+! navigazione dei computer interni (PAT)
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet0/0 overload
+
+! servizi pubblicati
+ip nat inside source static tcp 192.168.1.10 80 203.0.113.5 80
+ip nat inside source static tcp 192.168.1.10 443 203.0.113.5 443
+ip nat inside source static tcp 192.168.1.10 22 203.0.113.5 2222
+
+ip access-list extended DA_INTERNET
+ permit tcp any host 203.0.113.5 eq 80
+ permit tcp any host 203.0.113.5 eq 443
+ permit tcp host 198.51.100.20 host 203.0.113.5 eq 2222
+ permit tcp any host 203.0.113.5 established
+ permit udp any eq 53 host 203.0.113.5
+ deny ip any any log</pre>
+<p><b>Perché così.</b> Il server ha un indirizzo interno fisso, altrimenti l’inoltro smetterebbe di funzionare. HTTP serve solo a mandare i visitatori su HTTPS. SSH si apre solo dall’indirizzo di chi gestisce il server, 198.51.100.20, e accetta solo chiavi, non password. La porta 2222 riduce i tentativi automatici ma da sola non è una protezione. La sintassi è quella dei router Cisco: su un router domestico le stesse voci si trovano in «Port forwarding». Una soluzione più sicura è mettere il server in una DMZ e raggiungere SSH solo attraverso una VPN.</p>
+<h3>Quesito IV: l’utente non naviga</h3>
+<p>Prima si chiede da quando succede, se riguarda tutti i siti e se i colleghi hanno lo stesso problema. Poi si procede dal computer verso Internet, un passo alla volta.</p>
+<table><thead><tr><th>Passo</th><th>Comando</th><th>Se non va, causa probabile</th></tr></thead><tbody>
+<tr><td>1. Il collegamento c’è?</td><td>spie della scheda di rete, <code>ipconfig /all</code></td><td>Cavo staccato, porta dello switch guasta, Wi-Fi spento</td></tr>
+<tr><td>2. L’indirizzo è giusto?</td><td><code>ipconfig /all</code></td><td>Un indirizzo 169.254.x.x indica che il DHCP non ha risposto</td></tr>
+<tr><td>3. Il gateway risponde?</td><td><code>ping 192.168.1.1</code></td><td>Gateway o maschera sbagliati, router spento</td></tr>
+<tr><td>4. Si esce dalla LAN?</td><td><code>ping 8.8.8.8</code>, <code>tracert 8.8.8.8</code></td><td>Linea Internet interrotta</td></tr>
+<tr><td>5. I nomi funzionano?</td><td><code>nslookup www.istruzione.it</code></td><td>Server DNS sbagliato o fermo</td></tr>
+<tr><td>6. Funziona solo il browser?</td><td>impostazioni del proxy, altro browser</td><td>Proxy sbagliato, regola del firewall</td></tr>
+</tbody></table>
+<p><b>Causa 1, il DHCP non risponde.</b> L’indirizzo è 169.254.x.x. Si prova <code>ipconfig /release</code> e poi <code>ipconfig /renew</code>. Se non basta, si controllano il server DHCP e gli indirizzi ancora liberi.</p>
+<p><b>Causa 2, il gateway è sbagliato.</b> I computer vicini rispondono al ping, ma il gateway no. Capita con una configurazione manuale: si rimette l’indirizzo automatico oppure si corregge il gateway.</p>
+<p><b>Causa 3, il DNS non funziona.</b> Il ping verso 8.8.8.8 va a buon fine, ma nslookup non trova i nomi. Si corregge il server DNS e si svuota la memoria con <code>ipconfig /flushdns</code>.</p>
+<p>Un ping senza risposta non prova sempre un guasto, perché alcuni firewall lo bloccano. Alla fine si annotano causa e soluzione nella segnalazione.</p>

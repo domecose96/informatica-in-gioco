@@ -4,21 +4,63 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DomeCose · Dentro la traccia</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Crect width='32' height='32' rx='5' fill='%23101020'/%3E%3Cpath fill='%23a6ffe5' fill-rule='evenodd' d='M4 4h14v2h4v4h4v12h-4v4h-4v2H4zm6 6v12h8v-2h2v-8h-2v-2z'/%3E%3Cpath fill='%23ffcc80' d='M26 24h4v4h-4z'/%3E%3C/svg%3E">
-<meta name="description" content="Impara ad analizzare una traccia della seconda prova di Informatica: leggi, ragiona, svolgi.">
+<link rel="icon" type="image/svg+xml" href="assets/dentro-la-traccia-icon.svg">
+<meta name="description" content="Impara ad analizzare una traccia della seconda prova di maturità: leggi, ragiona, svolgi.">
 <script>try{var t=localStorage.getItem('domecose-home-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="stile.css">
+<link rel="stylesheet" href="stile.css?v=20">
+<link rel="stylesheet" href="home.css?v=8">
 </head>
-<body>
+<body class="in-home">
+<div id="ingresso">
+  <header>
+    <a href="https://www.domecose.it/" aria-label="DomeCose, vai alla home" title="Vai alla home"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="5" fill="#101020"/><path fill="#a6ffe5" fill-rule="evenodd" d="M4 4h14v2h4v4h4v12h-4v4h-4v2H4zm6 6v12h8v-2h2v-8h-2v-2z"/><path fill="#ffcc80" d="M26 24h4v4h-4z"/></svg><span><b>D</b>OME<b>C</b>OSE</span></a>
+    <span>Dentro la traccia</span>
+    <a class="docenti" href="docenti/index.html">Per i docenti</a>
+    <button id="schermo" class="icona" aria-label="Schermo intero" title="Schermo intero" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
+    </button>
+  </header>
+  <main>
+    <div class="presentazione">
+      <div>
+        <small>Seconda prova di Informatica</small>
+        <h1 tabindex="-1" id="titoloHome">Dentro la traccia<span>.</span></h1>
+        <p>Leggi la traccia, ragiona e costruisci la soluzione un passo alla volta.</p>
+      </div>
+      <img src="../home/assets/previews/dentro-la-traccia-preview-1500.webp"
+           srcset="../home/assets/previews/dentro-la-traccia-preview-750.webp 750w, ../home/assets/previews/dentro-la-traccia-preview-1500.webp 1500w"
+           sizes="(max-width: 800px) 90vw, 45vw" width="1500" height="722" alt="">
+    </div>
+    <section id="provaHome" aria-labelledby="nomeProva">
+      <div class="schedaTraccia">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M9 9h2m-2 5 2 2 4-4"/></svg>
+        <div><small id="statoProva"></small><h2 id="nomeProva"></h2></div>
+      </div>
+      <div class="azioniTraccia"><a id="entraProva"></a><button id="archivioHome" aria-haspopup="dialog">Scegli un’altra traccia</button></div>
+    </section>
+  </main>
+  <footer><a href="../legale/privacy.html">Privacy</a> · <a href="../legale/cookie.html">Cookie</a> · <a href="../legale/termini.html">Termini d’uso</a></footer>
+</div>
 <header class="testata">
-  <div class="marchio">
-    <a href="https://www.domecose.it/" aria-label="DomeCose, vai alla home" title="Vai alla home"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="5" fill="#101020"/><path fill="#a6ffe5" fill-rule="evenodd" d="M4 4h14v2h4v4h4v12h-4v4h-4v2H4zm6 6v12h8v-2h2v-8h-2v-2z"/><path fill="#ffcc80" d="M26 24h4v4h-4z"/></svg><span><b>D</b>OME<b>C</b>OSE</span></a>
-    <h1>Dentro la traccia</h1>
-  </div>
-  <button type="button" id="apriTracce" class="scelta-traccia"></button>
+  <h1 class="marchio"><a href="#home" title="Torna alla home di Dentro la traccia" aria-label="Dentro la traccia · Torna alla home">
+    <img src="assets/dentro-la-traccia-icon.svg" width="34" height="34" alt="">
+    <span>Dentro la traccia<b>.</b><small>by <b>D</b>OME<b>C</b>OSE</small></span>
+  </a></h1>
+  <button type="button" id="apriTracce" aria-haspopup="dialog" class="scelta-traccia"></button>
   <button type="button" id="riepilogoBtn" aria-label="Riepilogo" title="Riepilogo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span>Riepilogo</span></button>
   <button type="button" id="ricomincia" aria-label="Ricomincia" title="Ricomincia"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4h4"/></svg><span>Ricomincia</span></button>
-  <button type="button" id="tema" class="icona" aria-label="Cambia tema" title="Cambia tema"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8h5.6M12 12h8M12 16h5.6"/></svg></button>
+  <button type="button" id="tema" class="icona" aria-label="Cambia tema">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g id="sole" color="#ffb562">
+        <circle cx="12" cy="12" r="4.4" fill="currentColor" fill-opacity=".16"/>
+        <path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>
+      </g>
+      <g id="luna" color="#bad9ff" display="none">
+        <path d="M10 3a9 9 0 1 0 11 11A8.4 8.4 0 0 1 10 3Z" fill="currentColor" fill-opacity=".16"/>
+        <path d="M17 2.5q.5 3.5 3.5 4-3 .5-3.5 4-.5-3.5-3.5-4 3-.5 3.5-4Z" fill="currentColor" stroke="none"/>
+      </g>
+    </svg>
+  </button>
 </header>
 <nav class="fasi" id="fasi" aria-label="Fasi"></nav>
 <nav class="attivita" aria-label="Attività"><button type="button" id="mostraTraccia" aria-pressed="false">Traccia</button><div id="attivita"></div></nav>
@@ -38,10 +80,10 @@
   <button type="button" id="soluzione">Soluzione</button>
   <button type="button" id="avanti" aria-label="Avanti"><i>Avanti</i><svg viewBox="0 0 8 14" width="7" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></button>
 </footer>
-<dialog id="finestra"><div class="finestra-testa"><h2 id="finestraTitolo"></h2><button type="button" id="chiudi">Chiudi</button></div><div id="finestraCorpo"></div></dialog>
+<dialog id="finestra" aria-labelledby="finestraTitolo"><div class="finestra-testa"><h2 id="finestraTitolo"></h2><button type="button" id="chiudi">Chiudi</button></div><div id="finestraCorpo"></div></dialog>
 <script src="tracce/indice.js"></script>
-<script src="controlli.js"></script>
+<script src="controlli.js?v=2"></script>
 <script src="motore-php.js"></script>
-<script src="percorso.js"></script>
+<script src="percorso.js?v=home15"></script>
 </body>
 </html>

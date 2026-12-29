@@ -1,0 +1,11 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>170 computer didattici</h3>
+<p>Per la didattica basta una rete /24, per esempio 192.168.20.0/24 con maschera 255.255.255.0: 254 indirizzi. Ne restano 83 liberi dopo il gateway. Per la banda i computer attivi insieme scendono, per esempio a 70: 70 × 2 = 140 Mbit/s.</p>
+<h3>La ADSL a 7 Mb/s come riserva</h3>
+<p>Il disegno non cambia. Durante un guasto il firewall lascia uscire solo gli uffici e il registro elettronico, e ferma il resto. Da casa la piattaforma non è utilizzabile.</p>
+<h3>La piattaforma nella rete didattica</h3>
+<p>Il firewall inoltra la porta 443 a un indirizzo della rete 192.168.20.0/23. I video dei laboratori non lo attraversano e il traffico è più leggero. Il rischio è maggiore: sul server si attiva un firewall, si aggiorna spesso il software e si controllano i registri. Verso gli uffici resta tutto bloccato.</p>
+<h3>Tutto ad agosto</h3>
+<p>I passaggi restano gli stessi, in due settimane. Si avvisa la segreteria e si tengono attive le vecchie ADSL fino a fine settembre: con le lezioni potrebbero comparire problemi che ad agosto non si vedono.</p>
+<h3>Una VLAN per ogni laboratorio</h3>
+<p>Ogni laboratorio ha una rete /27 con 30 indirizzi, per esempio 192.168.20.0/27, 192.168.20.32/27 e così via. Un problema in un laboratorio non raggiunge gli altri. Servono però più regole e più configurazioni.</p>

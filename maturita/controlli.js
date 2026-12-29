@@ -112,13 +112,21 @@
       const t = a * 12 + m - 1 + n * mesi, a2 = Math.floor(t / 12), m2 = t % 12 + 1;
       return scrivi(a2, m2, Math.min(g, ultimo(a2, m2)));
     };
+    // Data e ora in secondi, oppure solo un’ora «HH:MM:SS» (anche oltre le 24, come in MySQL).
+    const secondi = x => { const d = /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d):(\d\d)(?::(\d\d))?)?/.exec(x ?? ''); return d && Date.parse(d[1] + 'T00:00:00Z') / 1000 + 3600 * (d[2] || 0) + 60 * (d[3] || 0) + +(d[4] || 0); };
+    const orario = x => { const o = /(?:^|[ T])(-?)(\d+):(\d\d)(?::(\d\d))?/.exec(x ?? ''); return o && (o[1] ? -1 : 1) * (3600 * o[2] + 60 * o[3] + +(o[4] || 0)); };
+    const inOre = s => { if (s == null) return null; const a = Math.abs(Math.trunc(s)); return `${s < 0 ? '-' : ''}${due(Math.floor(a / 3600))}:${due(Math.floor(a / 60) % 60)}:${due(a % 60)}`; };
+    const scarto = (x, y) => { const [a, b] = secondi(x) != null && secondi(y) != null ? [secondi(x), secondi(y)] : [orario(x), orario(y)]; return a == null || b == null ? null : a - b; };
     const pezzo = i => x => parti(x)?.[i] ?? null, numero = x => { const p = parti(x); return p && Date.UTC(p[0], p[1] - 1, p[2]) / 864e5; };
     const f = {
       CURDATE: () => giorno, YEAR: pezzo(0), MONTH: pezzo(1), DAY: pezzo(2),
       DATE_SUB: (x, n, u) => sposta(x, -n, u), DATE_ADD: (x, n, u) => sposta(x, n, u),
       DATEDIFF: (x, y) => numero(x) == null || numero(y) == null ? null : numero(x) - numero(y),
       LAST_DAY: x => { const p = parti(x); return p && scrivi(p[0], p[1], ultimo(p[0], p[1])); },
+      HOUR: x => { const o = orario(x); return o == null ? null : Math.floor(Math.abs(o) / 3600); }, MINUTE: x => { const o = orario(x); return o == null ? null : Math.floor(Math.abs(o) / 60) % 60; },
+      TIMEDIFF: (x, y) => inOre(scarto(x, y)), TIME_TO_SEC: orario, SEC_TO_TIME: inOre, UNIX_TIMESTAMP: secondi,
       TIMESTAMPDIFF: (u, x, y) => {
+        const passo = { SECOND: 1, MINUTE: 60, HOUR: 3600 }[u], s = passo && scarto(y, x); if (passo) return s == null ? null : Math.trunc(s / passo);
         const a = parti(x), b = parti(y); if (!a || !b) return null;
         const g = numero(y) - numero(x), mesi = Math.trunc((b[0] - a[0]) * 12 + b[1] - a[1] + (b[2] - a[2]) / 100);
         return { DAY: g, WEEK: Math.trunc(g / 7), MONTH: mesi, YEAR: Math.trunc(mesi / 12) }[u] ?? null;
@@ -310,7 +318,7 @@
 
   /* ---------- PHP ---------- */
   // Le richieste da fare alla pagina dello studente, ognuna con il proprio database appena creato.
-  const richiestePhp = (traccia, casi) => casi.map(c => ({ get: c.get, post: c.post, sessione: c.sessione,
+  const richiestePhp = (traccia, casi) => casi.map(c => ({ get: c.get, post: c.post, sessione: c.sessione, controllo: c.controllo,
     sql: [traccia.schemaSql, soluzioneTabelle(traccia), traccia.datiQuery, c.variante ? traccia.varianteSql : '', c.sql || ''].join('\n') }));
 
   // Nomi di tabelle e colonne, letti dai CREATE TABLE della soluzione di riferimento.
@@ -359,6 +367,11 @@
       if (f.interrotta) return no(chi + spiegaPhp(grave));
       // Un dato ricevuto non deve mai arrivare al database come pezzo di comando.
       if (c.attacco && f.errori.some(e => /syntax error|unrecognized token|incomplete input/.test(e.m) && /SQL/i.test(e.m + (e.tipo || '')))) return no(c.m);
+      // Che cosa è rimasto nel database dopo la pagina: `controllo` è la query, `atteso` le sue righe.
+      if (c.controllo) {
+        if (grave) return no(c.gestisci ? c.m : chi + spiegaPhp(grave));
+        if (JSON.stringify(f.db) !== JSON.stringify(c.atteso)) return no(f.errori.length ? chi + spiegaPhp(f.errori[0]) : c.m);
+      }
       if (c.cerca) {
         if (grave) return no(chi + spiegaPhp(grave));
         if (f.codice >= 400 || c.cerca.some(p => !f.corpo.toLowerCase().includes(p.toLowerCase()))) return no(c.m);
@@ -374,6 +387,7 @@
         if (r === 'facoltative' && att.messaggi.facoltative) consigli.push(att.messaggi.facoltative);
       }
       if ((c.vieta || []).some(p => parola(t, p) >= 0)) return no(c.m);
+      if ((c.vietaCodice || []).some(p => f.corpo.includes(p))) return no(c.m); // anche dentro i tag: nomi di file, collegamenti
       if (c.grezzo && f.corpo.includes(c.grezzo)) consigli.push(c.m);
       if (c.rifiuta && f.codice === 200 && !grave) consigli.push(c.rifiuta);
       if (f.errori.length && !c.attacco) consigli.push(chi + spiegaPhp(f.errori[0]));

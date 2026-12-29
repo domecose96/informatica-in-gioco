@@ -1,0 +1,21 @@
+<p>Ecco i comandi, con la sintassi dei router Cisco. Si scrivono sull’apparato che fa da gateway alle VLAN: ha già l’indirizzo 192.168.10.1 nella VLAN 10 e 192.168.20.1 nella VLAN 20.</p>
+<pre>! indirizzi da non assegnare: gateway, stampanti e apparati fissi
+ip dhcp excluded-address 192.168.10.1 192.168.10.19
+ip dhcp excluded-address 192.168.20.1 192.168.20.19
+
+! VLAN 10, uffici: prestito di 8 giorni
+ip dhcp pool UFFICI
+ network 192.168.10.0 255.255.255.192
+ default-router 192.168.10.1
+ dns-server 192.168.40.2
+ lease 8
+
+! VLAN 20, didattica: prestito di 0 giorni e 12 ore
+ip dhcp pool DIDATTICA
+ network 192.168.20.0 255.255.254.0
+ default-router 192.168.20.1
+ dns-server 192.168.40.2
+ lease 0 12</pre>
+<p><b>Che cosa assegna.</b> Con <code>network</code> si indica tutta la rete, e gli indirizzi esclusi si tolgono prima. Agli uffici restano quelli da 192.168.10.20 a 192.168.10.62, alla didattica quelli da 192.168.20.20 a 192.168.21.254. Le stampanti hanno un indirizzo fisso tra quelli esclusi, per esempio 192.168.10.5. Con <code>show ip dhcp binding</code> si controllano gli indirizzi già assegnati.</p>
+<p><b>Come funziona.</b> Il computer invia a tutti un messaggio DISCOVER. Il server risponde con OFFER, che contiene un indirizzo libero. Il computer lo chiede con REQUEST e il server conferma con ACK. I primi messaggi sono broadcast, quindi non escono dalla VLAN: per questo il server deve essere presente in ogni VLAN, oppure serve un inoltro (DHCP relay), che su Cisco si attiva con <code>ip helper-address</code>.</p>
+<p><b>La sicurezza.</b> Uno studente potrebbe accendere un proprio server DHCP e mandare i computer verso un gateway falso. Con il DHCP snooping lo switch accetta le risposte solo dalla porta del server vero.</p>

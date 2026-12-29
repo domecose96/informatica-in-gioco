@@ -1,0 +1,73 @@
+<h3>I. Pagina dei progetti ancora aperti</h3>
+<p>È la pagina progetti.php del capitolo precedente. Nella risposta conviene spiegare tre scelte: perché le condizioni sono due, perché si usa LEFT JOIN (un progetto senza donazioni è proprio uno di quelli che ne cercano) e perché non compaiono i nomi.</p>
+<h3>II. Ruoli e livelli di accesso</h3>
+<p><b>Che cosa può fare ogni ruolo.</b></p>
+<table><tbody>
+<tr><td><b>Utente generico</b></td><td>Legge i progetti, il numero di donazioni e l’importo raggiunto. Non serve il login.</td></tr>
+<tr><td><b>Donatore</b></td><td>Fa donazioni, vede le proprie, modifica i propri dati, partecipa alle funzioni social.</td></tr>
+<tr><td><b>Onlus</b></td><td>Pubblica e aggiorna i propri progetti, vede le donazioni ricevute dai propri progetti, segna le restituzioni.</td></tr>
+<tr><td><b>Operatore di DonateFor</b></td><td>Verifica le Onlus, sospende un progetto, aiuta gli utenti. Vede i dati necessari al suo lavoro.</td></tr>
+</tbody></table>
+<p>Il principio è quello del <b>minimo privilegio</b>: ognuno ha solo i permessi che gli servono.</p>
+<p><b>Nell’applicazione.</b> L’accesso avviene con email e password, conservata solo come hash. Per operatori e Onlus si aggiunge un secondo fattore. Dopo il login, codice e ruolo dell’utente stanno nella sessione, sul server. Ogni pagina controlla due cose: il ruolo, e che i dati richiesti siano proprio di chi li chiede. Una Onlus non deve vedere le donazioni di un’altra cambiando un numero nell’indirizzo.</p>
+<pre>&lt;?php
+session_start();
+if (($_SESSION['ruolo'] ?? '') !== 'onlus') {
+    http_response_code(403);
+    exit('Accesso negato');
+}
+// solo i progetti della Onlus che ha fatto il login
+$query = $pdo-&gt;prepare('SELECT d.data_pagamento, d.importo
+    FROM donazione d
+    JOIN progetto p ON p.id_progetto = d.id_progetto
+    WHERE p.id_progetto = ? AND p.id_onlus = ?');
+$query-&gt;execute([$idProgetto, $_SESSION['id_onlus']]);</pre>
+<p><b>Nel database.</b> L’applicazione usa utenti diversi, con permessi diversi. Una vista mostra solo i dati pubblici, già senza nomi:</p>
+<pre>CREATE VIEW vetrina AS
+SELECT p.id_progetto, p.titolo, p.importo_richiesto,
+       COUNT(d.id_donazione) AS numero,
+       COALESCE(SUM(d.importo), 0) AS raccolto
+FROM progetto p
+LEFT JOIN donazione d ON d.id_progetto = p.id_progetto
+GROUP BY p.id_progetto, p.titolo, p.importo_richiesto;
+
+CREATE USER 'sito_pubblico'@'localhost' IDENTIFIED BY 'da_scegliere';
+GRANT SELECT ON donatefor.vetrina TO 'sito_pubblico'@'localhost';</pre>
+<p>Così, anche se una pagina pubblica avesse un errore, da quel collegamento non si potrebbero leggere i donatori. Gli accessi degli operatori vengono registrati, per sapere chi ha visto che cosa.</p>
+<h3>III. Integrità e disponibilità dei dati pubblici</h3>
+<p><b>I due obiettivi.</b> Integrità: i dati non vengono alterati, per errore o apposta, e se succede ce ne si accorge. Disponibilità: chi ha diritto ai dati li trova quando servono, anche dopo un guasto e anche dopo molti anni.</p>
+<p><b>Per l’integrità:</b></p>
+<ul>
+<li><b>Vincoli e transazioni</b> nel database: un’operazione si completa tutta o viene annullata.</li>
+<li><b>Impronta (hash)</b> dei documenti: se cambia anche una sola lettera, l’impronta è diversa.</li>
+<li><b>Firma digitale e marca temporale:</b> dimostrano chi ha firmato, che il documento non è cambiato e che esisteva a una certa data.</li>
+<li><b>Permessi e registri degli accessi:</b> solo chi è autorizzato può modificare, e resta traccia.</li>
+</ul>
+<p><b>Per la disponibilità:</b></p>
+<ul>
+<li><b>Ridondanza:</b> dischi in RAID, server e linee doppi, gruppi di continuità.</li>
+<li><b>Copie di sicurezza:</b> almeno tre copie, su due supporti diversi, una in un altro luogo. Vanno provate, perché una copia che non si riesce a ripristinare non serve.</li>
+<li><b>Ripristino dopo un disastro:</b> un secondo centro dati e un piano che dice in quanto tempo ripartire e quanti dati si accetta di perdere.</li>
+<li><b>Formati aperti</b> per la conservazione, come PDF/A: un file deve essere leggibile anche quando il programma che lo ha creato non esiste più.</li>
+</ul>
+<p>Un disco in RAID non sostituisce la copia di sicurezza: se un file viene cancellato per errore, sparisce da tutti i dischi insieme.</p>
+<p><b>Le norme.</b></p>
+<ul>
+<li><b>Codice dell’amministrazione digitale</b> (d.lgs. 82/2005): dà valore ai documenti informatici e chiede alle amministrazioni di gestirli e conservarli in modo sicuro.</li>
+<li><b>Regole tecniche sulla conservazione:</b> nel 2018 erano in un decreto del 2013. Oggi ci sono le Linee guida dell’AgID sui documenti informatici.</li>
+<li><b>GDPR</b> (regolamento UE 2016/679): per i dati personali chiede misure adeguate al rischio, tra cui integrità, disponibilità e capacità di ripristino. Alcune violazioni vanno comunicate al Garante entro 72 ore.</li>
+</ul>
+<h3>IV. Industria 4.0 e sistemi ERP</h3>
+<p><b>Che cos’è un ERP.</b> È un sistema che gestisce tutti i processi dell’azienda (acquisti, magazzino, produzione, vendite, contabilità, personale) con moduli diversi e una <b>base di dati unica</b>.</p>
+<p><b>Il problema.</b> Nella fabbrica connessa, macchine e sensori producono dati in continuazione. Se ogni reparto ha il suo programma, quei dati restano separati, si ripetono e non coincidono. L’azienda ha molti numeri e poche informazioni.</p>
+<p><b>Perché investire in un ERP.</b></p>
+<ul>
+<li><b>Un dato si scrive una volta sola.</b> Quando la macchina finisce un pezzo, il magazzino lo vede subito e nessuno lo ricopia.</li>
+<li><b>I processi si collegano.</b> Un ordine del cliente fa partire da solo la verifica delle scorte, l’acquisto del materiale e il piano di produzione.</li>
+<li><b>Si decide prima e meglio.</b> La direzione vede costi, ritardi e vendite di oggi, non quelli del mese scorso.</li>
+<li><b>Meno scorte e meno fermi.</b> Se i dati dei sensori indicano un’usura, la manutenzione si pianifica prima del guasto.</li>
+<li><b>Fornitori e clienti entrano nel processo.</b> Ordini e consegne si scambiano in automatico lungo tutta la filiera.</li>
+<li><b>Tracciabilità.</b> Di ogni prodotto si sa con quali materiali e su quale macchina è stato fatto.</li>
+</ul>
+<p><b>Un esempio.</b> Una fabbrica di serramenti riceve un ordine dal sito. L’ERP controlla il magazzino, ordina il vetro che manca e assegna il lavoro alla macchina libera. I sensori segnalano l’avanzamento, il cliente riceve la data di consegna e la fattura parte quando il camion esce.</p>
+<p><b>I limiti.</b> Un ERP costa, richiede mesi di preparazione e costringe a rivedere il modo di lavorare. Se tutto dipende da un solo sistema, sicurezza e copie dei dati diventano ancora più importanti. Le soluzioni in cloud riducono la spesa iniziale, quindi sono adatte anche alle imprese piccole.</p>

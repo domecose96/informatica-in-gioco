@@ -1,0 +1,8 @@
+<h3>Un messaggio del palmare</h3>
+<pre>POST /api/v1/passaggi HTTP/1.1
+Host: api.fastdelivery.example
+Authorization: Bearer (chiave del palmare)
+Content-Type: application/json
+
+{ "id": "b7e1c9a0-52f4", "codice": "FD7K2M9QX4RTB", "sede": "CSR-MI", "verso": "ingresso", "ora": "2018-06-21T08:42:10+02:00" }</pre>
+<p>Il campo «id» è diverso per ogni lettura. Se la rete cade prima della risposta, il palmare invia di nuovo lo stesso messaggio: il server riconosce l’id e non registra il passaggio due volte. L’ora è quella della lettura, non quella dell’invio.</p>

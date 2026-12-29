@@ -1,0 +1,13 @@
+<p>Queste scelte sono accettabili quanto le nostre, se le motivi tra le ipotesi. Ecco che cosa cambia nel resto della soluzione.</p>
+<h3>Venti cantieri insieme</h3>
+<p>La banda di un cantiere non cambia. Quella della sede diventa 8 × 20 = 160 Mbit/s, circa 210 con il margine. Una linea in fibra la regge, ma se si ferma si bloccano venti cantieri: serve una seconda linea di riserva anche in sede. Per gli indirizzi non cambia niente: il secondo numero arriva fino a 10.20.0.0.</p>
+<h3>Cantieri lunghi, in zone con la fibra</h3>
+<p>La linea principale è la fibra e il 5G diventa la riserva. Nelle prime settimane, finché la fibra non è attiva, si lavora con il 5G. Il resto del progetto resta uguale.</p>
+<h3>Scansioni inviate subito</h3>
+<p>Le ore utili sono quelle di lavoro, circa 8. La banda di un cantiere sale a (32 + 4) × 8000 / (8 × 3600) = 10 Mbit/s, e quella della sede a 50. Inoltre gli invii si sovrappongono agli allarmi: la precedenza (QoS) diventa indispensabile.</p>
+<h3>Un solo cantiere tipo</h3>
+<p>I conti si fanno una volta sola, come qui. Con tre taglie si ripetono le stesse righe tre volte: cambiano solo le quantità di tablet, fotocamere e sensori. Per la sede si sommano i cantieri di ogni taglia.</p>
+<h3>Una rete unica nel cantiere</h3>
+<p>Basta una riga, per esempio 10.1.0.0/24 con gateway 10.1.0.1. Gli indirizzi bassi restano fissi per server, sirene e apparati, gli altri li dà il DHCP. Va però spiegato come si protegge il server degli allarmi, per esempio con un firewall attivo sul server stesso.</p>
+<h3>Senza gateway LoRa, o senza switch</h3>
+<p>I sensori si collegano in Wi-Fi all’access point e ricevono un indirizzo IP: entrano nella tabella, nella rete Allarmi. Le batterie durano meno. Senza switch gli apparati fissi si collegano alle porte del router: regge solo se sono pochi.</p>

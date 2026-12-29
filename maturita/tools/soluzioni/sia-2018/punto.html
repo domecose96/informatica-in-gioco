@@ -1,0 +1,24 @@
+Punto 1: i pagamenti on-line
+<p><b>Gli strumenti.</b> Per versare una donazione in modalità elettronica si possono usare tre strade.</p>
+<table><tbody>
+<tr><td><b>Carta di credito, debito o prepagata</b></td><td>Conferma immediata, molto diffusa. Ogni pagamento ha una commissione, che pesa sulle donazioni piccole.</td></tr>
+<tr><td><b>Portafoglio elettronico</b></td><td>Il donatore usa un account in cui ha già registrato la carta o il conto. È veloce, e il sito non vede i dati della carta.</td></tr>
+<tr><td><b>Bonifico</b></td><td>Adatto a importi alti. Quello ordinario arriva dopo uno o più giorni lavorativi: nel frattempo la donazione resta in attesa.</td></tr>
+</tbody></table>
+<p>Per DonateFor scegliamo carta e portafoglio elettronico per le donazioni comuni, e il bonifico per quelle alte.</p>
+<p><b>La sicurezza.</b> Una transazione è sicura se i dati restano riservati, non vengono modificati e chi paga è davvero il titolare.</p>
+<ul>
+<li><b>Riservatezza e integrità:</b> tutto il sito usa HTTPS, cioè HTTP sopra il protocollo TLS. Un certificato, firmato da un’autorità riconosciuta, dimostra che il sito è quello vero. Con le chiavi asimmetriche il browser e il server si accordano su una chiave simmetrica, che poi cifra i dati. TLS si accorge anche se un messaggio viene alterato.</li>
+<li><b>Dati della carta:</b> il portale non li chiede e non li conserva. Il donatore li scrive sulla pagina di un gestore dei pagamenti (payment gateway), che deve rispettare lo standard PCI DSS.</li>
+<li><b>Identità di chi paga:</b> la direttiva europea PSD2 prevede l’autenticazione forte. Servono almeno due elementi di tipo diverso: qualcosa che si sa (un PIN), qualcosa che si ha (il telefono), qualcosa che si è (l’impronta). Per le carte la conferma passa dalla banca, di solito con il sistema 3-D Secure.</li>
+<li><b>Frodi e contestazioni:</b> ogni operazione ha un codice unico e viene registrata con data e ora, così un pagamento non si conta due volte.</li>
+</ul>
+<p><b>L’esempio: Anna dona 50 euro al restauro.</b></p>
+<ol>
+<li>Anna accede al portale, sceglie il progetto e scrive 50.</li>
+<li>Il server controlla che la raccolta sia aperta e che 50 superi la soglia minima. Poi prepara un codice per l’operazione.</li>
+<li>Il browser passa alla pagina del gestore. Qui Anna inserisce la carta e conferma con l’app della banca.</li>
+<li>Il gestore chiede l’autorizzazione alla banca e manda l’esito al server di DonateFor con un messaggio firmato. Funziona anche se Anna ha chiuso il browser.</li>
+<li>Solo adesso il portale salva la donazione, con importo, modalità e data, e spedisce ad Anna la ricevuta.</li>
+</ol>
+<p>Se il progetto scade senza raggiungere l’importo, il rimborso usa lo stesso codice dell’operazione: il denaro torna sullo strumento usato da Anna, senza chiederle altri dati.</p>

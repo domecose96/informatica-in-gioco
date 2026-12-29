@@ -1,0 +1,65 @@
+<h3>I. Pagina con i like di un brano</h3>
+<p>È la pagina like.php del capitolo precedente. Nella risposta conviene spiegare tre scelte: perché si usa il codice e non il titolo, perché serve LEFT JOIN, e perché il valore ricevuto passa da una query preparata.</p>
+<h3>II. Brani con più artisti</h3>
+<p><b>Modello concettuale.</b> L’associazione «interpreta» tra ARTISTA e BRANO oggi è (0,N) e (1,1). Dalla parte di BRANO diventa (1,N): un brano ha almeno un artista, e può averne molti. Se interessa sapere chi è il principale e chi è l’ospite, l’associazione riceve l’attributo <b>ruolo</b>.</p>
+<p><b>Modello logico.</b> L’associazione è ora molti a molti. La colonna id_artista si toglie da BRANO e nasce INTERPRETAZIONE(<b><i>id_brano</i>, <i>id_artista</i></b>, ruolo). I dati già presenti si spostano prima di togliere la colonna:</p>
+<pre>CREATE TABLE interpretazione (
+  id_brano INT NOT NULL,
+  id_artista INT NOT NULL,
+  ruolo VARCHAR(20) NOT NULL DEFAULT 'principale',
+  PRIMARY KEY (id_brano, id_artista),
+  FOREIGN KEY (id_brano) REFERENCES brano(id_brano),
+  FOREIGN KEY (id_artista) REFERENCES artista(id_artista)
+);
+INSERT INTO interpretazione (id_brano, id_artista)
+SELECT id_brano, id_artista FROM brano;</pre>
+<p>Poi si elimina da brano la chiave esterna, e con lei la colonna.</p>
+<p><b>E gli album?</b> Restano di un solo artista. Il vincolo però cambia: l’artista dell’album deve essere uno degli interpreti di ogni suo brano, non più l’unico.</p>
+<p><b>La query b.</b> Con un collegamento in più ogni brano compare una volta per ogni artista. Per avere una riga sola si uniscono i nomi:</p>
+<pre>SELECT b.titolo, b.data_pubblicazione,
+       GROUP_CONCAT(a.nome ORDER BY a.nome SEPARATOR ', ') AS artisti
+FROM brano b
+JOIN genere g ON g.id_genere = b.id_genere
+JOIN interpretazione i ON i.id_brano = b.id_brano
+JOIN artista a ON a.id_artista = i.id_artista
+WHERE g.nome = 'pop'
+  AND YEAR(b.data_pubblicazione) = YEAR(CURDATE())
+GROUP BY b.id_brano, b.titolo, b.data_pubblicazione
+ORDER BY b.data_pubblicazione;</pre>
+<p>GROUP_CONCAT è di MySQL e MariaDB. Senza questa funzione si può tenere una riga per ogni coppia brano e artista, e dirlo nella risposta.</p>
+<h3>III. Lavoro da remoto in sicurezza</h3>
+<p><b>Il problema.</b> I documenti riservati stanno sui server interni. Chi lavora da casa usa una rete che l’azienda non controlla, forse un computer condiviso, e può essere ingannato da un’email falsa.</p>
+<p><b>Scenario 1: VPN verso la rete aziendale.</b> Il computer del lavoratore apre un tunnel cifrato, per esempio con IPsec o TLS, fino al firewall dell’azienda. Da quel momento lavora come se fosse in ufficio. Costa poco e usa i server che ci sono già. Il limite: se il computer di casa è infetto, il problema entra nella rete. I permessi vanno quindi ristretti ai soli server necessari.</p>
+<p><b>Scenario 2: desktop remoto o virtuale.</b> Il lavoratore vede sullo schermo un computer che si trova in azienda. Viaggiano solo immagini, tastiera e mouse: i documenti non escono mai. È la soluzione più adatta ai dati riservati. Richiede però server potenti e una connessione stabile.</p>
+<p><b>Scenario 3: applicazioni in cloud.</b> Documenti e programmi si aprono dal browser, con HTTPS. Si lavora ovunque e non c’è una rete da raggiungere. In cambio i dati stanno presso un fornitore: contano il contratto, il luogo dei server e la cifratura.</p>
+<table><tbody>
+<tr><td><b>VPN</b></td><td>Adatta a pochi lavoratori e a server interni già pronti.</td></tr>
+<tr><td><b>Desktop virtuale</b></td><td>Adatto a chi tratta i documenti più riservati.</td></tr>
+<tr><td><b>Cloud</b></td><td>Adatto alla collaborazione su documenti meno delicati.</td></tr>
+</tbody></table>
+<p><b>Misure comuni a tutti gli scenari.</b></p>
+<ul>
+<li>accesso con due fattori, perché una password si può rubare;</li>
+<li>computer forniti e aggiornati dall’azienda, con disco cifrato e possibilità di cancellarli a distanza;</li>
+<li>permessi minimi: ognuno vede solo ciò che gli serve;</li>
+<li>registro degli accessi e avvisi per comportamenti strani, come un accesso da due Paesi nella stessa ora;</li>
+<li>copie di sicurezza e formazione dei lavoratori.</li>
+</ul>
+<p>Per i dati personali vale il GDPR, che chiede misure adeguate al rischio. Per questa azienda proponiamo il desktop virtuale per chi usa i documenti riservati e la VPN, con accesso limitato, per gli altri.</p>
+<h3>IV. Documento elettronico</h3>
+<p><b>Integrità.</b> Il documento deve restare uguale a quando è stato registrato, e ogni modifica si deve vedere.</p>
+<ul>
+<li><b>Impronta (hash):</b> una funzione come SHA-256 calcola un codice dal contenuto. Se cambia una sola lettera, il codice è diverso. L’impronta si salva insieme al documento e si ricalcola per controllarlo.</li>
+<li><b>Firma digitale:</b> l’impronta viene firmata con la chiave privata dell’autore. Chi ha la chiave pubblica verifica due cose: chi ha firmato e che il testo non è cambiato.</li>
+<li><b>Marca temporale:</b> dimostra che il documento esisteva a una certa data.</li>
+<li><b>Versioni:</b> una modifica crea una nuova versione, senza cancellare la precedente.</li>
+</ul>
+<p><b>Sicurezza.</b></p>
+<ul>
+<li><b>Riservatezza:</b> accesso con credenziali personali e permessi per ruolo. Documenti cifrati sia sul disco sia durante la trasmissione, con TLS.</li>
+<li><b>Tracciabilità:</b> un registro, che nessuno può modificare, dice chi ha aperto o cambiato un documento e quando.</li>
+<li><b>Disponibilità:</b> copie in luoghi diversi, prove di ripristino, server ridondanti.</li>
+</ul>
+<p><b>Ritrovare e conservare.</b> Un documento che non si trova è come perso. A ognuno si associano dei <b>metadati</b>: numero di protocollo, data, oggetto, autore, fascicolo. Per la conservazione negli anni si usano formati aperti, come PDF/A, e un sistema di conservazione che ne garantisce autenticità, integrità, affidabilità, leggibilità e reperibilità.</p>
+<p><b>Le norme.</b> Il Codice dell’amministrazione digitale (d.lgs. 82/2005) dà valore al documento informatico. Il regolamento europeo eIDAS (910/2014) definisce il documento elettronico e le firme. Le Linee guida dell’AgID spiegano come formare, gestire e conservare i documenti. Se ci sono dati personali si applica anche il GDPR.</p>
+<p><b>Un esempio.</b> Un cittadino invia una domanda al Comune. Il sistema calcola l’impronta, assegna il numero di protocollo e la mette nel fascicolo. L’impiegato la legge con le sue credenziali, il dirigente firma la risposta, e tutto passa in conservazione. Anni dopo si può dimostrare che nulla è cambiato.</p>

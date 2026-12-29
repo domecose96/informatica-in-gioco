@@ -1,0 +1,12 @@
+<h3>La regola in poche righe</h3>
+<p>La tabella delle tariffe diventa una funzione, chiamata prima di ogni pagina. Nelle altre pagine non si ripetono i controlli:</p>
+<pre>function pagina_avanzata(PDO $pdo, array $biglietto, int $poi): bool {
+    if ($biglietto['tariffa'] === 'piena') return true;
+    if ($biglietto['tariffa'] === 'base') return false;
+    // Intermedia: solo se il POI è uno dei tre scelti
+    $query = $pdo-&gt;prepare('SELECT COUNT(*) FROM scelta
+        WHERE id_biglietto = ? AND id_poi = ?');
+    $query-&gt;execute([$biglietto['id_biglietto'], $poi]);
+    return $query-&gt;fetchColumn() &gt; 0;
+}</pre>
+<p>Se in futuro si aggiunge una tariffa, per esempio per le famiglie, si cambia un punto solo.</p>

@@ -1,0 +1,118 @@
+<h3>Quesito I: lo stato della spedizione</h3>
+<p><b>Schema concettuale.</b> Le entità sono SPEDIZIONE, SEDE e PASSAGGIO.</p>
+<table><thead><tr><th>Associazione</th><th>Cardinalità</th><th>Perché</th></tr></thead><tbody>
+<tr><td><b>SPEDIZIONE compie PASSAGGIO</b></td><td>(0, N) e (1, 1)</td><td>Appena creata, una spedizione non ha ancora passaggi. Ogni passaggio è di una sola spedizione.</td></tr>
+<tr><td><b>PASSAGGIO avviene in SEDE</b></td><td>(1, 1) e (0, N)</td><td>Un passaggio avviene in una sola sede, una sede ne registra molti.</td></tr>
+<tr><td><b>SEDE dipende da SEDE</b></td><td>(0, 1) e (0, N)</td><td>Ogni SO ha un solo CSR di riferimento, un CSR ne serve molte. Un CSR non dipende da nessuno.</td></tr>
+</tbody></table>
+<p>Vincoli che il disegno non mostra: l’uscita viene dopo l’ingresso, una SO dipende solo da una sede di tipo CSR, e la firma esiste solo se la spedizione è consegnata.</p>
+<p><b>Modello logico.</b> In grassetto le chiavi primarie, in corsivo le chiavi esterne.</p>
+<ul><li>SEDE (<b>id_sede</b>, nome, citta, tipo, <i>id_csr</i>)</li><li>SPEDIZIONE (<b>codice</b>, data_richiesta, mittente, destinatario, indirizzo_consegna, data_ritiro, data_consegna, file_firma)</li><li>PASSAGGIO (<b>id_passaggio</b>, <i>codice</i>, <i>id_sede</i>, ingresso, uscita)</li></ul>
+<p>Il quesito non chiede le tabelle: qui ci sono per provare la pagina sul tuo computer.</p><pre>CREATE TABLE sede (
+  id_sede INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(60) NOT NULL,
+  citta VARCHAR(60) NOT NULL,
+  tipo ENUM('SO', 'CSR') NOT NULL,
+  id_csr INT NULL,
+  FOREIGN KEY (id_csr) REFERENCES sede(id_sede)
+);</pre><pre>CREATE TABLE spedizione (
+  codice CHAR(13) PRIMARY KEY,
+  data_richiesta DATETIME NOT NULL,
+  mittente VARCHAR(100) NOT NULL,
+  destinatario VARCHAR(100) NOT NULL,
+  indirizzo_consegna VARCHAR(200) NOT NULL,
+  data_ritiro DATETIME NULL,
+  data_consegna DATETIME NULL,
+  file_firma VARCHAR(200) NULL
+);</pre><pre>CREATE TABLE passaggio (
+  id_passaggio INT AUTO_INCREMENT PRIMARY KEY,
+  codice CHAR(13) NOT NULL,
+  id_sede INT NOT NULL,
+  ingresso DATETIME NOT NULL,
+  uscita DATETIME NULL,
+  FOREIGN KEY (codice) REFERENCES spedizione(codice),
+  FOREIGN KEY (id_sede) REFERENCES sede(id_sede)
+);</pre>
+<p><b>Le pagine.</b> Ne basta una: il modulo con il codice e, sotto, lo stato e l’elenco delle sedi. Nomi, indirizzi e firma non compaiono, perché la pagina è aperta a tutti.</p>
+<pre>&lt;?php
+$pdo = new PDO('mysql:host=localhost;dbname=fastdelivery;charset=utf8mb4', 'sito', getenv('DB_PASSWORD'),
+               [PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION]);
+$codice = strtoupper(trim($_GET['codice'] ?? ''));
+$spedizione = null;
+$passaggi = [];
+
+if (preg_match('/^[A-Z0-9]{13}$/', $codice)) {
+    $q = $pdo-&gt;prepare('SELECT data_ritiro, data_consegna FROM spedizione WHERE codice = ?');
+    $q-&gt;execute([$codice]);
+    $spedizione = $q-&gt;fetch(PDO::FETCH_ASSOC);
+
+    $q = $pdo-&gt;prepare('SELECT s.tipo, s.citta, p.ingresso, p.uscita
+                        FROM passaggio p JOIN sede s ON s.id_sede = p.id_sede
+                        WHERE p.codice = ? ORDER BY p.ingresso');
+    $q-&gt;execute([$codice]);
+    $passaggi = $q-&gt;fetchAll(PDO::FETCH_ASSOC);
+}
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang="it"&gt;
+&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;Dov’è il mio pacco&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;form&gt;
+  &lt;label&gt;Codice della spedizione &lt;input name="codice" value="&lt;?= htmlspecialchars($codice) ?&gt;" required&gt;&lt;/label&gt;
+  &lt;button&gt;Cerca&lt;/button&gt;
+&lt;/form&gt;
+&lt;?php if ($codice !== '' &amp;&amp; !$spedizione): ?&gt;
+  &lt;p&gt;Nessuna spedizione con questo codice.&lt;/p&gt;
+&lt;?php elseif ($spedizione): ?&gt;
+  &lt;h1&gt;Spedizione &lt;?= htmlspecialchars($codice) ?&gt;&lt;/h1&gt;
+  &lt;?php if ($spedizione['data_consegna']): ?&gt;
+    &lt;p&gt;Consegnata il &lt;?= date('d/m/Y H:i', strtotime($spedizione['data_consegna'])) ?&gt;.&lt;/p&gt;
+  &lt;?php else: ?&gt;
+    &lt;p&gt;&lt;?= $spedizione['data_ritiro'] ? 'In viaggio.' : 'In attesa del ritiro.' ?&gt;&lt;/p&gt;
+  &lt;?php endif; ?&gt;
+  &lt;table&gt;
+    &lt;tr&gt;&lt;th&gt;Sede&lt;/th&gt;&lt;th&gt;Ingresso&lt;/th&gt;&lt;th&gt;Uscita&lt;/th&gt;&lt;/tr&gt;
+    &lt;?php foreach ($passaggi as $p): ?&gt;
+      &lt;tr&gt;
+        &lt;td&gt;&lt;?= htmlspecialchars($p['tipo'] . ' ' . $p['citta']) ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= date('d/m/Y H:i', strtotime($p['ingresso'])) ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= $p['uscita'] ? date('d/m/Y H:i', strtotime($p['uscita'])) : 'ancora qui' ?&gt;&lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;?php endforeach; ?&gt;
+  &lt;/table&gt;
+&lt;?php endif; ?&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+<p>La query preparata impedisce che il codice scritto nel modulo diventi un comando SQL. La funzione <code>htmlspecialchars</code> impedisce che diventi codice della pagina.</p>
+<h3>Quesito II: gli automezzi in tempo reale</h3>
+<p><b>La posizione.</b> Un localizzatore collegato alla corrente del mezzo riceve i segnali dei satelliti (GPS e Galileo) e calcola le coordinate, con un errore di pochi metri. In galleria il segnale manca: si stima la posizione con velocità e direzione, oppure si aspetta. In alternativa si può usare il palmare del trasportatore: costa meno, ma si scarica e può restare in sede.</p>
+<p><b>La trasmissione.</b> La rete mobile 4G o 5G è la scelta normale. NB-IoT consuma poco ma è adatto a pochi dati e a oggetti quasi fermi. Il satellite copre anche le zone isolate, a un costo più alto.</p>
+<p><b>Il protocollo.</b></p>
+<table><thead><tr><th>Protocollo</th><th>Come funziona</th><th>Quando conviene</th></tr></thead><tbody>
+<tr><td><b>MQTT su TLS</b></td><td>Il mezzo pubblica la posizione su un argomento, per esempio mezzi/AB123CD/posizione. Un broker la passa a chi si è iscritto.</td><td>Messaggi piccoli e frequenti, rete instabile. È la nostra scelta.</td></tr>
+<tr><td><b>HTTPS</b></td><td>Il mezzo invia una richiesta per ogni posizione.</td><td>Pochi invii: ogni messaggio porta con sé intestazioni più pesanti.</td></tr>
+<tr><td><b>WebSocket</b></td><td>La connessione resta aperta e il server invia quando vuole.</td><td>Tra il server e la mappa nella centrale operativa.</td></tr>
+</tbody></table>
+<p><b>Un esempio.</b> Ogni mezzo invia ogni 30 secondi circa 200 byte con targa, ora, coordinate e velocità. In 8 ore sono 960 messaggi, circa 190 kB al giorno. MQTT ha tre livelli di garanzia: per la posizione basta il livello 0, perché dopo 30 secondi ne arriva un’altra. Per un allarme si usa il livello 1, che ripete l’invio finché non riceve conferma.</p>
+<p><b>La privacy.</b> La posizione del mezzo è anche quella di chi guida. Servono uno scopo preciso, un’informativa e un accordo sindacale o un’autorizzazione, come chiede l’articolo 4 dello Statuto dei lavoratori. Fuori dall’orario di lavoro il localizzatore non trasmette.</p>
+<h3>Quesito III: cluster e virtualizzazione</h3>
+<p><b>Cluster.</b> Più computer lavorano insieme e all’esterno sembrano uno solo. Può servire a tre scopi: continuare durante un guasto (alta disponibilità), dividere le richieste (bilanciamento del carico), sommare la potenza di calcolo. In un cluster attivo-passivo un nodo lavora e l’altro aspetta, controllando con un segnale periodico (heartbeat) che il primo risponda. In un cluster attivo-attivo lavorano tutti.</p>
+<p><b>Virtualizzazione.</b> Un programma, l’hypervisor, divide un computer fisico in più macchine virtuali, ognuna con il suo sistema operativo. L’hypervisor di tipo 1 lavora direttamente sull’hardware ed è adatto ai server. Quello di tipo 2 è un programma sopra un sistema operativo, utile per studiare e provare. I container sono più leggeri: condividono il nucleo del sistema operativo e isolano solo i programmi.</p>
+<table><thead><tr><th></th><th>Vantaggi</th><th>Svantaggi</th></tr></thead><tbody>
+<tr><td><b>Cluster</b></td><td>Il servizio continua durante un guasto. Si cresce aggiungendo nodi. La manutenzione si fa un nodo alla volta.</td><td>Servono più macchine. La configurazione è difficile. Se i nodi non si vedono più tra loro, tutti possono credersi il principale (split brain): per questo i nodi sono spesso in numero dispari.</td></tr>
+<tr><td><b>Virtualizzazione</b></td><td>L’hardware si usa meglio. Una macchina virtuale si copia, si sposta e si ripristina in fretta. I servizi restano separati.</td><td>Se si ferma il computer fisico si fermano tutte le macchine virtuali. Si perde un po’ di velocità. L’hypervisor va protetto e aggiornato, perché controlla tutto.</td></tr>
+</tbody></table>
+<p><b>Esempio.</b> Le due tecniche si usano insieme. Tre server fisici formano un cluster e ospitano le macchine virtuali di FastDelivery: due server web, il database e il gestionale. Se un server fisico si rompe, le sue macchine virtuali ripartono sugli altri due in pochi minuti.</p>
+<h3>Quesito IV: la sicurezza delle email</h3>
+<table><thead><tr><th>Minaccia</th><th>Che cosa succede</th><th>Rimedio</th></tr></thead><tbody>
+<tr><td><b>Intercettazione</b></td><td>Qualcuno legge il messaggio in viaggio o sul server.</td><td>TLS protegge ogni tratto. S/MIME o OpenPGP cifrano dal mittente al destinatario.</td></tr>
+<tr><td><b>Mittente falso</b></td><td>L’indirizzo del mittente si può scrivere a piacere (spoofing).</td><td>SPF, DKIM e DMARC controllano il dominio. La firma digitale garantisce la persona.</td></tr>
+<tr><td><b>Phishing</b></td><td>Un messaggio finto chiede password o pagamenti.</td><td>Filtri, formazione e autenticazione a due fattori.</td></tr>
+<tr><td><b>Allegati infetti</b></td><td>Un documento installa un virus o un ransomware.</td><td>Antivirus sul server, blocco dei file eseguibili, backup.</td></tr>
+<tr><td><b>Messaggio modificato</b></td><td>Il testo cambia durante il viaggio, per esempio un IBAN.</td><td>Firma digitale: se il testo cambia la firma non è più valida.</td></tr>
+<tr><td><b>Spam</b></td><td>Messaggi inutili riempiono la casella.</td><td>Filtri ed elenchi di mittenti bloccati.</td></tr>
+</tbody></table>
+<p><b>I protocolli.</b> SMTP, IMAP e POP3 sono nati senza cifratura. Con TLS si usano la porta 465 o la 587 per l’invio, la 993 per IMAP e la 995 per POP3. TLS però protegge solo il tratto tra due computer: sui server il messaggio torna leggibile.</p>
+<p><b>S/MIME e OpenPGP.</b> Il messaggio si cifra con una chiave simmetrica nuova, e questa si cifra con la chiave pubblica del destinatario: solo lui la può aprire. La firma si fa sull’impronta del messaggio, con la chiave privata del mittente. S/MIME usa certificati rilasciati da un’autorità, OpenPGP si basa sulla fiducia tra gli utenti.</p>
+<p><b>I controlli sul dominio.</b> SPF elenca nel DNS i server che possono inviare per un dominio. DKIM aggiunge una firma del server. DMARC dice che cosa fare se i controlli falliscono: accettare, mettere nello spam o rifiutare.</p>
+<p><b>La PEC</b> dà ricevute con valore legale di invio e di consegna. Garantisce che il messaggio non è cambiato, ma da sola non cifra il contenuto per il destinatario.</p>

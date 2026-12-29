@@ -151,11 +151,11 @@ PAGES = {
         "Emulatore 8086 di DomeCose", "Assembly 8086",
     ),
     "maturita/index.html": Metadata(
-        "Seconda prova di Informatica, tracce guidate | DomeCose",
-        "Dentro la traccia: analizza le seconde prove di Informatica 2023 e 2025 passo dopo passo, "
-        "con schema E-R, query SQL, PHP e aiuti graduali.",
+        "Seconda prova di maturità, tracce guidate | DomeCose",
+        "Dentro la traccia: 13 seconde prove di Informatica, Sistemi e reti e SIA, dal 2015 al 2026, "
+        "passo dopo passo e con aiuti graduali.",
         image="home/assets/previews/dentro-la-traccia-preview-1500.webp",
-        image_alt="Dentro la traccia, guida alla seconda prova di Informatica",
+        image_alt="Dentro la traccia, guida alla seconda prova di maturità",
     ),
     "legale/privacy.html": Metadata(
         "Informativa privacy · Dati e servizi di DomeCose",

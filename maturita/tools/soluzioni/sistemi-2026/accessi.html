@@ -1,0 +1,10 @@
+<h3>I protocolli e i servizi</h3>
+<table><tbody>
+<tr><td><b>LDAP</b></td><td>Interroga l’elenco unico degli utenti (directory): una persona ha un solo account, valido in sede e nei cantieri. Quando se ne va, si chiude in un punto solo.</td></tr>
+<tr><td><b>Kerberos</b></td><td>In sede il tecnico scrive la password una volta. Riceve un «biglietto» con cui entra negli altri servizi, senza mandarla di nuovo in rete.</td></tr>
+<tr><td><b>RADIUS</b></td><td>Riceve le richieste di accesso da VPN, Wi-Fi e switch, controlla l’utente nella directory e risponde sì o no. Tiene anche il registro.</td></tr>
+<tr><td><b>802.1X</b></td><td>Blocca la porta dello switch, o il Wi-Fi, finché RADIUS non dà il via libera.</td></tr>
+<tr><td><b>IPsec</b></td><td>Crea la VPN: i due estremi si riconoscono con un certificato, poi cifrano tutto.</td></tr>
+</tbody></table>
+<p><b>I ruoli.</b> Chi modella può modificare i progetti, chi è in cantiere carica le scansioni e consulta solo il suo cantiere, l’amministratore gestisce gli account ma non i progetti.</p>
+<p><b>Gli apparati.</b> Il testo chiede di autenticare anche loro. Tablet e router hanno un certificato, fotocamere e gateway una credenziale propria, diversa per ognuno: se uno viene rubato, si blocca solo quello.</p>

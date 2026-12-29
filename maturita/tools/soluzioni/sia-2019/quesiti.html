@@ -1,0 +1,43 @@
+<h3>1. Analisi patrimoniale e finanziaria</h3>
+<p>Il report usa il bilancio del punto 1. Tra i debiti a breve ci sono quelli entro l’anno. Fondi rischi e TFR si considerano a lunga scadenza.</p>
+<table class="conti"><tbody>
+<tr><td><b>Rigidità degli impieghi</b></td><td>Immobilizzazioni / totale impieghi = {{d('patrimoniale','immobili')}} / {{d('chiave','ro','i')}} = {{d('patrimoniale','immobili') / d('chiave','ro','i') * 100}}%. Metà del capitale è in beni che durano anni: è normale per un’industria.</td></tr>
+<tr><td><b>Autonomia finanziaria</b></td><td>Patrimonio netto / totale fonti = {{d('patrimoniale','netto')}} / {{d('chiave','ro','i')}} = {{Math.round(d('patrimoniale','netto') / d('chiave','ro','i') * 1000) / 10}}%. È un buon livello: di solito si considera debole un valore sotto il 33%.</td></tr>
+<tr><td><b>Indebitamento a breve</b></td><td>Debiti entro l’anno / totale fonti = {{d('patrimoniale','debiti') - d('patrimoniale','debiti','o')}} / {{d('chiave','ro','i')}} = {{(d('patrimoniale','debiti') - d('patrimoniale','debiti','o')) / d('chiave','ro','i') * 100}}%. Meno di un quarto dei finanziamenti va restituito entro l’anno.</td></tr>
+<tr><td><b>Autocopertura delle immobilizzazioni</b></td><td>Patrimonio netto / immobilizzazioni = {{(d('patrimoniale','netto') / d('patrimoniale','immobili')).toFixed(2).replace('.', ',')}}. Il capitale proprio copre quasi da solo gli investimenti.</td></tr>
+<tr><td><b>Copertura globale</b></td><td>(Patrimonio netto + fondi e TFR + debiti oltre l’anno) / immobilizzazioni = {{((d('patrimoniale','netto') + d('patrimoniale','fondi') + d('patrimoniale','debiti','o')) / d('patrimoniale','immobili')).toFixed(2).replace('.', ',')}}. È maggiore di 1: i beni durevoli sono pagati con fonti durevoli.</td></tr>
+<tr><td><b>Patrimonio circolante netto</b></td><td>Attivo circolante − debiti a breve = {{d('patrimoniale','circolante') - d('patrimoniale','debiti') + d('patrimoniale','debiti','o')}} €. È positivo.</td></tr>
+<tr><td><b>Indice di disponibilità</b></td><td>Attivo circolante / debiti a breve = {{(d('patrimoniale','circolante') / (d('patrimoniale','debiti') - d('patrimoniale','debiti','o'))).toFixed(2).replace('.', ',')}}. È sopra 2: l’azienda può pagare i debiti a breve con ciò che incasserà nell’anno.</td></tr>
+<tr><td><b>Indice di liquidità</b></td><td>(Crediti + disponibilità liquide) / debiti a breve = {{((d('patrimoniale','cassa') + d('patrimoniale','cassa','c')) / (d('patrimoniale','debiti') - d('patrimoniale','debiti','o'))).toFixed(2).replace('.', ',')}}. È maggiore di 1: l’azienda non deve svendere il magazzino per pagare.</td></tr>
+</tbody></table>
+<p><b>Conclusione.</b> La struttura è equilibrata e il rischio di liquidità, di cui parla la relazione sulla gestione, è sotto controllo. La voce da seguire sono i crediti: sono più di un quinto dei ricavi, quindi i clienti pagano in media dopo {{Math.round(d('patrimoniale','cassa','c') / d('chiave','ricavi') * 365)}} giorni (per semplicità senza considerare l’IVA). La politica di vendere a clienti affidabili va mantenuta.</p>
+<h3>2. Le pagine web del catalogo</h3>
+<p>È prodotti.php del capitolo precedente. Modulo ed elenco stanno nella stessa pagina, ma si possono anche dividere in due: scelta.html con il modulo ed elenco.php con la query.</p>
+<h3>3. Lo scostamento dei ricavi di Beta spa</h3>
+<p>I dati sono scelti da noi, in modo che lo scostamento sia proprio del 12% rispetto al budget.</p>
+<table><tbody>
+<tr><td><b>Budget 2018</b></td><td>50.000 pezzi a 20,00 € = 1.000.000 €</td></tr>
+<tr><td><b>Dati effettivi 2018</b></td><td>46.000 pezzi, ricavi 880.000 €, quindi un prezzo medio di circa 19,13 €</td></tr>
+<tr><td><b>Scostamento globale</b></td><td>880.000 − 1.000.000 = −120.000 €, cioè −12%</td></tr>
+<tr><td><b>Scostamento di quantità</b></td><td>(46.000 − 50.000) × 20,00 = −80.000 €</td></tr>
+<tr><td><b>Scostamento di prezzo</b></td><td>880.000 − 46.000 × 20,00 = −40.000 €</td></tr>
+</tbody></table>
+<p><b>Le cause.</b> Due terzi dello scostamento vengono dalla quantità: 4.000 pezzi in meno. Può dipendere da un nuovo concorrente, da consegne in ritardo o da un calo del mercato. Un terzo viene dal prezzo: per non perdere altri clienti l’azienda ha concesso sconti di circa 87 centesimi a pezzo. Gli sconti non sono bastati: per un’impresa con un solo prodotto è un segnale serio.</p>
+<p><b>Indicazioni per il budget 2019.</b></p>
+<ul>
+<li>Partire dai dati effettivi e non dal vecchio budget: 46.000 pezzi, non 50.000.</li>
+<li>Dividere le vendite per zona, canale e mese, così un calo si vede subito.</li>
+<li>Fermare gli sconti non autorizzati e puntare su servizio e tempi di consegna.</li>
+<li>Prevedere una crescita prudente: 47.500 pezzi a 19,50 €, cioè 926.250 €.</li>
+<li>Preparare anche un’ipotesi peggiore e controllare gli scostamenti ogni tre mesi.</li>
+</ul>
+<h3>4. Strumenti per collaborare online</h3>
+<p>Dal testo si ricavano quattro esigenze. Per ognuna si confrontano due strumenti.</p>
+<table class="conti"><tbody>
+<tr><td><b>Condividere documenti e materiali</b></td><td>Un’area cloud comune, con cartelle per ogni gruppo di lavoro, oppure gli allegati alle email. Si sceglie il cloud: c’è una versione sola di ogni file, si scrive in contemporanea e si ritrovano le versioni precedenti.</td></tr>
+<tr><td><b>Piani di lavoro</b></td><td>Una bacheca con attività, responsabili e scadenze, oppure un calendario condiviso. La bacheca mostra chi fa che cosa; il calendario resta utile per gli incontri.</td></tr>
+<tr><td><b>Confronto diretto a distanza</b></td><td>Videoconferenze con condivisione dello schermo, oppure una chat di gruppo. Servono tutte e due: la videoconferenza per decidere, la chat per le domande veloci. Con Paesi diversi si controlla il fuso orario.</td></tr>
+<tr><td><b>Il magazine finale</b></td><td>Un programma di impaginazione online usato in gruppo, oppure un sito fatto con un CMS. Per un magazine da consegnare alle scuole conviene l’impaginazione, che produce un PDF; il CMS è adatto se il giornale deve crescere nel tempo.</td></tr>
+</tbody></table>
+<p><b>La scelta.</b> Conviene una piattaforma unica per la scuola che unisca documenti, calendario, videoconferenze e chat: un solo accesso per ogni studente e meno programmi da imparare. A questa si aggiungono la bacheca e lo strumento di impaginazione.</p>
+<p><b>Attenzioni.</b> Gli studenti possono essere minorenni: gli account li crea la scuola, i permessi si danno per cartella, e per pubblicare foto e nomi serve il consenso. Per testi e immagini del magazine si usano materiali propri o con una licenza che lo permette. La lingua comune si decide all’inizio.</p>

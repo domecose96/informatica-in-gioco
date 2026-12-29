@@ -1,0 +1,63 @@
+Punto 1: il bilancio
+<p>Il documento dà pochi numeri: capitale sociale, riserve, ROI e ROS del 2017. Gli altri sono scelti da noi, come consente l’ultima riga della traccia, in modo che tornino tra loro. Gli importi sono in euro.</p>
+<h3>I numeri di partenza</h3>
+<p>Dall’aumento della riserva legale si ricava l’utile del 2016. Dagli indici si ricavano reddito operativo e ricavi del 2018. ROI e ROS crescono: la nuova linea si vende a prezzi più alti e l’azienda contiene i costi.</p>
+{{passaggi('chiave')}}
+<h3>Conto economico in forma abbreviata al 31/12/2018</h3>
+<table class="bilancio"><tbody>
+<tr class="somma"><td>A) Valore della produzione</td><td></td></tr>
+<tr><td>1) ricavi delle vendite e delle prestazioni</td><td>{{d('chiave','ricavi')}}</td></tr>
+<tr><td>2), 3) e 4) variazioni delle rimanenze di prodotti e incrementi</td><td>{{d('economico','valore','v')}}</td></tr>
+<tr><td>5) altri ricavi e proventi</td><td>{{d('economico','valore','a')}}</td></tr>
+<tr class="somma"><td>Totale A</td><td>{{d('economico','valore')}}</td></tr>
+<tr class="somma"><td>B) Costi della produzione</td><td></td></tr>
+<tr><td>6) per materie prime, sussidiarie, di consumo e di merci</td><td>{{d('economico','esterni','m')}}</td></tr>
+<tr><td>7) per servizi</td><td>{{d('economico','esterni','s')}}</td></tr>
+<tr><td>8) per godimento di beni di terzi</td><td>120.000</td></tr>
+<tr><td>9) per il personale: a) salari e stipendi 830.000; b) oneri sociali 250.000; c), d), e) TFR e altri costi 70.000</td><td>{{d('economico','interni','p')}}</td></tr>
+<tr><td>10) ammortamenti e svalutazioni</td><td>{{d('economico','interni','a')}}</td></tr>
+<tr><td>11) variazioni delle rimanenze di materie prime, sussidiarie, di consumo e merci</td><td>10.000</td></tr>
+<tr><td>14) oneri diversi di gestione</td><td>{{d('economico','altri') - 130000}}</td></tr>
+<tr class="somma"><td>Totale B</td><td>{{d('economico','costi')}}</td></tr>
+<tr class="somma"><td>Differenza tra valore e costi della produzione (A − B)</td><td>{{d('chiave','ro')}}</td></tr>
+<tr><td>C) Proventi e oneri finanziari: 17) interessi e altri oneri finanziari</td><td>({{d('economico','ante','o')}})</td></tr>
+<tr><td>D) Rettifiche di valore di attività e passività finanziarie</td><td>0</td></tr>
+<tr class="somma"><td>Risultato prima delle imposte (A − B ± C ± D)</td><td>{{d('economico','ante')}}</td></tr>
+<tr><td>20) imposte sul reddito dell’esercizio</td><td>({{d('economico','imposte')}})</td></tr>
+<tr class="somma"><td>21) Utile dell’esercizio</td><td>{{d('economico','utile')}}</td></tr>
+</tbody></table>
+<p>Le imposte sono calcolate con un’unica aliquota del {{d('economico','imposte','p')}}%, vicina alla somma di IRES (24%) e IRAP (3,9%). È una semplificazione: la base dell’IRAP è diversa.</p>
+<h3>Stato patrimoniale in forma abbreviata al 31/12/2018</h3>
+<table class="bilancio"><tbody>
+<tr class="somma"><td>Attivo</td><td></td></tr>
+<tr><td>A) Crediti verso soci per versamenti ancora dovuti (il capitale è tutto versato)</td><td>0</td></tr>
+<tr><td>B) Immobilizzazioni: I immateriali</td><td>{{d('patrimoniale','immobili','i')}}</td></tr>
+<tr><td>B) Immobilizzazioni: II materiali</td><td>{{d('patrimoniale','immobili','m')}}</td></tr>
+<tr><td>B) Immobilizzazioni: III finanziarie</td><td>0</td></tr>
+<tr class="somma"><td>Totale B</td><td>{{d('patrimoniale','immobili')}}</td></tr>
+<tr><td>C) Attivo circolante: I rimanenze</td><td>{{d('patrimoniale','cassa','r')}}</td></tr>
+<tr><td>C) Attivo circolante: II crediti, tutti entro l’esercizio successivo</td><td>{{d('patrimoniale','cassa','c')}}</td></tr>
+<tr><td>C) Attivo circolante: III attività finanziarie che non costituiscono immobilizzazioni</td><td>0</td></tr>
+<tr><td>C) Attivo circolante: IV disponibilità liquide</td><td>{{d('patrimoniale','cassa')}}</td></tr>
+<tr class="somma"><td>Totale C</td><td>{{d('patrimoniale','circolante')}}</td></tr>
+<tr><td>D) Ratei e risconti</td><td>0</td></tr>
+<tr class="somma"><td>Totale attivo</td><td>{{d('patrimoniale','immobili') + d('patrimoniale','circolante')}}</td></tr>
+</tbody></table>
+<table class="bilancio"><tbody>
+<tr class="somma"><td>Passivo</td><td></td></tr>
+<tr><td>A) Patrimonio netto: I capitale</td><td>1.200.000</td></tr>
+<tr><td>A) Patrimonio netto: IV riserva legale</td><td>{{d('chiave','legale')}}</td></tr>
+<tr><td>A) Patrimonio netto: V riserve statutarie</td><td>{{156000 + .05 * d('chiave','legale','u')}}</td></tr>
+<tr><td>A) Patrimonio netto: VI altre riserve</td><td>100.000</td></tr>
+<tr><td>A) Patrimonio netto: IX utile dell’esercizio</td><td>{{d('economico','utile')}}</td></tr>
+<tr class="somma"><td>Totale A</td><td>{{d('patrimoniale','netto')}}</td></tr>
+<tr><td>B) Fondi per rischi e oneri</td><td>{{d('patrimoniale','fondi','f')}}</td></tr>
+<tr><td>C) Trattamento di fine rapporto di lavoro subordinato</td><td>{{d('patrimoniale','fondi','t')}}</td></tr>
+<tr><td>D) Debiti, di cui {{d('patrimoniale','debiti','o')}} esigibili oltre l’esercizio successivo</td><td>{{d('patrimoniale','debiti')}}</td></tr>
+<tr><td>E) Ratei e risconti</td><td>0</td></tr>
+<tr class="somma"><td>Totale passivo</td><td>{{d('patrimoniale','netto') + d('patrimoniale','fondi') + d('patrimoniale','debiti')}}</td></tr>
+</tbody></table>
+<p><b>Controlli.</b> Attivo e passivo danno lo stesso totale. L’utile è uguale nei due prospetti. Il ROI è {{d('chiave','ro','roi')}}% contro l’8% del 2017, il ROS {{d('chiave','ricavi','ros')}}% contro il 6%. L’utile passa da {{d('chiave','legale','u')}} a {{d('economico','utile')}} euro: il risultato migliora, come chiede la traccia.</p>
+<p>Il reddito operativo si fa coincidere con la differenza A − B e il capitale investito con il totale dell’attivo. È la lettura più semplice degli indici: va scritta tra le ipotesi.</p>
+<h3>Il punto 2 in breve</h3>
+<p>La porzione da progettare contiene il catalogo dei prodotti, i materiali e i fornitori. Restano fuori clienti, ordini e vendite. La usano l’ufficio acquisti, per scegliere da chi comprare, l’ufficio produzione e il sito web, che mostra il catalogo. Lo schema è nelle pagine seguenti.</p>
