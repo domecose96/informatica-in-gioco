@@ -36,7 +36,6 @@ html:not(.neve-spenta) .site-footer{border-bottom:var(--neve-fondo,0) solid tran
 .site-footer{padding-right:var(--neve-tasto,0)}
 .footer-top{flex-shrink:0}
 html:not(.neve-spenta) .footer-info{padding-left:var(--neve-piede,0);line-height:var(--neve-riga,inherit)}
-.neve-scena .neve-cartello{opacity:var(--neve-cartello,1);transition-duration:.25s}
 .neve-spenta :is(.neve-aria,.neve-tetto,.neve-scena canvas){opacity:0}
 .iconbtn.neve-tasto{position:fixed;right:18px;bottom:18px;z-index:30}
 .neve-spenta .neve-tasto svg{opacity:.45}
@@ -433,7 +432,7 @@ const vetrina = crea('div', 'neve-scena', document.body);
 vetrina.setAttribute('aria-hidden', 'true');
 const [manto, cartello, omino, davanti] = ['', 'neve-cartello', 'neve-omino', ''].map(c => crea('canvas', c, vetrina));
 const forno = document.createElement('canvas');
-let gl = null, disegni = null, scenaPronta = false, scenaL = 0, omoT = 0, omoL = 0, omoA = 0, vivo = false, copre = false;
+let gl = null, disegni = null, scenaPronta = false, scenaL = 0, omoT = 0, omoL = 0, omoA = 0, vivo = false;
 const testa = { x: 0, y: 0, mx: 0, my: 0, saluto: 0, ciglia: 1, cambio: 0, batte: 3, saluta: 1.2, fino: 3.4, firma: '', colpo: 0 };
 
 function programma(sorgente) {
@@ -470,6 +469,7 @@ function allestisci() {
   const comuni = fine => ({ misura: () => [w, h], scala: () => [qm], fine: () => [fine], omino: () => [x, z, omoA * .24], palo: () => [cartX, z, unita * .3] });
   cuoci(disegni.manto, manto, w, h, qm, comuni(70)); cuoci(disegni.manto, davanti, w, h, qm, comuni(z - 6));
   cuoci(disegni.cartello, cartello, cartL, cartA, q * 2, { misura: (W, H) => [W, H] }); pupazzo(); leggiProfilo(w, h);
+  let copre = false;
   if (piede?.querySelector('.footer-info')) { // sugli schermi larghi la scritta del piè di pagina parte a destra del cartello
 const info = piede.querySelector('.footer-info'), rientro = v => radice.style.setProperty('--neve-piede', v + 'px');
     const lato = piede.getBoundingClientRect().left, entra = da => {
@@ -478,19 +478,18 @@ const info = piede.querySelector('.footer-info'), rientro = v => radice.style.se
       return info.offsetHeight <= alta && Math.max(...righe) - Math.min(...righe) < 5;
     };
     radice.style.removeProperty('--neve-riga');
-    copre = w <= 650 || !entra(cartX + unita * 1.5); // se non c'è posto il cartello sparisce in fondo alla pagina
+    copre = w <= 650 || !entra(cartX + unita * 1.5); // se accanto non c'è posto, il piè di pagina si ferma sopra il cartello
     if (w <= 650) rientro(0);
     else if (copre && !entra(x + omoL * .44)) radice.style.setProperty('--neve-riga', '2.9'); // va a capo accanto al pupazzo, con le righe ben staccate
   }
   if (piede) {
     radice.style.setProperty('--neve-fondo', '0px'); let manca = 0;
     for (const a of piede.querySelectorAll('a')) { // quanto manca perché ogni collegamento stia sopra la neve
-      const b = a.getBoundingClientRect(), neve = Math.max(0, ...profilo.slice(Math.max(0, Math.floor(b.left / 6)), Math.ceil(b.right / 6) + 1)) - 10;
-      manca = Math.max(manca, neve + 10 - (radice.scrollHeight - scrollY - b.bottom));
+      const b = a.getBoundingClientRect(), neve = Math.max(0, ...profilo.slice(Math.max(0, Math.floor(b.left / 6)), Math.ceil(b.right / 6) + 1)) - 10, sotto = Math.max(neve, copre ? cartA + 6 : 0);
+      manca = Math.max(manca, sotto + 10 - (radice.scrollHeight - scrollY - b.bottom));
     }
     radice.style.setProperty('--neve-fondo', Math.ceil(manca) + 'px');
   }
-  velaCartello();
 }
 // Se la scheda grafica è lenta il pupazzo resta fermo.
 function provaScheda() {
@@ -511,9 +510,6 @@ function preparaScena() {
   } catch (e) { gl = null; vetrina.remove(); }
 }
 forno.addEventListener('webglcontextlost', () => { gl = null; });
-function velaCartello() {
-  if (gl && piede) radice.style.setProperty('--neve-cartello', copre ? stringi((radice.scrollHeight - innerHeight - scrollY - 60) / 80, 0, 1).toFixed(2) : 1);
-}
 // Il pupazzo segue il mouse, saluta quando ci si avvicina e, se nessuno si muove, si guarda intorno.
 function anima(dt) {
   if (!gl || !vivo || !scenaPronta || (omoT += dt) < .032) return;
@@ -705,7 +701,6 @@ tasto.onclick = () => {
   clearTimeout(attesa); scrivi(); if (accesa) avvia(); else attesa = setTimeout(ferma, 650);
 };
 function scorri() {
-  velaCartello();
   // L'ombra della barra in alto ingrigirebbe la neve: i cumuli le stanno sopra finché non ci scorrono sotto.
   const sotto = nav.getBoundingClientRect().bottom + 16;
   for (const t of tetti) if (t.tipo === 'pannello') t.c.classList.toggle('sopra', t.y - scrollY > sotto);

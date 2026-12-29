@@ -131,7 +131,6 @@
 
   function renderLike(control, row) {
     control.button.setAttribute('aria-pressed', String(row.liked));
-    control.button.querySelector('.like-icon').textContent = row.liked ? '♥' : '♡';
     control.button.querySelector('.like-count').textContent = formatter.format(row.likes);
     control.button.setAttribute('aria-label', `Mi piace · ${control.title} · ${formatter.format(row.likes)}`);
   }
@@ -203,7 +202,7 @@
     wrapper.append(card);
     const stats = document.createElement('div');
     stats.className = 'entry-stats';
-    stats.innerHTML = `<span class="entry-views" title="Visualizzazioni non disponibili"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg><span class="feedback-sr">Visualizzazioni: </span><span class="view-count">—</span></span><button type="button" class="entry-like" aria-pressed="false" disabled><span class="like-icon" aria-hidden="true">♡</span><span class="like-count">—</span></button><span class="feedback-sr" role="status"></span>`;
+    stats.innerHTML = `<span class="entry-views" title="Visualizzazioni non disponibili"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg><span class="feedback-sr">Visualizzazioni: </span><span class="view-count">—</span></span><button type="button" class="entry-like" aria-pressed="false" disabled><svg class="like-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C6.8 16.8 3 13.3 3 8.9a4.9 4.9 0 0 1 9-2.7 4.9 4.9 0 0 1 9 2.7c0 4.4-3.8 7.9-9 11.6Z"/></svg><span class="like-count">—</span></button><span class="feedback-sr" role="status"></span>`;
     wrapper.append(stats);
     const button = stats.querySelector('button');
     const title = card.querySelector('h3').textContent;

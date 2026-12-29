@@ -34,7 +34,17 @@
 }
 .entry-like:disabled { cursor: default; }
 .entry-like[aria-busy="true"] { cursor: progress; }
-.like-icon { font: 17px/1 system-ui, sans-serif; }
+.like-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  font-size: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.entry-like[aria-pressed="true"] .like-icon { fill: currentColor; }
 .entry-like[aria-pressed="true"] {
   color: var(--orange);
   border-color: #ffb36b99;
