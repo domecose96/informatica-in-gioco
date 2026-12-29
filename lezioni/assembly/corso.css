@@ -1962,6 +1962,7 @@ body[data-page=course] #shortcutsDialog{width:min(760px,92vw)}
 .language-heading{padding:8px 8px 6px;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--shell-muted)}
 .language-list button{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;align-items:center;gap:9px;width:100%;padding:8px 7px;border:1px solid transparent;border-radius:7px;background:transparent;box-shadow:none;font:13px system-ui,sans-serif;text-align:left;color:var(--tb-ink);cursor:pointer}
 .language-list button:hover,.language-list button[aria-pressed=true]{background:var(--tb-hover);color:var(--tb-ink)}
+.lang-abbr{display:grid;place-items:center;height:24px;border:1px solid var(--shell-edge);border-radius:5px;background:var(--shell-paper);font:10px var(--mono);color:var(--shell-muted)}
 .language-check{color:var(--tb-accent);font-weight:700;text-align:center}
 @media(max-width:650px){.course-language .language-chevron{display:none}.language-list{right:-60px}}
 

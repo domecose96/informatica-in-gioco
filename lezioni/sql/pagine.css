@@ -82,6 +82,8 @@ th{font:12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var
 .language-list{position:absolute;top:calc(100% + 9px);right:0;width:198px;padding:7px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #1c1a1626;display:grid;gap:3px;z-index:80}
 .language-heading{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);padding:8px 8px 6px}
 .language-list button{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;align-items:center;gap:9px;text-align:left;border:1px solid transparent;padding:8px 7px;font:13px system-ui,sans-serif;border-radius:7px;background:transparent;color:var(--ink);width:100%}
+.lang-abbr{display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;height:24px;font:10px var(--mono);color:var(--ink-soft);background:var(--paper)}
+.language-check{color:var(--accent);font-weight:bold;text-align:center}
 .language-list button:hover,.language-list button[aria-pressed=true]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent-soft)}
 
 .site-head.sql-course-header{overflow:visible}
