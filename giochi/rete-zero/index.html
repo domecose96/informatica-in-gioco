@@ -5,8 +5,8 @@
 <meta name="description" content="Una città 3D da riconnettere. Studia reti e subnetting alla scuola Galilei e diventa tecnico sul campo.">
 <title>Rete Zero · La città isolata</title>
     <link rel="preload" as="image" href="assets/telefono.webp">
-<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=126"><link rel="stylesheet" href="school-v2.css?v=320">
-<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="cli.js?v=6" defer></script><script src="data.js?v=71" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=70" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=60" defer></script><script src="stp.js?v=14" defer></script><script src="dhcp.js?v=37" defer></script><script src="app-services.js?v=43" defer></script><script src="transfer-services.js?v=40" defer></script><script src="acl.js?v=43" defer></script><script src="nat.js?v=14" defer></script><script src="sicurezza.js?v=4" defer></script><script src="wifi.js?v=4" defer></script><script src="ipv6.js?v=2" defer></script><script src="vpn.js?v=2" defer></script><script src="finale.js?v=1" defer></script><script src="rete.js?v=2" defer></script><script src="richieste.js?v=3" defer></script><script src="game.js?v=557" defer></script><script src="ui.js?v=14" defer></script>
+<link rel="icon" href="assets/favicon.svg?v=36" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=126"><link rel="stylesheet" href="school-v2.css?v=321"><link rel="stylesheet" href="consegna.css?v=1">
+<script src="vendor/three.min.js" defer></script><script src="network.js?v=18" defer></script><script src="cli.js?v=6" defer></script><script src="data.js?v=71" defer></script><script src="spatial.js?v=11" defer></script><script src="city.js?v=71" defer></script><script src="routing.js?v=9" defer></script><script src="vlan.js?v=11" defer></script><script src="vlan-ui.js?v=60" defer></script><script src="stp.js?v=14" defer></script><script src="dhcp.js?v=37" defer></script><script src="app-services.js?v=43" defer></script><script src="transfer-services.js?v=40" defer></script><script src="acl.js?v=43" defer></script><script src="nat.js?v=14" defer></script><script src="sicurezza.js?v=4" defer></script><script src="wifi.js?v=4" defer></script><script src="ipv6.js?v=2" defer></script><script src="vpn.js?v=2" defer></script><script src="finale.js?v=1" defer></script><script src="rete.js?v=2" defer></script><script src="richieste.js?v=4" defer></script><script src="consegna.js?v=1" defer></script><script src="game.js?v=559" defer></script><script src="ui.js?v=14" defer></script>
 </head>
 <body>
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -99,13 +99,16 @@
   </div>
 </dialog>
 <dialog id="medal-dialog" class="medal-dialog" aria-labelledby="medal-title" aria-describedby="medal-message">
+  <div class="medal-light" aria-hidden="true"><div class="cg-rays"></div></div>
   <p class="medal-announcement">Congratulazioni! Hai ottenuto una medaglia</p>
   <div class="medal-display" aria-hidden="true">
-    <img id="medal-image" width="144" height="144" alt="">
+    <div class="cg-wave"></div>
+    <div id="medal-coin" class="medal-coin"></div>
   </div>
   <h2 id="medal-title"></h2>
   <p id="medal-message"></p>
   <form method="dialog"><button class="primary" autofocus>Continua <span aria-hidden="true">▸</span></button></form>
+  <canvas id="medal-sparks" class="medal-sparks" aria-hidden="true"></canvas>
 </dialog>
 <dialog id="building-dialog" class="building-dialog" aria-labelledby="building-title"><div class="dialog-top"><button id="back-city" class="back-button"><span class="city-back-arrow" aria-hidden="true">◂</span> Torna in città</button><span id="building-badge" class="eyebrow"></span><button id="close-building" class="icon-button" aria-label="Chiudi edificio">×</button></div><div id="building-content"></div></dialog>
 <dialog id="calculator-dialog" class="calculator-dialog" aria-labelledby="calc-title">

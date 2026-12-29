@@ -70,6 +70,7 @@
           ?(index===1?RZTransferServices.restoreFieldFtpPasswords(field):field):null).slice(0,2);
       if(Number.isFinite(raw.requestsFrom)&&raw.requestsFrom>0)state.requestsFrom=raw.requestsFrom;
       if(Number.isInteger(raw.requestsSeen)&&raw.requestsSeen>0)state.requestsSeen=raw.requestsSeen;
+      if(raw.coordinatorMedal===true)state.coordinatorMedal=true;
       if(raw.routing&&typeof raw.routing==='object')state.routing=raw.routing;
       state.highestChapter=Number.isInteger(raw.highestChapter)&&raw.highestChapter>=1&&raw.highestChapter<=13
         ?raw.highestChapter:raw.chapterSelectionUnlocked===true?2:1;
@@ -253,6 +254,10 @@
   else if(startChapterSix||(transferPreview&&!hasSavedCampaign))restoreChapterPrerequisites(6);
   else if(startChapterFive||(appPreview&&!hasSavedCampaign))restoreChapterPrerequisites(5);
   else if(startChapterFour||restoreChapterFour)restoreChapterPrerequisites(4);
+  // Il Capitolo 3 si apre solo dopo il 2: se il salvataggio ha perso il 2, torna completato.
+  if(state.vlan?.complete&&!state.routing?.municipalComplete)Object.assign(state.routing??={},{
+    labConfigured:true,diagnosisComplete:true,ripComplete:true,trained:true,complete:true,municipalComplete:true
+  });
   if(startChapterFour||startChapterFive||startChapterSix){
     const url=new URL(location.href);
     url.searchParams.delete('capitolo');
@@ -597,22 +602,22 @@
     const next=()=>rules.missions.find((_,index)=>!done(index))??null;
     return {...info,passed,trained,done,open,next,complete:()=>rules.missions.every((_,index)=>done(index)),
       medalField:()=>state[key]?.field.find(field=>field?.medalPending),
-      instruction:()=>trained()?next()?.instruction??info.finished:info.training,
+      instruction:()=>trained()?next()?.instruction??info.finished():info.training,
       heading:()=>trained()?next()?.title??'Interventi completati':rules.title,
       pendingMessage:()=>trained()?next()?.notice:rules.intro};
   }
   const wifiChapter=chapterFlow({number:10,key:'wifi',rules:wifi,label:'WI-FI',medal:'wifi',
     available:()=>securityComplete()&&!state.security.field.at(-1).medalPending,render:(index,field)=>renderRouterLab(wifiCourse,index,field),
-    training:'Vai al Galilei per la formazione sulle reti Wi-Fi.',trainedLabel:'Formazione sul Wi-Fi completata ✓',finished:'Il torneo e il Mercato sono collegati.'});
+    training:'Vai al Galilei per la formazione sulle reti Wi-Fi.',trainedLabel:'Formazione sul Wi-Fi completata ✓',finished:()=>'Il torneo e il Mercato sono collegati.'});
   const ipv6Chapter=chapterFlow({number:11,key:'ipv6',rules:ipv6,label:'IPV6',medal:'ipv6',
     available:()=>wifiChapter.complete()&&!wifiChapter.medalField(),render:(index,field)=>renderRouterLab(ipv6Course,index,field),
-    training:'Vai al Galilei per la formazione su IPv6.',trainedLabel:'Formazione su IPv6 completata ✓',finished:'I sensori e gli allarmi della città sono in rete.'});
+    training:'Vai al Galilei per la formazione su IPv6.',trainedLabel:'Formazione su IPv6 completata ✓',finished:()=>'I sensori e gli allarmi della città sono in rete.'});
   const vpnChapter=chapterFlow({number:12,key:'vpn',rules:vpn,label:'VPN',medal:'vpn',
     available:()=>ipv6Chapter.complete()&&!ipv6Chapter.medalField(),render:(index,field)=>renderRouterLab(vpnCourse,index,field),
-    training:'Vai al Galilei per la formazione sulle VPN.',trainedLabel:'Formazione sulle VPN completata ✓',finished:'I dati dell’Ospedale viaggiano protetti.'});
+    training:'Vai al Galilei per la formazione sulle VPN.',trainedLabel:'Formazione sulle VPN completata ✓',finished:()=>'I dati dell’Ospedale viaggiano protetti.'});
   const finaleChapter=chapterFlow({number:13,key:'finale',rules:finale,name:'Finale',label:'LA NOTTE DEL TEMPORALE',medal:'completata',anyOrder:true,
     available:()=>vpnChapter.complete()&&!vpnChapter.medalField(),render:index=>renderRouterLab(finaleCourses[finale.missions[index].engine],index,true),
-    finished:'Valle Nord è di nuovo collegata. Le prossime chiamate arrivano in «Richieste della città».'});
+    finished:()=>requestsSolved()?'Valle Nord è collegata e tutte le richieste della città sono risolte.':'Valle Nord è di nuovo collegata. Le prossime chiamate arrivano in «Richieste della città».'});
   const latestChapters=[finaleChapter,vpnChapter,ipv6Chapter,wifiChapter];
   // Dopo il finale: una missione mista alla settimana, scelta dal pannello «Richieste della città».
   const requestsAvailable=()=>finaleChapter.available()&&finaleChapter.complete()&&!finaleChapter.medalField();
@@ -621,6 +626,11 @@
   const requestReleaseDate=index=>requests.releaseDate(index,state.requestsFrom??Date.now());
   const requestDone=index=>Boolean(state.richieste?.field[index]?.complete);
   const requestsDone=()=>requests.missions.filter((_,index)=>requestDone(index)).length;
+  const requestsSolved=()=>requestsDone()===requests.total;
+  // Letto il passaggio di consegne, chi gioca prende il posto di Elena: cambia il titolo e il tesserino porta la sua medaglia.
+  const coordinating=()=>requestsAvailable()&&requestsSolved()&&readMessages.has(messageKey(requests.completion));
+  // Risolta la 20 con altre ancora aperte: Elena lo ricorda una volta. Le richieste non scadono.
+  const requestsSkipped=()=>requestDone(requests.total-1)&&!requestsSolved();
   // Missione scelta per ultima dal giocatore: è quella segnalata sulla mappa.
   const activeRequest=()=>requestsAvailable()&&requests.missions[state.richieste?.active]?state.richieste.active:null;
   const chapterName=({number,name})=>name??'Capitolo '+number;
@@ -636,7 +646,8 @@
     return 'Il sito del Mercato è online e il Centro sportivo naviga di nuovo.';
   }
   function pendingAppBriefing(){
-    if(requestsAvailable())return requestsBegun()?null:requests.intro;
+    if(requestsAvailable())return !requestsBegun()?requests.intro
+      :[requestsSkipped()&&requests.reminder,requestsSolved()&&requests.completion].find(message=>message&&!readMessages.has(messageKey(message)))??null;
     if(latestChapter()){
       const message=latestChapter().pendingMessage();
       return message&&!readMessages.has(messageKey(message))?message:null;
@@ -675,11 +686,20 @@
         scheduleAppBriefing();
         return;
       }
-      if(message===requests.intro)$('phone-dialog').addEventListener('close',()=>renderShell(),{once:true});
+      if([requests.intro,requests.reminder].includes(message))$('phone-dialog').addEventListener('close',()=>renderShell(),{once:true});
       openPhone(message,{withHistory:true});
     },650);
   }
   document.addEventListener('close',scheduleAppBriefing,true);
+  // La medaglia del coordinatore compare una volta, alla chiusura del passaggio di consegne.
+  function celebrateCoordinator(){
+    if(!coordinating()||state.coordinatorMedal)return;
+    state.coordinatorMedal=true;
+    save();
+    renderShell();
+    celebrateMedal('coordinatore');
+  }
+  $('phone-dialog').addEventListener('close',celebrateCoordinator);
   function highlightFirstAclMission(){
     city.locateBorgoOvest();
     state.acl.westLocated=true;
@@ -834,6 +854,9 @@
               if(requestDone(index)||activeRequest()===index)messages.push(mission.notice);
               if(requestDone(index))messages.push(mission.completion);
             });
+            if(requestsAvailable()&&readMessages.has(messageKey(requests.reminder)))messages.push(requests.reminder);
+            // Il saluto finale arriva solo quando sono risolte tutte, anche se l’ultima non è la 20.
+            if(requestsAvailable()&&requestsSolved())messages.push(requests.completion);
           }
         }
       }
@@ -958,7 +981,7 @@
     return index===null?undefined:requests.missions[index][requestDone(index)?'completion':'notice'];
   };
   const openRequestPhone=()=>openPhone(requestMessage(),{withHistory:true,throughFocused:Boolean(requestMessage())});
-  $('phone-open').addEventListener('click', ()=>activeRequest()===null?openPhone():openRequestPhone());
+  $('phone-open').addEventListener('click', ()=>activeRequest()===null||requestsSolved()||(requestsSkipped()&&activeRequest()===requests.total-1)?openPhone():openRequestPhone());
   const missionBuildings=['hospital','rescue','townhall','rescue'];
   function chapterSchoolCounts(chapter){
     const latest=latestChapters.find(({number})=>number===chapter);
@@ -1032,7 +1055,8 @@
     'Giorno 31':{'00:00':'cloud','17:00':'sun'},
     'Giorno 32':{'00:00':'rain','15:00':'partly'},
     'Giorno 33':{'00:00':'partly','10:00':'wind'},
-    'Giorno 34':{'00:00':'cloud','12:00':'sun'}
+    'Giorno 34':{'00:00':'cloud','12:00':'sun'},
+    'Giorno 35':{'00:00':'sun'}
   };
   // Solo in locale: ?meteo=pioggia mostra un tempo a scelta; ?meteo=temporale la sera dei fulmini.
   const previewStorm=localParams?.get('meteo')==='temporale';
@@ -2553,18 +2577,37 @@
     wifi:{label:'Tecnico delle reti senza fili',message:'Hai collegato il pubblico del torneo e reso di nuovo stabili le casse del Mercato, tenendo separate le reti interne.'},
     ipv6:{label:'Tecnico IPv6',message:'Hai portato online i sensori della città e fatto arrivare gli allarmi del fiume alla Protezione civile.'},
     vpn:{label:'Tecnico delle VPN',message:'Hai fatto arrivare i dati dell’Ospedale alla Protezione civile senza che nessuno potesse leggerli.'},
-    completata:{label:'Rete Zero completata',rank:'Tecnico di Valle Nord',message:'Hai riportato in rete tutta la città nella notte del temporale. Arriveranno nuove missioni.'}
+    completata:{label:'Rete Zero completata',rank:'Tecnico di Valle Nord',message:'Hai riportato in rete tutta la città nella notte del temporale. Arriveranno nuove missioni.'},
+    // Non sta nel medagliere: è sul tesserino, accanto al nome.
+    coordinatore:{get label(){return coordinatorTitle();},message:''}
   };
   const medalFile=image=>`assets/medaglia-${image}.webp`;
+  $('medal-dialog').addEventListener('animationend',event=>{
+    if(event.animationName==='medal-land')RZConsegna.burst($('medal-sparks'),$('medal-coin').getBoundingClientRect());
+  });
   function celebrateMedal(image,afterClose){
     const medal=medals[image];
+    // La medaglia del coordinatore viene applicata sul tesserino: scena in consegna.js.
+    if(image==='coordinatore'){
+      RZConsegna.play({
+        portrait:state.avatar?badgePortrait(state.avatar):'',
+        name:state.badgeName,
+        age:state.badgeAge?`${state.badgeAge} anni`:'',
+        role:[medals.completata.rank.replace(/^Tecnico/,avatars[state.avatar]?.role||'Tecnico'),medal.label],
+        scope:[badgeScope(),coordinatorScope],
+        stats:badgeStats(latestChapter().number),
+        medal:medalFile(image)
+      });
+      return;
+    }
     const dialog=$('medal-dialog');
     dialog.dataset.medal=image;
-    $('medal-image').src=medalFile(image);
+    $('medal-coin').innerHTML=RZConsegna.solid(medalFile(image));
     $('medal-title').textContent=medal.label;
     $('medal-message').textContent=medal.message;
     if(afterClose)dialog.addEventListener('close',afterClose,{once:true});
     dialog.showModal();
+    RZConsegna.ready(dialog);
   }
   function badgeAwards(){
     return [
@@ -2584,8 +2627,10 @@
       {image:'completata', earned:finaleChapter.complete(), requirement:'Completa il finale'}
     ];
   }
+  const coordinatorTitle=(role=avatars[state.avatar]?.role)=>(role==='Tecnica'?'Coordinatrice':'Coordinatore')+' di Valle Nord';
   // Il titolo del tesserino è sempre quello dell'ultima medaglia ottenuta.
   function badgeTitle(role='Tecnico'){
+    if(coordinating())return coordinatorTitle(role);
     const latest=badgeAwards().filter(award=>award.earned).at(-1);
     if(!latest)return 'Apprendista';
     const label=(medals[latest.image].rank??medals[latest.image].label).replace(/^Tecnico/,role);
@@ -2602,6 +2647,25 @@
     }).join('');
   }
   const hasBadgeProfile=()=>Boolean(state.badgeName&&state.badgeAge&&state.avatar);
+  // I totali in fondo al tesserino, usati anche nel passaggio di consegne.
+  const badgeScope=()=>graduated()?'Abilitazione agli interventi del distretto.':'Formazione presso l’Istituto Galilei.';
+  const coordinatorScope='Responsabile delle chiamate della città.';
+  function badgeStats(chapter){
+    const chapterLabel=latestChapter()?.name??'Cap. '+String(chapter).padStart(2,'0');
+    const chapterSchool=chapterSchoolCounts(chapter).join('/');
+    const [missionsDone,missionsTotal]=chapterMissionCounts(chapter);
+    const schoolTotals=totalChapterCounts(chapterSchoolCounts).join('/');
+    const missionTotals=totalChapterCounts(chapterMissionCounts).join('/');
+    return `<span>
+        <strong>${schoolTotals}</strong>PROVE SCUOLA TOTALI
+        <small>${chapterLabel} · ${chapterSchoolCounts(chapter)[1]?chapterSchool:'Solo interventi'}</small>
+      </span>
+      <span>
+        <strong>${missionTotals}</strong>INTERVENTI TOTALI
+        <small>${chapterLabel} · ${missionsTotal?`${missionsDone}/${missionsTotal}`:'Solo formazione'}</small>
+      </span>
+      <span><strong>${xp()}</strong>XP</span>`;
+  }
   function renderHeadquarters(editing=false){
     const dialog=$('building-dialog');
     if(editing){
@@ -2618,11 +2682,6 @@
     const vlanAvailable=chapterTwoComplete&&!state.vlanMorningPending;
     const latest=latestChapter();
     const chapter=latest?latest.number:securityAvailable()?9:natAvailable()?8:aclAvailable()?7:transferSchoolAvailable()?6:appSchoolAvailable()?5:dhcpAvailable()?4:vlanAvailable?3:chapterTwo?2:1;
-    const chapterLabel=latest?.name??'Cap. '+String(chapter).padStart(2,'0');
-    const chapterSchool=chapterSchoolCounts(chapter).join('/');
-    const [missionsDone,missionsTotal]=chapterMissionCounts(chapter);
-    const schoolTotals=totalChapterCounts(chapterSchoolCounts).join('/');
-    const missionTotals=totalChapterCounts(chapterMissionCounts).join('/');
     $('building-content').innerHTML=`<header class="badge-heading">
       <p class="eyebrow">CENTRALE OPERATIVA / VALLE NORD</p>
       <div class="badge-title-row"><h2 id="building-title">Il tuo tesserino</h2>${showSettings?'':'<button type="button" id="badge-settings" class="secondary">Impostazioni</button>'}</div>
@@ -2645,18 +2704,11 @@
               <label>Età <input name="badgeAge" type="number" min="1" max="120" required></label>
             </div>`:'<small>TITOLARE</small><h3 id="badge-holder"></h3><p id="badge-age"></p>'}
             <p id="badge-role"></p>
-          <p>${graduated()?'Abilitazione agli interventi del distretto.':'Formazione presso l’Istituto Galilei.'}</p></div>
+          <p>${coordinating()?coordinatorScope:badgeScope()}</p></div>
+          ${coordinating()&&!showSettings?`<button class="badge-replay credential-medal" type="button" data-medal="coordinatore" aria-label="Rivedi la medaglia ${coordinatorTitle()}" aria-haspopup="dialog"><img src="${medalFile('coordinatore')}" alt="" width="256" height="256"></button>`:''}
         </div>
         <div class="card-stats">
-          <span>
-            <strong>${schoolTotals}</strong>PROVE SCUOLA TOTALI
-            <small>${chapterLabel} · ${chapterSchoolCounts(chapter)[1]?chapterSchool:'Solo interventi'}</small>
-          </span>
-          <span>
-            <strong>${missionTotals}</strong>INTERVENTI TOTALI
-            <small>${chapterLabel} · ${missionsTotal?`${missionsDone}/${missionsTotal}`:'Solo formazione'}</small>
-          </span>
-          <span><strong>${xp()}</strong>XP</span>
+          ${badgeStats(chapter)}
         </div>
         ${showSettings?`<div class="badge-setup-actions">
           ${isNew?'':'<button type="button" id="badge-cancel" class="secondary">Annulla</button>'}
@@ -2673,7 +2725,7 @@
         <p>${latest?latest.instruction():securityAvailable()?securityInstruction():natAvailable()?natInstruction():aclAvailable()?aclInstruction():transferSchoolAvailable()?transferAssignmentInstruction():appSchoolAvailable()?appAssignmentInstruction():state.dhcp?.marketComplete?'Le due postazioni del Mercato ricevono gli indirizzi dal server del Centro reti.':dhcpAvailable()?dhcpAssignmentInstruction():state.vlan?.complete?'I collegamenti tra i piani e il routing tra VLAN sono operativi.':chapterTwoComplete?'Il Municipio è ora collegato all’ospedale e alla Protezione civile.':!graduated()?'Completa la formazione per ottenere l’abilitazione.':awaitingDispatch()?'Torna in città e attendi le indicazioni di Elena.':nextMission?nextMission.title:'Le tre sedi di Valle Nord sono di nuovo collegate.'}</p></div>
         <div class="badge-next-actions">
           <div id="hq-action"></div>
-          ${finaleChapter.complete()?'<small class="badge-next-notice">Nuove missioni in arrivo</small>':''}
+          ${finaleChapter.complete()&&!requestsSolved()?'<small class="badge-next-notice">Nuove missioni in arrivo</small>':''}
         </div>
       </section>`}
     </div>`;
@@ -6669,6 +6721,7 @@
     deliveredMessages.clear();
     if(chapter!=='1')restoreChapterPrerequisites(Number(chapter));
     delete state.richieste;
+    delete state.coordinatorMedal;
     for(const {key,number,rules} of latestChapters){
       delete state[key];
       if(chapter!==String(number))continue;
@@ -6849,6 +6902,7 @@
   else if(municipalMedalPending())showMunicipalCompletion();
   else if(municipalDispatchPending())showRoutingCompletion(state.routing);
   else if(resumeDayThree&&!resumeAfterSchool)openPhone();
+  else celebrateCoordinator();
   scheduleWelcomeMessage();
   scheduleVlanMorning();
   scheduleDhcpBriefing();

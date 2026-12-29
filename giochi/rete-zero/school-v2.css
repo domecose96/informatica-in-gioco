@@ -1265,7 +1265,8 @@
 
 .medal-dialog {
   --medal-accent: #f4ba89;
-  width: min(460px, calc(100vw - 28px));
+  width: min(560px, calc(100vw - 28px));
+  height: 490px;
   max-height: calc(100dvh - 28px);
   padding: clamp(18px, 5vw, 38px);
   border: 1px solid var(--medal-accent);
@@ -1293,29 +1294,30 @@
   aspect-ratio: 1;
   margin: 8px auto;
 }
-.medal-display::before, .medal-display::after {
+/* La finestra è uguale per tutte le medaglie: titolo e testo stanno al centro dello spazio che resta. */
+.medal-dialog[open] { display: flex; flex-direction: column; align-items: center; }
+.medal-dialog > :not(.medal-light, .medal-sparks) { flex-shrink: 0; }
+.medal-dialog h2 { margin-block: auto 0; }
+.medal-dialog #medal-message { margin-block: 10px auto; }
+/* C’è un solo pulsante e riceve sempre il fuoco: il contorno non serve. */
+.medal-dialog .primary:focus-visible, .consegna-dialog .primary:focus-visible { outline: none; }
+.medal-coin { position: relative; width: 92%; aspect-ratio: 1; perspective: 900px; }
+.medal-coin::before {
   content: '';
   position: absolute;
-  inset: 8%;
-  z-index: -1;
-  border-radius: 50%;
-}
-.medal-display::before {
-  border: 1px solid var(--medal-accent);
-  opacity: .5;
-}
-.medal-display::after {
   inset: 0;
-  border: 1px dashed var(--medal-accent);
-  opacity: .27;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--medal-accent), transparent 68%);
+  opacity: .45;
 }
-.medal-display img {
-  width: 76%;
-  height: auto;
-  filter: drop-shadow(0 0 18px var(--medal-accent)) drop-shadow(0 8px 12px #061116);
-}
-.medal-dialog h2 { margin: 0; font-size: clamp(23px, 5.8vw, 34px); }
-#medal-message { margin: 10px 0 20px; color: #c1d9d3; line-height: 1.5; }
+.medal-coin img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Raggi e scintille restano dentro la finestra. */
+.medal-light, .medal-sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.medal-light { overflow: hidden; border-radius: inherit; }
+.medal-light .cg-rays { top: 36%; width: 860px; }
+.medal-dialog > :not(.medal-light, .medal-sparks) { position: relative; }
+.medal-dialog h2 { font: 400 28px/1.15 Georgia, serif; text-wrap: balance; }
+#medal-message { color: #c1d9d3; line-height: 1.5; text-wrap: balance; }
 .medal-dialog .primary {
   border-color: var(--medal-accent);
   background: var(--medal-accent);
@@ -1323,22 +1325,38 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .medal-dialog[open] { animation: medal-card-in .3s ease-out both; }
-  .medal-dialog[open] img { animation: medal-reveal .7s cubic-bezier(.18,.82,.27,1) both; }
-  .medal-dialog[open] .medal-display::before { animation: medal-ring-out .85s ease-out both; }
+  .medal-coin .cg-shield { animation: medal-land 1.7s .15s both; }
+  .medal-coin::before { animation: medal-glow .7s 1.8s ease-out both; }
+  .medal-coin .cg-glint { animation-delay: 2.1s; }
+  .medal-dialog .cg-wave { animation-delay: 1.83s; }
+  .medal-dialog .cg-rays { animation-delay: 1.83s, 0s; }
+  .medal-dialog :is(h2, #medal-message, form) { animation: medal-rise .6s 1.7s cubic-bezier(.16,.9,.24,1) both; }
+  .medal-dialog #medal-message { animation-delay: 1.82s; }
+  .medal-dialog form { animation-delay: 1.95s; }
+}
+@media (max-width: 600px) {
+  .medal-dialog { height: 484px; }
+  .medal-dialog h2 { font-size: 25px; }
+}
+/* Telefono in orizzontale: tutto in vista, pulsante compreso. */
+@media (max-height: 480px) {
+  .medal-dialog { width: min(560px, calc(100vw - 28px)); height: 326px; padding: 14px 24px; }
+  .medal-display { width: 34vh; margin: 4px auto; }
+  .medal-dialog h2 { font-size: 24px; }
+  #medal-message { font-size: 14px; }
 }
 @keyframes medal-card-in {
   from { opacity: 0; transform: translateY(12px); }
 }
-@keyframes medal-reveal {
-  from { opacity: 0; transform: scale(.48) rotate(-12deg); }
-  68% { opacity: 1; transform: scale(1.11) rotate(3deg); }
-  to { transform: scale(1) rotate(0); }
+/* Ogni passo ha le stesse funzioni nello stesso ordine: altrimenti il browser salta i giri completi. */
+@keyframes medal-land {
+  0% { transform: translateZ(0) rotateY(-720deg) scale(0); animation-timing-function: cubic-bezier(.3,.3,.6,.75); }
+  24% { transform: translateZ(60px) rotateY(-480deg) scale(.95); animation-timing-function: cubic-bezier(.35,.45,.5,1); }
+  80% { transform: translateZ(90px) rotateY(0) scale(1.16); animation-timing-function: cubic-bezier(.7,0,1,.6); }
+  100% { transform: translateZ(3px) rotateY(0) scale(1); }
 }
-@keyframes medal-ring-out {
-  from { opacity: 0; transform: scale(.55); }
-  50% { opacity: .95; }
-  to { opacity: .5; transform: scale(1); }
-}
+@keyframes medal-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes medal-glow { from { opacity: 0; } 30% { opacity: .95; } }
 
 .badge-heading {
   padding: 12px clamp(16px, 3vw, 38px);
@@ -1487,6 +1505,16 @@
 .badge-layout > section.credential .credential-portrait {
   flex-basis: clamp(74px, 13vw, 160px);
 }
+/* Medaglia del coordinatore: sulla scheda, accanto al nome. */
+.credential-medal {
+  flex: 0 0 clamp(64px, 11vw, 132px);
+  align-self: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.credential-medal img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 9px #17363066); }
 .badge-portrait-controls {
   display: flex;
   align-items: center;

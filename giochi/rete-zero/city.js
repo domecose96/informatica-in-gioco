@@ -1700,7 +1700,7 @@ root.RZCity = function(host, markers, onEnter, onLocate){
     const rain=createRain(),lightning=createLightning(),cityLights=createCityLights();
     const anchor=new T.Vector3(),phoneDialog=document.getElementById('phone-dialog');
     let elapsed=0,westTrainElapsed=0;
-    function frame(time){if(disposed)return;requestAnimationFrame(frame);if(document.hidden||time-last<33)return;const dt=Math.min((time-last)/1000,.08);last=time;elapsed+=dt;
+    function frame(time){if(disposed)return;requestAnimationFrame(frame);if(document.hidden||time-last<33||elapsed>1&&document.querySelector('.consegna-dialog,.medal-dialog[open]'))return;const dt=Math.min((time-last)/1000,.08);last=time;elapsed+=dt;
       const smooth=reducedMotion?1:.15;angle+=(desiredAngle-angle)*smooth;elevation+=(desiredElevation-elevation)*smooth;zoom+=(desiredZoom-zoom)*smooth;target.lerp(desiredTarget,smooth);
       document.getElementById('zoom-in').disabled=desiredZoom>=cameraLimits.maxZoom-.001;document.getElementById('zoom-out').disabled=desiredZoom<=minZoom()+.001;
       host.dataset.panX=target.x.toFixed(2);host.dataset.panZ=target.z.toFixed(2);host.dataset.bearing=angle.toFixed(3);document.getElementById('compass-needle').setAttribute('transform',`rotate(${-angle*180/Math.PI} 36 36)`);host.dataset.zoom=zoom.toFixed(3);host.dataset.elevation=elevation.toFixed(3);

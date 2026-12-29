@@ -532,7 +532,7 @@
       hint:hints('Le chiamate sono tante, i guasti di meno. Fai una tabella: chi raggiunge che cosa? Comincia da chi non raggiunge proprio nulla.','Sistemato un guasto, riprova tutti: qualcuno potrebbe averne un altro nascosto dietro. E chi oggi vede troppo è un guasto come gli altri.'),
       info:'Palazzo dei servizi',instruction:'Raggiungi il Palazzo dei servizi e rimetti in ordine tutta la rete.',
       notice:['L’ultima chiamata','Una ditta ha «sistemato la rete» al Palazzo dei servizi. In dieci minuti mi hanno chiamato in cinque: il primo piano, il secondo, il terzo, la portineria e un ospite gentile che voleva restituire una pratica letta per caso. Non so da dove cominciare. Tu sì.','Giorno 34 · 09:27'],
-      completion:['L’ultima chiamata','Il telefono non squilla più. Tre piani al lavoro, gli ospiti al loro posto, le pratiche al sicuro. Venti chiamate, e hai risposto a tutte. Valle Nord è in buone mani.','Giorno 34 · 12:44']}
+      completion:['L’ultima chiamata','Il telefono non squilla più. Tre piani al lavoro, gli ospiti al loro posto, le pratiche al sicuro. Al Palazzo mi hanno chiesto chi sei.','Giorno 34 · 12:44']}
   ];
   missions.forEach((mission,index)=>{mission.header={reference:'RICHIESTA '+String(index+1).padStart(2,'0'),doneLabel:mission.doneLabel};});
   // La prima si apre alla fine del gioco (from), le altre ogni sette giorni alle 00:00, ora del dispositivo.
@@ -543,5 +543,7 @@
   };
   const isReleased=(index,from,now=Date.now())=>index<missions.length&&(index===0||now>=releaseDate(index,from).getTime());
   const intro=['Richieste della città','Buongiorno. La città è in piedi, ma le reti non si riparano una volta sola: da oggi, quando qualcuno chiama, passo la richiesta a te. La prima è già arrivata. Le trovi in «Richieste della città».','Giorno 15 · 08:09'];
-  root.RZRichieste={title:'Richieste della città',intro,total,missions,lessons:[],releaseDate,isReleased};
+  const reminder=['Richieste ancora aperte','Il Palazzo è a posto, ma ho riguardato l’elenco e c’è ancora qualcuno che aspetta. Le richieste saltate restano aperte: riprendile quando vuoi da «Richieste della città».','Giorno 34 · 13:08'];
+  const completion=['Passaggio di consegne','Venti chiamate, e hai risposto a tutte. Mi hanno chiesto di seguire le reti di un’altra valle, e per Valle Nord ho fatto un nome solo: il tuo. Da domani le chiamate arrivano a te. Buon lavoro, collega.','Giorno 35 · 17:52'];
+  root.RZRichieste={title:'Richieste della città',intro,reminder,completion,total,missions,lessons:[],releaseDate,isReleased};
 })(globalThis);
