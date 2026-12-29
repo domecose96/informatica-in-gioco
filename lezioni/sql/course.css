@@ -350,7 +350,10 @@ html body :is(#searchDialog,#refDialog){width:min(900px,calc(100vw - 24px))!impo
 html body #shortcutsDialog{width:min(760px,calc(100vw - 24px))!important;height:min(400px,calc(100dvh - 24px))}
 html body dialog .dialog-head{flex:none;display:flex;align-items:center;justify-content:space-between;height:var(--tasto);margin:0 0 12px;padding:0;border:0}
 html body dialog .dialog-head strong{font-size:16px;line-height:1.2}
-html body dialog .dialog-head button{display:grid;place-items:center;flex:none;width:var(--tasto);height:var(--tasto);margin:0;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;box-shadow:none;color:inherit;font:20px/1 system-ui,sans-serif}
+html body dialog .dialog-head button{position:relative;display:block;flex:none;width:var(--tasto);height:var(--tasto);margin:0;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;box-shadow:none;color:inherit;font-size:0;line-height:0}
+/* La X è disegnata: il carattere × non cade al centro con tutti i font. */
+html body dialog .dialog-head button::before,html body dialog .dialog-head button::after{content:"";position:absolute;inset:0;width:14px;height:1.7px;margin:auto;border-radius:1px;background:currentColor;transform:rotate(45deg)}
+html body dialog .dialog-head button::after{transform:rotate(-45deg)}
 html body dialog .dialog-head button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
 html body #searchDialog .find-field{flex:none;height:44px}
 html body #searchDialog .find-field input{height:44px;margin:0}
